@@ -1,3 +1,5 @@
+import {booking} from './booking.ts';
+import {recover} from './recovery.ts';
 import {createServer} from 'node:http';
 import {DatabaseSync} from 'node:sqlite';
 import {randomBytes, createHash, scrypt, timingSafeEqual} from 'node:crypto';
@@ -22,12 +24,35 @@ export const server = createServer(async(req,res)=>{
  const token=req.headers.cookie?.match(/(?:^|; )neva_session=([a-f0-9]{64})(?:;|$)/)?.[1] || '';
  const cookie=(v:string,age:number)=>'neva_session='+v+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+age+(origin.startsWith('https:')?'; Secure':'');
  try {
+  if(req.method==='GET' && (path==='/sw.js'||path==='/manifest.webmanifest')){
+   res.writeHead(200,{'Content-Type':path==='/sw.js'?'application/javascript':'application/manifest+json'});
+   res.end(readFileSync(new URL('.'+path,import.meta.url)));return;
+  }
+  if(req.method==='GET' && (path==='/icon-192.png'||path==='/icon-512.png')){
+   res.writeHead(200,{'Content-Type':'image/png'});
+   res.end(Buffer.from(readFileSync(new URL('.'+path.replace('.png','.b64'),import.meta.url),'utf8'),'base64'));return;
+  }
   if(req.method==='GET' && path==='/'){res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});res.end(html);return}
+  if(req.method==='GET' && (path==='/booking'||path==='/recovery')){
+   res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});res.end(readFileSync(new URL('.'+path+'.html',import.meta.url)));return;
+  }
+  const bookingRoute=path==='/api/openings'||path==='/api/visits';
   const salonRoute = path?.match(/^\/api\/salons(?:\/([1-9]\d*))?$/);
-  if(path === '/api/me' || path === '/api/business-profile' || salonRoute){
+  if(path === '/api/me' || path === '/api/business-profile' || salonRoute || bookingRoute){
    const user = db.prepare(`SELECT a.id, a.email FROM accounts a JOIN sessions s
      ON a.id=s.account WHERE s.token=? AND s.expires>?`).get(digest(token),Date.now());
    if(!user)return reply(401,{error:'Требуется вход'});
+   if(bookingRoute){
+    let body={};
+    if(req.method==='POST'){
+     if(req.headers.origin!==origin)return reply(403,{error:'Недопустимый источник запроса'});
+     const parts=[];let size=0;
+     for await(const chunk of req){size+=chunk.length;if(size>4096)return reply(413,{error:'Слишком большой запрос'});parts.push(chunk)}
+     try{body=JSON.parse(Buffer.concat(parts).toString())||{}}catch{return reply(400,{error:'Некорректный запрос'})}
+    }
+    const [status,result]=booking(db,Number(user.id),req.method,path,body) as [number,object];
+    return reply(status,result);
+   }
    if(req.method==='GET' && path==='/api/me'){
     const ownsSalon=db.prepare('SELECT 1 FROM salons WHERE owner=? LIMIT 1').get(user.id);
     const business=!!ownsSalon || !!db.prepare('SELECT 1 FROM business_profiles WHERE account=?').get(user.id);
@@ -67,7 +92,7 @@ export const server = createServer(async(req,res)=>{
    }
    return reply(405,{error:'Метод не поддерживается'});
   }
-  if(req.method!=='POST'||!['/register','/login','/logout'].includes(path||''))return reply(404,{error:'Страница не найдена'});
+  if(req.method!=='POST'||!['/register','/login','/logout','/forgot','/reset'].includes(path||''))return reply(404,{error:'Страница не найдена'});
   if(req.headers.origin!==origin)return reply(403,{error:'Недопустимый источник запроса'});
   if(path==='/logout'){db.prepare('DELETE FROM sessions WHERE token=?').run(digest(token));res.setHeader('Set-Cookie',cookie('',0));return reply(200,{ok:true})}
   const key=req.socket.remoteAddress || 'local';
@@ -76,6 +101,10 @@ export const server = createServer(async(req,res)=>{
   if(++bucket.count>30)return reply(429,{error:'Повторите через минуту'});
   let raw='';for await(const chunk of req){raw+=chunk;if(Buffer.byteLength(raw)>4096)return reply(413,{error:'Слишком большой запрос'})}
   let input;try{input=JSON.parse(raw)}catch{return reply(400,{error:'Некорректный запрос'})}
+  if(path==='/forgot'||path==='/reset'){
+   const [status,result]=await recover(db,path,input||{},origin) as [number,object];
+   return reply(status,result);
+  }
   const type=input?.accountType === undefined ? 'client' : input.accountType;
   if(path==='/register' && !['client','business'].includes(type))return reply(400,{error:'Выберите тип аккаунта'});
   const email=String(input?.email||'').trim().toLowerCase(),password=input?.password;
@@ -88,6 +117,9 @@ export const server = createServer(async(req,res)=>{
   db.exec('BEGIN IMMEDIATE');
   try{
    let id=account?.id;
+   if(path==='/login' && !db.prepare('SELECT 1 FROM accounts WHERE id=? AND hash=?').get(id!,account!.hash)){
+    db.exec('ROLLBACK');return reply(401,{error:'Пароль изменился'});
+   }
    if(path==='/register'){
     const created=db.prepare('INSERT INTO accounts(email,salt,hash) VALUES(?,?,?) ON CONFLICT(email) DO NOTHING').run(email,salt,hash.toString('hex'));
     if(!created.changes){db.exec('ROLLBACK');return reply(409,{error:'Этот email уже зарегистрирован'})}

@@ -58,6 +58,18 @@ test('Account lifecycle with persistent SQLite storage', async t => {
   const edit = cookie => fetch(route, { method: 'PUT', headers: { origin, cookie }, body: JSON.stringify({ ...details, name: 'Updated' }) });
   assert.equal((await edit(stranger)).status, 404);
   assert.equal((await edit(first)).status, 200);
+  const opening={salon:salon.id,master:'Анна',service:'Маникюр',price:5000,minutes:60,starts:Date.now()+86400000};
+  const slot=await post('/api/openings',opening,first);
+  assert.equal(slot.status,201);
+  assert.equal((await post('/api/openings',opening,first)).status,409);
+  const request={opening:(await slot.json()).id};
+  const visit=await post('/api/visits',request,stranger);
+  assert.equal(visit.status,201);
+  assert.equal((await post('/api/visits',request,stranger)).status,409);
+  const id=(await visit.json()).id;
+  assert.equal((await post('/api/visits',{id,status:'declined'},first)).status,200);
+  assert.equal((await post('/api/visits',request,stranger)).status,409);
+  assert.equal((await post('/reset',{token:'bad',password:'long-password-test'})).status,400);
   await stop();
   await start();
   const owned = await fetch(address + '/api/salons', { headers: { cookie: first } });

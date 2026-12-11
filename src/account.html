@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Néva · Аккаунт</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#35222b"><title>Néva · Аккаунт</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#211b20;font:16px/1.5 Inter,Arial,sans-serif;background:#dab0b4}
 main{position:relative;isolation:isolate;min-height:100svh;display:grid;place-items:center;padding:32px 18px;overflow:hidden;background:linear-gradient(155deg,#df9da8 15%,#f4cbd0 54%,#b67f88)}
@@ -12,12 +12,13 @@ button{font:inherit;cursor:pointer}button:focus-visible{outline:3px solid #88375
 fieldset{margin:0;padding:0;border:0}fieldset label{display:inline-flex;align-items:center;margin:6px 18px 8px 0}fieldset input{accent-color:#753d55}#salonForm input{font:inherit;padding:10px;border-radius:12px;border:1px solid #cab8bd}</style></head><body><main><section class="panel"><header>Néva</header><h1 id="title">Регистрация</h1><form id="form"><fieldset id="types"><legend>Тип аккаунта</legend><label><input type="radio" name="accountType" value="client" required> Клиент</label><label><input type="radio" name="accountType" value="business" required> Бизнес</label></fieldset>
 <label>Электронная почта<span class="field"><i aria-hidden="true">@</i><input name="email" type="email" autocomplete="email" placeholder="name@example.com" required></span></label>
 <label>Пароль<span class="field"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></i><input name="password" type="password" minlength="12" maxlength="256" autocomplete="new-password" placeholder="От 12 символов" required></span></label>
-<button id="submit" class="primary">Создать аккаунт</button><button type="button" class="secondary" id="mode">Войти</button></form><p role="status" id="message"></p><button id="business" class="primary" hidden>Подключить бизнес-профиль</button>
+<a id="forgot" href="/recovery" hidden>Забыли пароль?</a><button id="submit" class="primary">Создать аккаунт</button><button type="button" class="secondary" id="mode">Войти</button></form><p role="status" id="message"></p><button id="business" class="primary" hidden>Подключить бизнес-профиль</button>
 <div id="workspace" hidden><h2>Мои салоны</h2><ul id="salons"></ul><form id="salonForm"><label>Название салона<input name="name" maxlength="100" required></label><label>Адрес<input name="address" maxlength="200" required></label><button class="primary">Добавить салон</button></form></div>
-<button id="logout" class="primary" hidden>Выйти</button></section></main><script>
+<p id="bookLink" hidden><a href="/booking">Услуги и записи</a></p><button id="logout" class="primary" hidden>Выйти</button></section></main><script>
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 const el=id=>document.getElementById(id);let login=false;
 function render(email){
- el('types').hidden=login;el('types').disabled=login;
+ el('bookLink').hidden=!email;el('forgot').hidden=!login||!!email;el('types').hidden=login;el('types').disabled=login;
  el('business').hidden=true;el('workspace').hidden=true;
 el('title').textContent=email?'Мой аккаунт':login?'Вход':'Регистрация';el('form').hidden=!!email;el('logout').hidden=!email;el('message').textContent=email||'';el('submit').textContent=login?'Войти':'Создать аккаунт';el('mode').textContent=login?'Регистрация':'Войти';el('form').elements.password.autocomplete=login?'current-password':'new-password'}
 el('mode').onclick=()=>{login=!login;render()};
