@@ -1,0 +1,56 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { fork } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+
+test('Account lifecycle with persistent SQLite storage', async t => {
+  const data = await mkdtemp(join(tmpdir(), 'neva-auth-'));
+  const origin = 'http://localhost:3000';
+  let child;
+  let address;
+  async function stop() {
+    if (!child || child.exitCode !== null || child.signalCode !== null) return;
+    const exited = once(child, 'exit');
+    child.kill();
+    await exited;
+  }
+  t.after(async () => { await stop(); await rm(data, { recursive: true, force: true }); });
+  async function start() {
+    child = fork(new URL('../fixtures/listen.mjs', import.meta.url), [], {
+      env: { ...process.env, DATA_DIR: data, PORT: '0', APP_ORIGIN: origin },
+      stdio: ['ignore', 'ignore', 'inherit', 'ipc']
+    });
+    const [port] = await Promise.race([
+      once(child, 'message'),
+      delay(5000, null, { ref: false }).then(() => { throw Error('Server startup timed out'); })
+    ]);
+    address = 'http://127.0.0.1:' + port;
+  }
+  const account = { email: 'client@example.test', password: 'example-password-long' };
+  function post(path, body = account, cookie = '') {
+    return fetch(address + path, { method: 'POST', headers: { origin, cookie, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  }
+  const me = cookie => fetch(address + '/api/me', { headers: { cookie } });
+  await start();
+  assert.equal((await me('')).status, 401);
+  const registration = await post('/register');
+  assert.equal(registration.status, 201);
+  const first = registration.headers.get('set-cookie').split(';')[0];
+  assert.deepEqual(await (await me(first)).json(), { email: account.email });
+  assert.equal((await post('/register')).status, 409);
+  await stop();
+  await start();
+  assert.equal((await me(first)).status, 200);
+  assert.equal((await post('/login', { ...account, password: 'wrong-password-long' })).status, 401);
+  const login = await post('/login', account, first);
+  assert.equal(login.status, 200);
+  const second = login.headers.get('set-cookie').split(';')[0];
+  assert.equal((await me(first)).status, 401);
+  assert.equal((await me(second)).status, 200);
+  assert.equal((await post('/logout', {}, second)).status, 200);
+  assert.equal((await me(second)).status, 401);
+});
