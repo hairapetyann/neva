@@ -11,3 +11,6 @@ CREATE TABLE IF NOT EXISTS salons (
   address TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS salons_owner ON salons(owner);
+CREATE TABLE IF NOT EXISTS business_profiles (
+  account INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE
+);

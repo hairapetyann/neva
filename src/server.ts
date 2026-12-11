@@ -24,13 +24,19 @@ export const server = createServer(async(req,res)=>{
  try {
   if(req.method==='GET' && path==='/'){res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});res.end(html);return}
   const salonRoute = path?.match(/^\/api\/salons(?:\/([1-9]\d*))?$/);
-  if(path === '/api/me' || salonRoute){
+  if(path === '/api/me' || path === '/api/business-profile' || salonRoute){
    const user = db.prepare(`SELECT a.id, a.email FROM accounts a JOIN sessions s
      ON a.id=s.account WHERE s.token=? AND s.expires>?`).get(digest(token),Date.now());
    if(!user)return reply(401,{error:'Требуется вход'});
    if(req.method==='GET' && path==='/api/me'){
     const ownsSalon=db.prepare('SELECT 1 FROM salons WHERE owner=? LIMIT 1').get(user.id);
-    return reply(200,{email:user.email,roles:ownsSalon?['client','owner']:['client']});
+    const business=!!ownsSalon || !!db.prepare('SELECT 1 FROM business_profiles WHERE account=?').get(user.id);
+    return reply(200,{email:user.email,accountType:business?'business':'client',roles:ownsSalon?['client','owner']:['client']});
+   }
+   if(path==='/api/business-profile' && req.method==='POST'){
+    if(req.headers.origin!==origin)return reply(403,{error:'Недопустимый источник запроса'});
+    db.prepare('INSERT OR IGNORE INTO business_profiles(account) VALUES(?)').run(user.id);
+    return reply(200,{accountType:'business'});
    }
    if(salonRoute){
     const id=salonRoute[1];
@@ -70,6 +76,8 @@ export const server = createServer(async(req,res)=>{
   if(++bucket.count>30)return reply(429,{error:'Повторите через минуту'});
   let raw='';for await(const chunk of req){raw+=chunk;if(Buffer.byteLength(raw)>4096)return reply(413,{error:'Слишком большой запрос'})}
   let input;try{input=JSON.parse(raw)}catch{return reply(400,{error:'Некорректный запрос'})}
+  const type=input?.accountType === undefined ? 'client' : input.accountType;
+  if(path==='/register' && !['client','business'].includes(type))return reply(400,{error:'Выберите тип аккаунта'});
   const email=String(input?.email||'').trim().toLowerCase(),password=input?.password;
   if(!/^\S+@\S+\.\S+$/.test(email)||email.length>254||typeof password!=='string'||password.length<12||password.length>256)return reply(400,{error:'Введите email и пароль длиной от 12 до 256 символов'});
   const account=db.prepare('SELECT id,salt,hash FROM accounts WHERE email=?').get(email);
@@ -84,6 +92,7 @@ export const server = createServer(async(req,res)=>{
     const created=db.prepare('INSERT INTO accounts(email,salt,hash) VALUES(?,?,?) ON CONFLICT(email) DO NOTHING').run(email,salt,hash.toString('hex'));
     if(!created.changes){db.exec('ROLLBACK');return reply(409,{error:'Этот email уже зарегистрирован'})}
     id=created.lastInsertRowid;
+    if(type==='business')db.prepare('INSERT INTO business_profiles(account) VALUES(?)').run(id);
    }
    db.prepare('DELETE FROM sessions WHERE expires<=? OR token=?').run(Date.now(),digest(token));
    db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest(session),id!,Date.now()+604800000);

@@ -9,14 +9,45 @@ main:after{content:"";position:absolute;z-index:-1;width:clamp(260px,32vw,510px)
 header{font:500 34px/1 Geist,Arial,sans-serif;letter-spacing:-.075em}h1{font-size:clamp(31px,6vw,39px);font-weight:500;letter-spacing:-.055em;margin:44px 0 22px}
 label{display:grid;gap:4px;margin:14px 0;font-size:14px}.field{display:flex;align-items:center;gap:10px;border:1px solid #ffffffad;border-radius:30px;background:#fff9;padding:5px 12px 5px 6px}.field i{width:34px;height:34px;border-radius:100%;display:grid;place-items:center;background:#fffd;font:500 18px Arial}.field svg{width:17px}.field:focus-within{outline:2px solid #753d55}.field input{min-width:0;flex:1;border:0;background:transparent;outline:none;font:inherit;font-size:16px;color:inherit}
 button{font:inherit;cursor:pointer}button:focus-visible{outline:3px solid #88375f;outline-offset:4px}.primary{display:block;margin:22px 0 0 auto;padding:12px 20px;border:0;border-radius:30px;background:#211e20;color:white}.primary:disabled{opacity:.65}.secondary{position:absolute;top:32px;right:26px;padding:5px 0;background:transparent;border:0;border-bottom:1px solid #70545e;color:inherit;font-size:14px}p{overflow-wrap:anywhere}p:empty{margin:0}[hidden]{display:none!important}@media(max-width:620px){.panel{margin:0}main:before{inset:0 0 30%}main:after{top:65%;left:36%}}
-</style></head><body><main><section class="panel"><header>Néva</header><h1 id="title">Регистрация</h1><form id="form">
+fieldset{margin:0;padding:0;border:0}fieldset label{display:inline-flex;align-items:center;margin:6px 18px 8px 0}fieldset input{accent-color:#753d55}#salonForm input{font:inherit;padding:10px;border-radius:12px;border:1px solid #cab8bd}</style></head><body><main><section class="panel"><header>Néva</header><h1 id="title">Регистрация</h1><form id="form"><fieldset id="types"><legend>Тип аккаунта</legend><label><input type="radio" name="accountType" value="client" required> Клиент</label><label><input type="radio" name="accountType" value="business" required> Бизнес</label></fieldset>
 <label>Электронная почта<span class="field"><i aria-hidden="true">@</i><input name="email" type="email" autocomplete="email" placeholder="name@example.com" required></span></label>
 <label>Пароль<span class="field"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></i><input name="password" type="password" minlength="12" maxlength="256" autocomplete="new-password" placeholder="От 12 символов" required></span></label>
-<button id="submit" class="primary">Создать аккаунт</button><button type="button" class="secondary" id="mode">Войти</button></form><p role="status" id="message"></p><button id="logout" class="primary" hidden>Выйти</button></section></main><script>
+<button id="submit" class="primary">Создать аккаунт</button><button type="button" class="secondary" id="mode">Войти</button></form><p role="status" id="message"></p><button id="business" class="primary" hidden>Подключить бизнес-профиль</button>
+<div id="workspace" hidden><h2>Мои салоны</h2><ul id="salons"></ul><form id="salonForm"><label>Название салона<input name="name" maxlength="100" required></label><label>Адрес<input name="address" maxlength="200" required></label><button class="primary">Добавить салон</button></form></div>
+<button id="logout" class="primary" hidden>Выйти</button></section></main><script>
 const el=id=>document.getElementById(id);let login=false;
-function render(email){el('title').textContent=email?'Мой аккаунт':login?'Вход':'Регистрация';el('form').hidden=!!email;el('logout').hidden=!email;el('message').textContent=email||'';el('submit').textContent=login?'Войти':'Создать аккаунт';el('mode').textContent=login?'Регистрация':'Войти';el('form').elements.password.autocomplete=login?'current-password':'new-password'}
+function render(email){
+ el('types').hidden=login;el('types').disabled=login;
+ el('business').hidden=true;el('workspace').hidden=true;
+el('title').textContent=email?'Мой аккаунт':login?'Вход':'Регистрация';el('form').hidden=!!email;el('logout').hidden=!email;el('message').textContent=email||'';el('submit').textContent=login?'Войти':'Создать аккаунт';el('mode').textContent=login?'Регистрация':'Войти';el('form').elements.password.autocomplete=login?'current-password':'new-password'}
 el('mode').onclick=()=>{login=!login;render()};
-el('form').onsubmit=async e=>{e.preventDefault();el('submit').disabled=true;try{const r=await fetch(login?'/login':'/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});const d=await r.json();if(r.ok){e.target.reset();render(d.email)}else el('message').textContent=d.error}catch{el('message').textContent='Проверьте подключение'}finally{el('submit').disabled=false}};
+el('form').onsubmit=async e=>{e.preventDefault();el('submit').disabled=true;try{const r=await fetch(login?'/login':'/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});const d=await r.json();if(r.ok){e.target.reset();await loadAccount()}else el('message').textContent=d.error}catch{el('message').textContent='Проверьте подключение'}finally{el('submit').disabled=false}};
 el('logout').onclick=async()=>{try{if(!(await fetch('/logout',{method:'POST'})).ok)throw Error();login=true;render()}catch{el('message').textContent='Не удалось выйти'}};
-fetch('/api/me').then(async r=>{if(r.ok)render((await r.json()).email)}).catch(()=>{});
+async function request(path, body){
+ const options=body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)};
+ const r=await fetch(path,options);
+ const d=await r.json();
+ if(!r.ok)throw Error(d.error || 'Не удалось выполнить запрос');
+ return d;
+}
+async function loadAccount(){
+ const user=await request('/api/me');
+ render(user.email);
+ if(user.accountType==='business'){
+  el('title').textContent='Кабинет бизнеса';
+  const {salons}=await request('/api/salons');
+  el('salons').replaceChildren(...salons.map(s=>{const item=document.createElement('li');item.textContent=s.name+' · '+s.address;return item}));
+  el('workspace').hidden=false;
+ }else{
+  el('title').textContent='Кабинет клиента';
+  el('business').hidden=false;
+ }
+}
+el('business').onclick=async()=>{try{await request('/api/business-profile',{});await loadAccount()}catch(e){el('message').textContent=e.message}};
+el('salonForm').onsubmit=async e=>{
+ e.preventDefault();const form=e.currentTarget,button=form.querySelector('button');button.disabled=true;
+ try{await request('/api/salons',Object.fromEntries(new FormData(form)));form.reset();await loadAccount()}
+ catch(error){el('message').textContent=error.message}finally{button.disabled=false}
+};
+loadAccount().catch(e=>{if(e.message!=='Требуется вход')el('message').textContent=e.message});
 </script></body></html>
