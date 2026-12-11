@@ -1,0 +1,12 @@
+services:
+  neva:
+    build: .
+    environment:
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3000}
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - neva_data:/app/data
+    restart: unless-stopped
+volumes:
+  neva_data:
