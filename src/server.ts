@@ -15,7 +15,7 @@ const digest = (value:string) => createHash('sha256').update(value).digest('hex'
 const rate = new Map<string,{count:number,end:number}>();
 setInterval(()=>{for(const [key,v] of rate) if(v.end<=Date.now()) rate.delete(key)},60000).unref();
 
-createServer(async(req,res)=>{
+export const server = createServer(async(req,res)=>{
  const path=req.url?.split('?')[0];
  const reply=(status:number,value:object)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(value))};
  res.setHeader('Cache-Control','no-store');
