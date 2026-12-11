@@ -23,9 +23,43 @@ export const server = createServer(async(req,res)=>{
  const cookie=(v:string,age:number)=>'neva_session='+v+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+age+(origin.startsWith('https:')?'; Secure':'');
  try {
   if(req.method==='GET' && path==='/'){res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});res.end(html);return}
-  if(req.method==='GET' && path==='/api/me'){
-   const user=db.prepare('SELECT email FROM accounts JOIN sessions ON accounts.id=sessions.account WHERE token=? AND expires>?').get(digest(token),Date.now());
-   return reply(user?200:401,user || {error:'Требуется вход'});
+  const salonRoute = path?.match(/^\/api\/salons(?:\/([1-9]\d*))?$/);
+  if(path === '/api/me' || salonRoute){
+   const user = db.prepare(`SELECT a.id, a.email FROM accounts a JOIN sessions s
+     ON a.id=s.account WHERE s.token=? AND s.expires>?`).get(digest(token),Date.now());
+   if(!user)return reply(401,{error:'Требуется вход'});
+   if(req.method==='GET' && path==='/api/me'){
+    const ownsSalon=db.prepare('SELECT 1 FROM salons WHERE owner=? LIMIT 1').get(user.id);
+    return reply(200,{email:user.email,roles:ownsSalon?['client','owner']:['client']});
+   }
+   if(salonRoute){
+    const id=salonRoute[1];
+    if(req.method==='GET'){
+     if(!id)return reply(200,{salons:db.prepare('SELECT id,name,address FROM salons WHERE owner=? ORDER BY id').all(user.id)});
+     const salon=db.prepare('SELECT id,name,address FROM salons WHERE owner=? AND id=?').get(user.id,id);
+     return salon?reply(200,salon):reply(404,{error:'Салон не найден'});
+    }
+    if((req.method==='POST' && !id)||(req.method==='PUT' && id)){
+     if(req.headers.origin!==origin)return reply(403,{error:'Недопустимый источник запроса'});
+     const chunks: Buffer[]=[];
+     let size=0;
+     for await(const chunk of req){
+      size+=chunk.length;
+      if(size>4096)return reply(413,{error:'Слишком большой запрос'});
+      chunks.push(chunk);
+     }
+     let data;
+     try{data=JSON.parse(Buffer.concat(chunks).toString())}catch{return reply(400,{error:'Некорректный запрос'})}
+     const name=typeof data?.name==='string'?data.name.trim():'';
+     const address=typeof data?.address==='string'?data.address.trim():'';
+     if(!name||!address||name.length>100||address.length>200)return reply(400,{error:'Укажите название и адрес салона'});
+     const row=id
+      ? db.prepare('UPDATE salons SET name=?,address=? WHERE owner=? AND id=? RETURNING id,name,address').get(name,address,user.id,id)
+      : db.prepare('INSERT INTO salons(name,address,owner) VALUES(?,?,?) RETURNING id,name,address').get(name,address,user.id);
+     return row?reply(id?200:201,row):reply(404,{error:'Салон не найден'});
+    }
+   }
+   return reply(405,{error:'Метод не поддерживается'});
   }
   if(req.method!=='POST'||!['/register','/login','/logout'].includes(path||''))return reply(404,{error:'Страница не найдена'});
   if(req.headers.origin!==origin)return reply(403,{error:'Недопустимый источник запроса'});
