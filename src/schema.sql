@@ -28,3 +28,28 @@ CREATE TABLE IF NOT EXISTS resets(token TEXT PRIMARY KEY, account INTEGER NOT NU
 CREATE TABLE IF NOT EXISTS closed_openings(
  opening INTEGER PRIMARY KEY REFERENCES openings(id)
 );
+
+CREATE TABLE IF NOT EXISTS employees (
+ id INTEGER PRIMARY KEY, salon INTEGER NOT NULL REFERENCES salons(id),
+ staff_key TEXT NOT NULL, name TEXT NOT NULL, specialty TEXT NOT NULL DEFAULT '',
+ UNIQUE(salon,staff_key)
+);
+CREATE TABLE IF NOT EXISTS services (
+ id INTEGER PRIMARY KEY, employee INTEGER NOT NULL REFERENCES employees(id),
+ title TEXT NOT NULL, price INTEGER NOT NULL, minutes INTEGER NOT NULL,
+ archived INTEGER NOT NULL DEFAULT 0, UNIQUE(employee,title)
+);
+CREATE TABLE IF NOT EXISTS outcomes (
+ visit INTEGER PRIMARY KEY REFERENCES visits(id),
+ result TEXT NOT NULL CHECK(result IN ('completed','absent')), recorded INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS client_notes (
+ salon INTEGER NOT NULL REFERENCES salons(id), client INTEGER NOT NULL REFERENCES accounts(id),
+ note TEXT NOT NULL, PRIMARY KEY(salon,client)
+);
+INSERT OR IGNORE INTO employees(salon,staff_key,name)
+ SELECT DISTINCT salon,master,master FROM openings;
+INSERT OR IGNORE INTO services(employee,title,price,minutes)
+ SELECT e.id,o.service,o.price,(o.ends-o.starts)/60000
+ FROM openings o JOIN employees e ON e.salon=o.salon AND e.staff_key=o.master
+ WHERE o.id IN (SELECT MAX(id) FROM openings GROUP BY salon,master,service);

@@ -33,10 +33,10 @@ export const server = createServer(async(req,res)=>{
    res.end(Buffer.from(readFileSync(new URL('.'+path.replace('.png','.b64'),import.meta.url),'utf8'),'base64'));return;
   }
   if(req.method==='GET' && path==='/'){res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});res.end(html);return}
-  if(req.method==='GET' && (path==='/booking'||path==='/recovery')){
+  if(req.method==='GET' && (path==='/studio'||path==='/booking'||path==='/recovery')){
    res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});res.end(readFileSync(new URL('.'+path+'.html',import.meta.url)));return;
   }
-  const bookingRoute=path==='/api/schedule'||path==='/api/openings'||path==='/api/visits';
+  const bookingRoute=path==='/api/studio'||path==='/api/schedule'||path==='/api/openings'||path==='/api/visits';
   const salonRoute = path?.match(/^\/api\/salons(?:\/([1-9]\d*))?$/);
   if(path === '/api/me' || path === '/api/business-profile' || salonRoute || bookingRoute){
    const user = db.prepare(`SELECT a.id, a.email FROM accounts a JOIN sessions s

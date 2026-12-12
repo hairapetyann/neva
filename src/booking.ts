@@ -1,6 +1,8 @@
+import {studio} from './studio.ts';
 import type {DatabaseSync} from 'node:sqlite';
 
 export function booking(db:DatabaseSync, user:number, method:string, path:string, body:any) {
+ if(path==='/api/studio')return studio(db,user,method,body);
  const now=Date.now();
  const joins=' FROM visits v JOIN openings o ON o.id=v.opening JOIN salons s ON s.id=o.salon ';
  const active="(v.status='confirmed' OR (v.status='pending' AND v.expires>?))";
@@ -12,12 +14,12 @@ export function booking(db:DatabaseSync, user:number, method:string, path:string
   return [200,db.prepare('SELECT o.*,s.name,s.address'+available+' ORDER BY o.starts').all(now,now,user)];
  if(method==='GET' && path==='/api/visits')
   return [200,db.prepare(`SELECT v.id,o.salon,o.service,o.master,o.price,o.starts,s.name,s.address,
-   CASE WHEN v.status='pending' AND v.expires<=? THEN 'expired' ELSE v.status END status,
+   CASE WHEN v.status='pending' AND v.expires<=? THEN 'expired' ELSE COALESCE((SELECT result FROM outcomes WHERE visit=v.id),v.status) END status,
    s.owner=? AS managing,v.client=? AS mine ${joins} WHERE v.client=? OR s.owner=? ORDER BY o.starts`).all(now,user,user,user,user)];
  if(path==='/api/schedule' && method==='GET'){
-  const catalog=db.prepare(`SELECT o.salon,o.master,o.service,o.price,(o.ends-o.starts)/60000 AS minutes
-   FROM openings o JOIN salons s ON s.id=o.salon WHERE s.owner=? AND o.id IN
-   (SELECT MAX(id) FROM openings GROUP BY salon,master,service) ORDER BY o.master,o.service`).all(user);
+  const catalog=db.prepare(`SELECT e.salon,e.name master,p.title service,p.price,p.minutes
+   FROM services p JOIN employees e ON e.id=p.employee JOIN salons s ON s.id=e.salon
+   WHERE s.owner=? AND p.archived=0 ORDER BY e.name,p.title`).all(user);
   return [200,{catalog}];
  }
  if(path==='/api/schedule' && method==='POST' && Number.isSafeInteger(body.close)){
@@ -56,6 +58,10 @@ export function booking(db:DatabaseSync, user:number, method:string, path:string
     }
     ids.push(row.id);
    }
+   db.prepare('INSERT OR IGNORE INTO employees(salon,staff_key,name) VALUES(?,?,?)').run(salon,staff,master.trim());
+   db.prepare(`INSERT OR IGNORE INTO services(employee,title,price,minutes)
+     SELECT id,?,?,? FROM employees WHERE salon=? AND staff_key=?`)
+     .run(service.trim(),price,minutes,salon,staff);
    db.exec('COMMIT');
    return [201,{id:ids[0],ids}];
   }catch(error){db.exec('ROLLBACK');throw error}
