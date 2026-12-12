@@ -3,6 +3,12 @@ import {market,inbox} from './market.ts';
 import {studio} from './studio.ts';
 import type {DatabaseSync} from 'node:sqlite';
 
+const active="(v.status='confirmed' OR (v.status='pending' AND v.expires>?))";
+export const available=` FROM openings o JOIN salons s ON s.id=o.salon WHERE o.starts>? AND o.id NOT IN (SELECT opening FROM closed_openings) AND NOT EXISTS
+ (SELECT 1 FROM visits v WHERE v.opening=o.id AND ${active}) AND NOT EXISTS
+ (SELECT 1 FROM visits d JOIN openings old ON old.id=d.opening WHERE d.client=? AND d.status='declined'
+ AND old.salon=o.salon AND old.master=o.master AND old.starts=o.starts)`;
+
 export function booking(db:DatabaseSync, user:number, method:string, path:string, body:any) {
  if(path==='/api/manage')return manage(db,user,method,body);
  if(path==='/api/market')return market(db,user,method,body);
@@ -10,11 +16,6 @@ export function booking(db:DatabaseSync, user:number, method:string, path:string
  if(path==='/api/studio')return studio(db,user,method,body);
  const now=Date.now();
  const joins=' FROM visits v JOIN openings o ON o.id=v.opening JOIN salons s ON s.id=o.salon ';
- const active="(v.status='confirmed' OR (v.status='pending' AND v.expires>?))";
- const available=` FROM openings o JOIN salons s ON s.id=o.salon WHERE o.starts>? AND o.id NOT IN (SELECT opening FROM closed_openings) AND NOT EXISTS
- (SELECT 1 FROM visits v WHERE v.opening=o.id AND ${active}) AND NOT EXISTS
- (SELECT 1 FROM visits d JOIN openings old ON old.id=d.opening WHERE d.client=? AND d.status='declined'
- AND old.salon=o.salon AND old.master=o.master AND old.starts=o.starts)`;
  if(method==='GET' && path==='/api/openings')
   return [200,db.prepare('SELECT o.*,s.name,s.address,(SELECT published FROM showcases WHERE salon=s.id) published'+available+' ORDER BY o.starts').all(now,now,user)];
  if(method==='GET' && path==='/api/visits')

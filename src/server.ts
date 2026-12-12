@@ -1,4 +1,5 @@
 import {publicSalon} from './salon.ts';
+import {directory} from './directory.ts';
 import {booking} from './booking.ts';
 import {recover} from './recovery.ts';
 import {createServer} from 'node:http';
@@ -34,8 +35,12 @@ export const server = createServer(async(req,res)=>{
    res.end(Buffer.from(readFileSync(new URL('.'+path.replace('.png','.b64'),import.meta.url),'utf8'),'base64'));return;
   }
   if(req.method==='GET' && path==='/'){res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});res.end(html);return}
-  if(req.method==='GET' && (path==='/salon'||path==='/manage'||path==='/studio'||path==='/booking'||path==='/recovery')){
+  if(req.method==='GET' && (path==='/discover'||path==='/salon'||path==='/manage'||path==='/studio'||path==='/booking'||path==='/recovery')){
    res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});res.end(readFileSync(new URL('.'+path+'.html',import.meta.url)));return;
+  }
+  if(req.method==='GET' && path==='/api/directory'){
+   const account=db.prepare('SELECT account FROM sessions WHERE token=? AND expires>?').get(digest(token),Date.now());
+   return reply(200,directory(db,Number(account?.account||0)));
   }
   const profile=path?.match(/^\/api\/public\/(\d+)$/);
   if(req.method==='GET' && profile){

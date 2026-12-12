@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#35222b">
+<link rel="manifest" href="/manifest.webmanifest">
+<title>Néva · Поиск услуг</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1150px;padding:0 5% 48px;background:#fffafb;color:#30232a;font:16px/1.5 system-ui}
+header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{padding:25px 0}header strong{font:42px Georgia;letter-spacing:-3px}
+a{color:#713750;text-underline-offset:4px}
+h1{font:clamp(30px,5vw,52px)/1.1 Georgia;margin:0 0 22px}
+form{padding:clamp(16px,4vw,38px);background:linear-gradient(115deg,#f6d0da,#fce8e4);border-radius:26px}
+input,select,button{font:inherit;color:inherit;min-width:0;border:1px solid #dbc7ce;background:#fffc;border-radius:12px;padding:11px}
+input,select{width:100%}button{cursor:pointer}label{display:grid;font-size:14px;gap:5px}
+.filters,section{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+.filters{margin:14px 0}section{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+article{overflow-wrap:anywhere;border:1px solid #efdee3;border-radius:20px;background:white;overflow:hidden}
+img{width:100%;height:210px;object-fit:cover;display:block}
+.content{padding:20px}
+h2{font-size:22px;line-height:1.25;margin:12px 0}
+p{margin:8px 0 14px;color:#65525c}
+.slot{display:block;text-decoration:none;background:#35232d;color:white;padding:12px 16px;border-radius:14px;margin:10px 0}
+summary{cursor:pointer;color:#713750}#status{margin:20px 0}
+</style>
+</head>
+<body>
+<header><strong>Néva</strong><nav><a href="/booking" id="visits" hidden>Мои записи</a><a href="/" id="account">Войти</a></nav></header>
+<form id="filters">
+<h1>Найти услугу</h1>
+<input id="query" type="search" placeholder="Услуга, салон, мастер или адрес" aria-label="Поиск">
+<div class="filters">
+<label>Дата по Еревану<input type="date" id="day"></label>
+<label>Цена до, ֏<input type="number" min="0" id="limit" placeholder="Любая"></label>
+<label>Сортировка<select id="sort"><option value="time">Ближайшее время</option><option value="price">Сначала дешевле</option><option value="score">По рейтингу</option></select></label>
+</div>
+<div class="line"><label style="display:flex;align-items:center"><input style="width:auto" type="checkbox" id="free"> Только со свободным временем</label><button type="reset">Сбросить</button></div>
+</form>
+<p role="status" id="status">Загружаем услуги…</p>
+<section id="results"></section>
+<script>
+const el=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search);
+const clock=new Intl.DateTimeFormat('ru',{timeZone:'Asia/Yerevan',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const localDay=ms=>new Date(ms+14400000).toISOString().slice(0,10);
+let services=[],signedIn=false;
+const synonyms=[['маникюр','manicure','մատնահարդարում'],['стрижка','haircut','սանրվածք'],['педикюр','pedicure','ոտնահարդարում'],['окрашивание','coloring','ներկում']];
+function node(parent,tag,text){
+ const item=document.createElement(tag);
+ item.textContent=text;
+ parent.append(item);
+ return item;
+}
+function makeSlot(parent,item,slot){
+ const query=new URLSearchParams({salon:item.salon,master:item.staff_key,service:item.service,opening:slot.id});
+ const link=node(parent,'a',clock.format(slot.starts)+' · '+slot.minutes+' мин · '+slot.price.toLocaleString('ru')+' ֏');
+ link.className='slot';
+ link.href=(signedIn?'/booking?':'/?')+query;
+}
+function show(item){
+ const article=node(el('results'),'article','');
+ if(item.photo){
+  const photo=node(article,'img','');
+  photo.alt='Работа мастера '+item.master;
+  photo.loading='lazy';
+  photo.src='/photo/'+item.photo;
+ }
+ const box=node(article,'div','');
+ box.className='content';
+ const top=node(box,'div','');
+ top.className='line';
+ node(top,'a',item.name).href='/salon?id='+item.salon;
+ if(item.score)node(top,'span','★ '+item.score+' ('+item.total+')');
+ node(box,'h2',item.service);
+ node(box,'div',item.master+' · '+item.address);
+ if(!item.times.length){
+  node(box,'p',item.minutes+' мин · '+item.price.toLocaleString('ru')+' ֏');
+  node(box,'p','Пока нет свободного времени');
+  return;
+ }
+ makeSlot(box,item,item.times[0]);
+ if(item.times.length>1){
+  const more=node(box,'details','');
+  node(more,'summary','Другие варианты ('+(item.times.length-1)+')');
+  more.ontoggle=()=>{
+   if(more.open&&more.children.length===1)for(const slot of item.times.slice(1))makeSlot(more,item,slot);
+  };
+ }
+}
+function draw(){
+ const query=el('query').value.toLowerCase().trim();
+ const terms=synonyms.find(group=>group.includes(query))||[query];
+ const day=el('day').value;
+ const max=el('limit').value===''?Infinity:Number(el('limit').value);
+ const rows=[];
+ for(const item of services){
+  if(params.has('salon')&&String(item.salon)!==params.get('salon'))continue;
+  if(params.has('master')&&item.staff_key!==params.get('master'))continue;
+  const haystack=[item.name,item.master,item.specialty,item.address,item.service].join(' ').toLowerCase();
+  if(!terms.some(t=>haystack.includes(t)))continue;
+  const times=item.slots.filter(s=>s.starts>Date.now()&&s.price<=max&&(!day||localDay(s.starts)===day));
+  if(!times.length&&(day||el('free').checked||item.price>max||item.slots.length))continue;
+  if(el('sort').value==='price')times.sort((a,b)=>a.price-b.price||a.starts-b.starts);
+  rows.push({...item,times,first:times[0]?.starts??Infinity,cost:times[0]?.price??item.price});
+ }
+ const order=el('sort').value;
+ rows.sort((a,b)=>order==='price'?a.cost-b.cost:order==='score'?b.score-a.score||a.first-b.first:a.first-b.first);
+ el('results').replaceChildren();
+ el('status').textContent=rows.length?'Предложений: '+rows.length+' · Время по Еревану':services.length?'Ничего не найдено. Измените фильтры.':'Пока нет опубликованных услуг.';
+ rows.forEach(show);
+}
+async function load(){
+ const response=await fetch('/api/directory');
+ if(!response.ok)throw Error();
+ const data=await response.json();
+ signedIn=data.signedIn;
+ el('account').textContent=signedIn?'Аккаунт':'Войти';
+ el('visits').hidden=!signedIn;
+ const grouped=new Map();
+ for(const slot of data.slots){
+  if(!grouped.has(slot.serviceId))grouped.set(slot.serviceId,[]);
+  grouped.get(slot.serviceId).push(slot);
+ }
+ services=data.services.map(s=>({...s,slots:grouped.get(s.serviceId)||[]}));
+ draw();
+}
+el('query').value=params.get('service')||'';
+el('day').min=localDay(Date.now());
+el('filters').oninput=draw;
+el('filters').onsubmit=e=>{e.preventDefault();draw()};
+el('filters').onreset=()=>location.assign('/discover');
+function refresh(){load().catch(()=>{el('status').textContent='Каталог недоступен. Обновите страницу.'})}
+window.addEventListener('pageshow',refresh);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+</script>
+</body></html>

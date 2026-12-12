@@ -1,5 +1,5 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Запись · Néva</title><style>body{background:#fff8fa;color:#30232a;font:16px/1.5 system-ui;margin:auto;max-width:900px;padding:24px}article,form{background:white;border:1px solid #dbced4;border-radius:16px;padding:16px;margin:10px 0}label{display:grid;margin:8px 0}button,input,select{font:inherit;padding:8px;border-radius:9px;border:1px solid #ccbfc4}button{background:#352831;color:white;cursor:pointer;margin:4px}h1,h2{font-weight:500}a{color:#63354b}input,select{min-width:0;max-width:100%;box-sizing:border-box}summary{cursor:pointer}article{overflow-wrap:anywhere}#filters{display:flex;flex-wrap:wrap;align-items:center;gap:12px}#msg:not(:empty){position:sticky;top:0;background:#fff1f4;padding:12px}textarea{font:inherit;min-width:0;border-radius:10px;padding:10px}#notices strong{display:block;margin:12px 0}summary{padding:8px 0}article>div{margin:6px 0}</style>
-<a href="/">Мой аккаунт</a><h1>Услуги и записи</h1><p role="status" id="msg"></p>
+<a href="/discover">Каталог</a> · <a href="/">Мой аккаунт</a><section id="chosen" hidden></section><h1>Услуги и записи</h1><p role="status" id="msg"></p>
 <details><summary id="noticeTitle">Уведомления</summary><div id="notices"></div></details>
 <details><summary>Избранные салоны</summary><div id="saved"></div></details>
 <details><summary id="waitTitle">Лист ожидания</summary>
@@ -272,6 +272,7 @@ async function refresh(){
  directory=market;
  favorites();
  notifications().catch(error=>el('msg').textContent=error.message);
+ if(initialized&&!el('chosen').hidden&&!o.some(row=>row.id===Number(el('chosen').dataset.id)))el('chosen').hidden=true;
  openings=o;visits=v;catalog=schedule.catalog;
  mine=new Set(s.salons.map(x=>x.id));
  el('manage').hidden=el('studio').hidden=!mine.size;
@@ -293,6 +294,30 @@ async function refresh(){
   if(params.has('master')){
    if(!masters.includes(params.get('master')))el('staff').add(new Option(params.get('master'),params.get('master')));
    el('staff').value=params.get('master');
+  }
+  if(params.has('opening')){
+   const selected=o.find(row=>row.id===Number(params.get('opening'))&&row.published&&
+     row.salon===Number(params.get('salon'))&&row.master===params.get('master')&&row.service===params.get('service'));
+   if(selected&&!mine.has(selected.salon)){
+    const box=el('chosen');
+    box.dataset.id=selected.id;
+    box.hidden=false;
+    const summary=card(box,['Выбранный визит',selected.name+' · '+selected.address,
+     selected.service+' · '+selected.master,date(selected.starts),
+     (selected.ends-selected.starts)/60000+' мин · '+selected.price+' ֏']);
+    const submit=add(summary,'button','Подтвердить отправку заявки');
+    submit.onclick=async()=>{
+     submit.disabled=true;
+     try{
+      await api('visits',{opening:selected.id});
+      el('msg').textContent='Заявка отправлена. Ожидайте ответа салона.';
+     }catch(error){el('msg').textContent=error.message}
+     box.hidden=true;
+     await refresh();
+    };
+    add(summary,'button','Выбрать другое время').onclick=()=>{box.hidden=true};
+   }else el('msg').textContent='Выбранное время недоступно. Проверьте другие окна.';
+   history.replaceState(null,'','/booking');
   }
   initialized=true;
  }

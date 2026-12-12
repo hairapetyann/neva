@@ -8,7 +8,7 @@ h1,h2{font:normal 36px Georgia;margin:10px 0}h2{font-size:28px}article{margin:16
 .service{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;padding:16px 0;border-top:1px solid #f0dee3}
 .service a{padding:10px 18px;background:#30232a;color:white;border-radius:24px;text-decoration:none}
 </style>
-<a href="/">Néva · Мой аккаунт</a><main>Загрузка…</main>
+<a href="/discover">Каталог</a> · <a href="/">Мой аккаунт</a><main>Загрузка…</main>
 <script>
 const main=document.querySelector('main');
 const params=new URLSearchParams(location.search);
@@ -23,7 +23,7 @@ async function init(){
  const r=await fetch('/api/public/'+id);
  if(!r.ok)throw Error('Страница недоступна');
  const {salon,services,team,photos}=await r.json();
- const signedIn=(await fetch('/api/me')).ok;
+ 
  main.replaceChildren();
  document.title=salon.name+' · Néva';
  const header=add(main,'header','');
@@ -50,7 +50,7 @@ async function init(){
    const row=add(article,'div',service.title+' · '+service.minutes+' мин · '+service.price+' ֏');
    row.className='service';
    const query=new URLSearchParams({salon:id,master:member.name.normalize('NFC').toLowerCase(),service:service.title});
-   add(row,'a',signedIn?'Выбрать время':'Войти для записи').href=(signedIn?'/booking?':'/?')+query;
+   add(row,'a','Выбрать время').href='/discover?'+query;
   }
  }
 }

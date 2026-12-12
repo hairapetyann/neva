@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync } from 'node:fs';
+import { booking } from '../src/booking.ts';
+import { directory } from '../src/directory.ts';
+
+test('Guest directory respects publication, availability and client-specific declines',t=>{
+ const db=new DatabaseSync(':memory:');
+ t.after(()=>db.close());
+ db.exec(readFileSync('src/schema.sql','utf8'));
+ db.exec(`INSERT INTO accounts VALUES(1,'owner','a','b'),(2,'client','c','d');
+ INSERT INTO salons VALUES(1,1,'Studio','Yerevan');`);
+ const post=(user,path,data)=>booking(db,user,'POST','/api/'+path,data);
+ const slot=post(1,'openings',{salon:1,master:'Anna',service:'Hair',price:4000,minutes:30,starts:Date.now()+86400000})[1];
+ const guest=()=>directory(db,0);
+ assert.deepEqual(guest(),{services:[],slots:[],signedIn:false});
+ post(1,'manage',{salon:1,action:'profile',published:true,description:''});
+ assert.equal(guest().services[0].master,'Anna');
+ assert.equal(guest().slots[0].id,slot.id);
+ assert.equal(directory(db,1).slots.length,0);
+ const id=post(2,'visits',{opening:slot.id})[1].id;
+ assert.equal(guest().slots.length,0);
+ post(1,'visits',{id,status:'declined'});
+ assert.equal(guest().slots.length,1);
+ assert.equal(directory(db,2).slots.length,0);
+ post(1,'schedule',{close:slot.id});
+ assert.equal(guest().slots.length,0);
+ db.exec('UPDATE services SET archived=1');
+ assert.equal(guest().services.length,0);
+});
