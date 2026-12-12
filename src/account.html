@@ -8,15 +8,10 @@
 .field input{flex:1;min-width:0;border:0;background:none;outline:0;min-height:48px}
 .field:focus-within{outline:3px solid var(--cocoa);outline-offset:2px}
 .seg{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:28px;background:#ffffffb0}
-#s-account{background:radial-gradient(circle at 80% 8%,var(--peach) 0,transparent 45%),radial-gradient(circle at 10% 40%,var(--lilac) 0,transparent 50%),linear-gradient(var(--powder),var(--rose));justify-content:center}
 #s-account .glass{padding:24px;display:flex;flex-direction:column;gap:12px}
-.orb{position:absolute;right:-70px;top:60px;width:210px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 68% 16%,#fff0ea,var(--peach) 42%,#b86f86);opacity:.8;pointer-events:none}
-#s-account:before{content:"";position:absolute;left:0;right:0;bottom:0;height:52%;background:url(/landscape.webp) center bottom/cover;opacity:.75;-webkit-mask-image:linear-gradient(transparent,#000 45%);mask-image:linear-gradient(transparent,#000 45%);pointer-events:none}
-#s-account>*{position:relative;z-index:1}#s-account>.orb{position:absolute;z-index:0}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;font:16px/1.45 var(--font);color:var(--graphite)}
 #s-account{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:center;min-height:100svh;padding:48px 18px;gap:18px}
-#s-account>.orb{width:clamp(210px,27vw,420px);right:-5vw;top:6%}
 #s-account>header,.panel{width:min(100%,410px)}
 header{display:flex;align-items:center;justify-content:space-between;font-size:46px;letter-spacing:-.065em;font-weight:400}
 .panel{box-shadow:0 20px 55px -28px #59312e55}
@@ -33,7 +28,13 @@ fieldset{min-width:0;border:0;margin:0}
 .field svg{width:19px;display:block}#passwordToggle{padding:0;font-size:12px}
 #forgot{color:var(--cocoa);text-align:center}#message{margin:0;color:#882b40}#message:empty{display:none}
 @media(max-width:380px){#s-account .glass{padding:16px}#s-account{padding:24px 12px}}
-</style><link rel="stylesheet" href="/theme.css"></head><body><main id="s-account"><div class="orb" aria-hidden="true"></div><header>Néva</header><section class="panel glass"><h1 id="title">Регистрация</h1><form id="form"><input type="hidden" id="ref" name="ref"><fieldset class="seg" id="types"><legend class="sr">Тип аккаунта</legend><label><input type="radio" name="accountType" value="client" required checked> Клиент</label><label><input type="radio" name="accountType" value="business" required> Бизнес</label></fieldset>
+
+#s-account{justify-content:center;background:#edbdb7}
+.desert{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.desert img{width:100%;height:100%;object-fit:cover;display:block;object-position:65% 50%}
+@media(orientation:portrait){.desert img{object-position:center 30%}#s-account{padding-top:clamp(58px,19svh,200px)}}
+@media(orientation:landscape) and (max-aspect-ratio:3/2){#s-account{padding-right:20vw}}
+</style><link rel="stylesheet" href="/theme.css"></head><body><main id="s-account"><picture class="desert" aria-hidden="true"><source media="(orientation: portrait)" srcset="/desert-tall.webp"><img src="/desert-wide.webp" fetchpriority="high" alt=""></picture><header>Néva</header><section class="panel glass"><h1 id="title">Регистрация</h1><form id="form"><input type="hidden" id="ref" name="ref"><fieldset class="seg" id="types"><legend class="sr">Тип аккаунта</legend><label><input type="radio" name="accountType" value="client" required checked> Клиент</label><label><input type="radio" name="accountType" value="business" required> Бизнес</label></fieldset>
 <label><span class="sr">Электронная почта</span><span class="field"><i aria-hidden="true">@</i><input name="email" type="email" autocomplete="email" placeholder="Электронная почта" required></span></label>
 <label><span class="sr">Пароль</span><span class="field"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></i><input name="password" type="password" minlength="12" maxlength="256" autocomplete="new-password" placeholder="От 12 символов" required><button type="button" id="passwordToggle" aria-pressed="false">Показать</button></span></label>
 <a id="forgot" href="/recovery" hidden>Забыли пароль?</a><button id="submit" class="primary btn">Создать аккаунт</button><button type="button" class="secondary btn ghost" id="mode">Войти</button></form><p role="status" id="message"></p></section></main><script>

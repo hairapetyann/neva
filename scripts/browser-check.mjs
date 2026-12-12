@@ -38,7 +38,9 @@ try{
    await business.selectOption('#nevaLanguage',code);
    await business.locator('#title').filter({hasText:label}).waitFor();
   }
-  await business.locator('#s-account .orb').waitFor();
+  await business.locator('#s-account .desert img').waitFor();
+  const bg=await business.locator('.desert img').evaluate(async img=>{await img.decode();return [img.naturalWidth,img.naturalHeight]});
+  assert.deepEqual(bg,width<850?[863,1823]:[3840,2160]);
   await business.check('[value=business]');
   await business.fill('[name=email]','business'+width+'@example.test');
   await business.fill('[name=password]','example-test-password');

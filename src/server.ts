@@ -45,9 +45,9 @@ export const server = createServer(async(req,res)=>{
     return reply(200,{ok:true});
    }catch{return reply(503,{ok:false})}
   }
-  if(req.method==='GET' && path==='/landscape.webp'){
+  if(req.method==='GET' && ['/landscape.webp','/desert-wide.webp','/desert-tall.webp'].includes(path)){
    res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'public,max-age=86400'});
-   res.end(Buffer.from(readFileSync(new URL('./landscape.b64',import.meta.url),'utf8'),'base64'));return;
+   res.end(Buffer.from(readFileSync(new URL('.'+path.replace('.webp','.b64'),import.meta.url),'utf8'),'base64'));return;
   }
   if(req.method==='GET' && path==='/api/modules')return reply(200,{enabled:features(db)});
   if(req.method==='GET' && path==='/languages.js'){
