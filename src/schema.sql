@@ -25,3 +25,6 @@ CREATE TABLE IF NOT EXISTS visits(
 );
 CREATE INDEX IF NOT EXISTS visits_opening ON visits(opening,status);
 CREATE TABLE IF NOT EXISTS resets(token TEXT PRIMARY KEY, account INTEGER NOT NULL REFERENCES accounts(id), expires INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS closed_openings(
+ opening INTEGER PRIMARY KEY REFERENCES openings(id)
+);

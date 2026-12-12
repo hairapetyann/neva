@@ -1,6 +1,7 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Запись · Néva</title><style>body{background:#fff8fa;color:#30232a;font:16px/1.5 system-ui;margin:auto;max-width:900px;padding:24px}article,form{background:white;border:1px solid #dbced4;border-radius:16px;padding:16px;margin:10px 0}label{display:grid;margin:8px 0}button,input,select{font:inherit;padding:8px;border-radius:9px;border:1px solid #ccbfc4}button{background:#352831;color:white;cursor:pointer;margin:4px}h1,h2{font-weight:500}a{color:#63354b}</style>
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Запись · Néva</title><style>body{background:#fff8fa;color:#30232a;font:16px/1.5 system-ui;margin:auto;max-width:900px;padding:24px}article,form{background:white;border:1px solid #dbced4;border-radius:16px;padding:16px;margin:10px 0}label{display:grid;margin:8px 0}button,input,select{font:inherit;padding:8px;border-radius:9px;border:1px solid #ccbfc4}button{background:#352831;color:white;cursor:pointer;margin:4px}h1,h2{font-weight:500}a{color:#63354b}input,select{min-width:0;max-width:100%;box-sizing:border-box}summary{cursor:pointer}article{overflow-wrap:anywhere}#filters{display:flex;flex-wrap:wrap;align-items:center;gap:12px}#msg:not(:empty){position:sticky;top:0;background:#fff1f4;padding:12px}</style>
 <a href="/">Мой аккаунт</a><h1>Услуги и записи</h1><p role="status" id="msg"></p>
-<details id="studio" hidden><summary>Опубликовать свободное время</summary><form id="offer"><label>Салон<select name="salon"></select></label><label>Услуга<input name="service" required maxlength="100"></label><label>Мастер<input name="master" required maxlength="100"></label><label>Начало по Еревану<input name="date" type="datetime-local" required></label><label>Длительность, мин<input name="minutes" type="number" min="5" max="480" required></label><label>Цена, ֏<input name="price" type="number" min="0" required></label><button>Опубликовать</button></form></details>
+<details id="studio" hidden><summary>Опубликовать свободное время</summary><form id="offer"><label>Салон<select name="salon"></select></label><label>Сохранённые услуги<select id="catalog"></select></label><label>Услуга<input name="service" required maxlength="100"></label><label>Мастер<input name="master" required maxlength="100"></label><label>Начало по Еревану<input name="date" type="datetime-local" required></label><label>Длительность, мин<input name="minutes" type="number" min="5" max="480" required></label><label>Цена, ֏<input name="price" type="number" min="0" required></label><label>Количество окон<input name="count" type="number" min="1" max="32" required value="1"></label><label>Перерыв между визитами, мин<input name="breakMinutes" type="number" min="0" max="180" required value="0"></label><output id="preview"></output><button>Опубликовать</button></form></details>
+<div id="filters"><label>Календарь по Еревану<input type="date" id="day"></label><label id="branchLabel" hidden>Салон<select id="branch"></select></label><label>Мастер<select id="staff"></select></label><button id="clear">Все даты</button></div>
 <h2>Свободное время</h2><label>Поиск услуги, мастера или салона<input type="search" id="query"></label><section id="slots"></section><h2>Записи</h2><section id="visits"></section>
 <script>
 const el=id=>document.getElementById(id);
@@ -8,10 +9,98 @@ let openings=[],mine=new Set();
 const date=v=>new Intl.DateTimeFormat('ru',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Yerevan'}).format(v)+' (Ереван)';
 async function api(path,data){const r=await fetch('/api/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{});const v=await r.json();if(!r.ok)throw Error(v.error);return v}
 function card(parent,lines){const a=document.createElement('article');for(const line of lines){const p=document.createElement('div');p.textContent=line;a.append(p)}parent.append(a);return a}
-function button(a,title,data){const b=document.createElement('button');b.textContent=title;b.onclick=async()=>{b.disabled=true;try{await api('visits',data);await refresh()}catch(e){await refresh().catch(()=>{});el('msg').textContent=e.message}finally{b.disabled=false}};a.append(b)}
-function draw(){const parent=el('slots');parent.replaceChildren();const q=el('query').value.trim().toLowerCase();for(const o of openings.filter(o=>[o.service,o.master,o.name,o.address].join(' ').toLowerCase().includes(q))){const a=card(parent,[o.service+' · '+o.price+' ֏',o.name+' · '+o.address,o.master+' · '+date(o.starts)+' · '+(o.ends-o.starts)/60000+' мин']);if(!mine.has(o.salon))button(a,'Отправить заявку',{opening:o.id})}if(!parent.children.length)parent.textContent='Свободных окон не найдено.'}
+function button(a,title,data,path="visits"){const b=document.createElement('button');b.textContent=title;b.onclick=async()=>{b.disabled=true;try{await api(path,data);el('msg').textContent='Изменения сохранены';await refresh()}catch(e){await refresh().catch(()=>{});el('msg').textContent=e.message}finally{b.disabled=false}};a.append(b)}
+function draw(){const parent=el('slots');parent.replaceChildren();const q=el('query').value.trim().toLowerCase();for(const o of openings.filter(matches).filter(o=>[o.service,o.master,o.name,o.address].join(' ').toLowerCase().includes(q))){const a=card(parent,[o.service+' · '+o.price+' ֏',o.name+' · '+o.address,o.master+' · '+date(o.starts)+' · '+(o.ends-o.starts)/60000+' мин']);if(mine.has(o.salon))button(a,'Закрыть окно',{close:o.id},'schedule');else button(a,'Отправить заявку',{opening:o.id})}if(!parent.children.length)parent.textContent='Свободных окон не найдено.'}
 const labels={pending:'На подтверждении',confirmed:'Подтверждено',declined:'Салон отказал',cancelled:'Отменено',expired:'Время ожидания истекло'};
-async function refresh(){const [o,v,s]=await Promise.all([api('openings'),api('visits'),api('salons')]);openings=o;mine=new Set(s.salons.map(x=>x.id));el('studio').hidden=!mine.size;el('offer').elements.salon.replaceChildren(...s.salons.map(x=>new Option(x.name,x.id)));draw();el('visits').replaceChildren();for(const x of v){const a=card(el('visits'),[x.service+' · '+x.name,x.master+' · '+date(x.starts),labels[x.status]]);if(x.starts<=Date.now())continue;if(x.managing&&x.status==='pending'){button(a,'Подтвердить',{id:x.id,status:'confirmed'});button(a,'Отказать',{id:x.id,status:'declined'})}if(x.mine&&['confirmed','pending'].includes(x.status))button(a,'Отменить',{id:x.id,status:'cancelled'})}if(!v.length)el('visits').textContent='Записей пока нет.'}
-el('query').oninput=draw;el('offer').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,d=Object.fromEntries(new FormData(f));try{await api('openings',{...d,salon:+d.salon,minutes:+d.minutes,price:+d.price,starts:Date.parse(d.date+':00+04:00')});f.reset();await refresh();el('msg').textContent='Время опубликовано'}catch(err){el('msg').textContent=err.message}};
-refresh().catch(e=>el('msg').textContent=e.message);window.onfocus=()=>refresh().catch(e=>el('msg').textContent=e.message);
+
+const form=el('offer');
+let catalog=[],visits=[],revision=0;
+function options(select,items){
+ const saved=select.value;
+ select.replaceChildren(...items);
+ if(items.some(item=>item.value===saved))select.value=saved;
+}
+function matches(row){
+ const day=new Date(row.starts+14400000).toISOString().slice(0,10);
+ return (!el('day').value||day===el('day').value)
+  && (!el('branch').value||row.salon===Number(el('branch').value))
+  && (!el('staff').value||row.master===el('staff').value);
+}
+function fillCatalog(){
+ const items=[new Option('Новая услуга','')];
+ catalog.forEach((x,i)=>{
+  if(x.salon===Number(form.elements.salon.value))items.push(new Option(x.master+' · '+x.service+' · '+x.price+' ֏',String(i)));
+ });
+ el('catalog').replaceChildren(...items);
+}
+form.elements.salon.onchange=()=>{
+ for(const key of ['master','service','price','minutes'])form.elements[key].value='';
+ fillCatalog();
+ preview();
+};
+el('catalog').onchange=()=>{
+ const item=catalog[el('catalog').value];
+ for(const key of ['master','service','price','minutes'])form.elements[key].value=item?.[key]??'';
+ preview();
+};
+function preview(){
+ const d=Object.fromEntries(new FormData(form));
+ const start=Date.parse(d.date+':00+04:00');
+ const end=start+(d.count*d.minutes+(d.count-1)*d.breakMinutes)*60000;
+ el('preview').textContent=Number.isFinite(end)&&d.minutes&&d.count?'Последний визит закончится '+date(end):'';
+}
+form.oninput=preview;
+function render(){
+ draw();
+ const parent=el('visits');
+ parent.replaceChildren();
+ for(const x of visits.filter(matches)){
+  const a=card(parent,[x.service+' · '+x.name,x.master+' · '+date(x.starts),x.price+' ֏ · '+labels[x.status]]);
+  if(x.starts<=Date.now())continue;
+  if(x.managing&&x.status==='pending'){
+   button(a,'Подтвердить',{id:x.id,status:'confirmed'});
+   button(a,'Отказать',{id:x.id,status:'declined'});
+  }
+  if(x.mine&&['confirmed','pending'].includes(x.status))button(a,'Отменить',{id:x.id,status:'cancelled'});
+ }
+ if(!parent.children.length)parent.textContent='Записей за этот период нет.';
+}
+async function refresh(){
+ const current=++revision;
+ const [o,v,s,schedule]=await Promise.all([api('openings'),api('visits'),api('salons'),api('schedule')]);
+ if(current!==revision)return;
+ openings=o;visits=v;catalog=schedule.catalog;
+ mine=new Set(s.salons.map(x=>x.id));
+ el('studio').hidden=el('branchLabel').hidden=!mine.size;
+ const branches=()=>s.salons.map(x=>new Option(x.name+' · '+x.address,x.id));
+ options(form.elements.salon,branches());
+ options(el('branch'),[new Option('Все салоны',''),...branches()]);
+ const masters=[...new Set([...o,...v].map(x=>x.master))].sort();
+ options(el('staff'),[new Option('Все мастера',''),...masters.map(m=>new Option(m,m))]);
+ fillCatalog();
+ render();
+}
+for(const key of ['day','branch','staff'])el(key).onchange=render;
+el('clear').onclick=()=>{el('day').value='';render()};
+el('query').oninput=draw;
+form.onsubmit=async e=>{
+ e.preventDefault();
+ const d=Object.fromEntries(new FormData(form));
+ const submit=form.querySelector('button');
+ submit.disabled=true;
+ try{
+  const result=await api('openings',{...d,salon:+d.salon,minutes:+d.minutes,price:+d.price,count:+d.count,breakMinutes:+d.breakMinutes,starts:Date.parse(d.date+':00+04:00')});
+  el('day').value=d.date.slice(0,10);
+  el('branch').value=d.salon;
+  el('staff').value=el('query').value='';
+  form.elements.date.value='';
+  preview();
+  el('msg').textContent='Опубликовано окон: '+result.ids.length;
+  await refresh();
+ }catch(err){el('msg').textContent=err.message}
+ finally{submit.disabled=false}
+};
+function reload(){refresh().catch(e=>el('msg').textContent=e.message)}
+reload();
+window.onfocus=reload;
 </script></html>

@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {booking} from '../src/booking.ts';
+
+test('Owner schedule, atomic series, busy slots and declined clients',t=>{
+ const db=new DatabaseSync(':memory:');
+ t.after(()=>db.close());
+ db.exec(readFileSync('src/schema.sql','utf8'));
+ for(const id of [1,2,3])db.prepare("INSERT INTO accounts VALUES(?,?,'salt','hash')").run(id,'user'+id);
+ db.exec("INSERT INTO salons VALUES(1,1,'Studio','Yerevan')");
+ const start=Math.ceil(Date.now()/86400000)*86400000+6*3600000;
+ const service={master:'Анна',salon:1,starts:start,minutes:45,breakMinutes:15,service:'Укладка',price:6000};
+ const post=(user,path,data)=>booking(db,user,'POST','/api/'+path,data);
+ const get=(user,path)=>booking(db,user,'GET','/api/'+path,{})[1];
+ const add=data=>post(1,'openings',{...service,...data});
+ assert.equal(add({starts:start+3600000})[0],201);
+ assert.equal(add({count:3})[0],409);
+ assert.equal(get(1,'openings').length,1);
+ const close=id=>post(1,'schedule',{close:id});
+ assert.equal(close(get(1,'openings')[0].id)[0],200);
+ const [status,{ids}]=add({count:3});
+ assert.equal(status,201);
+ assert.deepEqual(get(2,'openings').map(o=>o.starts),[start,start+3600000,start+7200000]);
+ assert.equal(get(1,'schedule').catalog.length,1);
+ assert.equal(get(2,'schedule').catalog.length,0);
+ const opening=ids[0];
+ assert.equal(post(2,'schedule',{close:opening})[0],409);
+ const [created,visit]=post(2,'visits',{opening});
+ assert.equal(created,201);
+ assert.equal(close(opening)[0],409);
+ assert.equal(post(1,'visits',{id:visit.id,status:'declined'})[0],200);
+ assert.equal(close(opening)[0],200);
+ const replacement=add({})[1].id;
+ assert.equal(post(2,'visits',{opening:replacement})[0],409);
+ assert.equal(post(3,'visits',{opening:replacement})[0],201);
+});

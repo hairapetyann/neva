@@ -4,26 +4,61 @@ export function booking(db:DatabaseSync, user:number, method:string, path:string
  const now=Date.now();
  const joins=' FROM visits v JOIN openings o ON o.id=v.opening JOIN salons s ON s.id=o.salon ';
  const active="(v.status='confirmed' OR (v.status='pending' AND v.expires>?))";
- const available=` FROM openings o JOIN salons s ON s.id=o.salon WHERE o.starts>? AND NOT EXISTS
- (SELECT 1 FROM visits v WHERE v.opening=o.id AND (${active} OR (v.client=? AND v.status='declined')))`;
+ const available=` FROM openings o JOIN salons s ON s.id=o.salon WHERE o.starts>? AND o.id NOT IN (SELECT opening FROM closed_openings) AND NOT EXISTS
+ (SELECT 1 FROM visits v WHERE v.opening=o.id AND ${active}) AND NOT EXISTS
+ (SELECT 1 FROM visits d JOIN openings old ON old.id=d.opening WHERE d.client=? AND d.status='declined'
+ AND old.salon=o.salon AND old.master=o.master AND old.starts=o.starts)`;
  if(method==='GET' && path==='/api/openings')
   return [200,db.prepare('SELECT o.*,s.name,s.address'+available+' ORDER BY o.starts').all(now,now,user)];
  if(method==='GET' && path==='/api/visits')
-  return [200,db.prepare(`SELECT v.id,o.service,o.master,o.price,o.starts,s.name,s.address,
+  return [200,db.prepare(`SELECT v.id,o.salon,o.service,o.master,o.price,o.starts,s.name,s.address,
    CASE WHEN v.status='pending' AND v.expires<=? THEN 'expired' ELSE v.status END status,
    s.owner=? AS managing,v.client=? AS mine ${joins} WHERE v.client=? OR s.owner=? ORDER BY o.starts`).all(now,user,user,user,user)];
+ if(path==='/api/schedule' && method==='GET'){
+  const catalog=db.prepare(`SELECT o.salon,o.master,o.service,o.price,(o.ends-o.starts)/60000 AS minutes
+   FROM openings o JOIN salons s ON s.id=o.salon WHERE s.owner=? AND o.id IN
+   (SELECT MAX(id) FROM openings GROUP BY salon,master,service) ORDER BY o.master,o.service`).all(user);
+  return [200,{catalog}];
+ }
+ if(path==='/api/schedule' && method==='POST' && Number.isSafeInteger(body.close)){
+  const result=db.prepare('INSERT INTO closed_openings SELECT o.id'+available+' AND s.owner=? AND o.id=?')
+   .run(now,now,user,user,body.close);
+  return result.changes?[200,{ok:true}]:[409,{error:'Окно недоступно или уже занято'}];
+ }
  if(method!=='POST')return [405,{error:'Метод не поддерживается'}];
  if(path==='/api/openings'){
   const {salon,service,master,starts,minutes,price}=body;
   if(![service,master].every(x=>typeof x==='string'&&x.trim()&&x.length<=100)||
    ![salon,starts,minutes,price].every(Number.isSafeInteger)||starts<=now||starts>now+366*86400000||
    minutes<5||minutes>480||price<0||price>100000000)return [400,{error:'Проверьте параметры окна'}];
-  const end=starts+minutes*60000;
-  const row=db.prepare(`INSERT INTO openings(salon,service,master,starts,ends,price)
+  const {count=1,breakMinutes=0}=body;
+  if(!Number.isInteger(count)||count<1||count>32||!Number.isInteger(breakMinutes)||breakMinutes<0||breakMinutes>180)
+   return [400,{error:'Проверьте количество окон и перерыв'}];
+  const staff=master.trim().normalize('NFC').toLowerCase();
+  const insert=db.prepare(`INSERT INTO openings(salon,service,master,starts,ends,price)
    SELECT id,?,?,?,?,? FROM salons WHERE id=? AND owner=? AND NOT EXISTS
-   (SELECT 1 FROM openings WHERE salon=? AND master=? AND starts<? AND ends>?) RETURNING id`)
-   .get(service.trim(),master.trim().normalize('NFC').toLowerCase(),starts,end,price,salon,user,salon,master.trim().normalize('NFC').toLowerCase(),end,starts);
-  return row?[201,row]:[409,{error:'Окно пересекается с расписанием или салон недоступен'}];
+   (SELECT 1 FROM openings WHERE salon=? AND master=? AND starts<? AND ends>?
+   AND id NOT IN (SELECT opening FROM closed_openings)) RETURNING id`);
+  const ids=[];
+  db.exec('BEGIN IMMEDIATE');
+  try{
+   for(let index=0;index<count;index++){
+    const start=starts+index*(minutes+breakMinutes)*60000;
+    const end=start+minutes*60000;
+    if(count>1 && Math.floor((starts+14400000)/86400000)!==Math.floor((end-1+14400000)/86400000)){
+     db.exec('ROLLBACK');
+     return [400,{error:'Серия выходит за пределы дня по Еревану'}];
+    }
+    const row=insert.get(service.trim(),staff,start,end,price,salon,user,salon,staff,end,start);
+    if(!row){
+     db.exec('ROLLBACK');
+     return [409,{error:'Расписание пересекается с другим окном или салон недоступен. Серия не опубликована.'}];
+    }
+    ids.push(row.id);
+   }
+   db.exec('COMMIT');
+   return [201,{id:ids[0],ids}];
+  }catch(error){db.exec('ROLLBACK');throw error}
  }
  if(path==='/api/visits' && Number.isSafeInteger(body.opening)){
   const row=db.prepare('INSERT INTO visits(opening,client,status,expires) SELECT o.id,?,\'pending\',?'+available+' AND o.id=? AND s.owner<>? RETURNING id')
