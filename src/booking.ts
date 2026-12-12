@@ -16,9 +16,40 @@ export function booking(db:DatabaseSync, user:number, method:string, path:string
  if(method==='GET' && path==='/api/openings')
   return [200,db.prepare('SELECT o.*,s.name,s.address'+available+' ORDER BY o.starts').all(now,now,user)];
  if(method==='GET' && path==='/api/visits')
-  return [200,db.prepare(`SELECT v.id,o.salon,o.service,o.master,o.price,o.starts,s.name,s.address,
+  return [200,db.prepare(`SELECT v.id,v.opening,(SELECT original FROM transfers WHERE proposal=v.id) AS original,
+   o.salon,o.service,o.master,o.price,o.starts,s.name,s.address,
    CASE WHEN v.status='pending' AND v.expires<=? THEN 'expired' ELSE COALESCE((SELECT result FROM outcomes WHERE visit=v.id),v.status) END status,
    s.owner=? AS managing,v.client=? AS mine ${joins} WHERE v.client=? OR s.owner=? ORDER BY o.starts`).all(now,user,user,user,user)];
+ if(path==='/api/waiting'){
+  if(method==='GET'){
+   const list=db.prepare(`SELECT w.opening,o.salon,o.master,o.service,s.name
+    FROM waiting w JOIN openings o ON o.id=w.opening JOIN salons s ON s.id=o.salon
+    WHERE w.account=?`).all(user);
+   const matches=db.prepare(`SELECT o.id,o.salon,o.master,o.service,o.starts,o.price,s.name ${available}
+    AND EXISTS(SELECT 1 FROM waiting w JOIN openings source ON source.id=w.opening
+     WHERE w.account=? AND source.salon=o.salon AND source.master=o.master AND source.service=o.service)
+    ORDER BY o.starts`).all(now,now,user,user);
+   const services=db.prepare(`SELECT MIN(o.id) opening,o.salon,o.master,o.service,s.name
+    FROM openings o JOIN salons s ON s.id=o.salon WHERE s.owner<>? AND o.starts>?
+    AND o.id NOT IN (SELECT opening FROM closed_openings)
+    GROUP BY o.salon,o.master,o.service ORDER BY s.name,o.master,o.service`).all(user,now);
+   return [200,{list,matches,services}];
+  }
+  if(method!=='POST'||!Number.isSafeInteger(body.opening)||typeof body.enabled!=='boolean')
+   return [400,{error:'Проверьте параметры ожидания'}];
+  if(!body.enabled){
+   db.prepare('DELETE FROM waiting WHERE account=? AND opening=?').run(user,body.opening);
+   return [200,{ok:true}];
+  }
+  const source=db.prepare(`SELECT o.* FROM openings o JOIN salons s ON s.id=o.salon
+   WHERE o.id=? AND s.owner<>? AND (EXISTS(SELECT 1 FROM visits WHERE opening=o.id AND client=?)
+   OR (o.starts>? AND o.id NOT IN (SELECT opening FROM closed_openings)))`).get(body.opening,user,user,now);
+  if(!source)return [404,{error:'Услуга не найдена'}];
+  db.prepare(`INSERT INTO waiting(account,opening) SELECT ?,? WHERE NOT EXISTS
+   (SELECT 1 FROM waiting w JOIN openings o ON o.id=w.opening WHERE w.account=?
+    AND o.salon=? AND o.master=? AND o.service=?)`).run(user,body.opening,user,source.salon,source.master,source.service);
+  return [200,{ok:true}];
+ }
  if(path==='/api/schedule' && method==='GET'){
   const catalog=db.prepare(`SELECT e.salon,e.name master,p.title service,p.price,p.minutes
    FROM services p JOIN employees e ON e.id=p.employee JOIN salons s ON s.id=e.salon
@@ -70,9 +101,34 @@ export function booking(db:DatabaseSync, user:number, method:string, path:string
   }catch(error){db.exec('ROLLBACK');throw error}
  }
  if(path==='/api/visits' && Number.isSafeInteger(body.opening)){
-  const row=db.prepare('INSERT INTO visits(opening,client,status,expires) SELECT o.id,?,\'pending\',?'+available+' AND o.id=? AND s.owner<>? RETURNING id')
-   .get(user,now+1800000,now,now,user,body.opening,user);
-  return row?[201,row]:[409,{error:'Это время недоступно'}];
+  db.exec('BEGIN IMMEDIATE');
+  try{
+   let expires=now+1800000;
+   if(body.original!==undefined){
+    const original=Number.isSafeInteger(body.original) && db.prepare(`SELECT o.starts ${joins}
+     JOIN openings target ON target.id=? AND target.salon=o.salon AND target.service=o.service
+      AND target.master=o.master
+     WHERE v.id=? AND v.client=? AND v.status='confirmed' AND o.starts>?
+     AND NOT EXISTS(SELECT 1 FROM transfers t JOIN visits p ON p.id=t.proposal
+      WHERE t.original=v.id AND p.status='pending' AND p.expires>?)`)
+     .get(body.opening,body.original,user,now,now);
+    if(!original){
+     db.exec('ROLLBACK');
+     return [409,{error:'Перенос уже запрошен или запись недоступна'}];
+    }
+    expires=Math.min(expires,Number(original.starts));
+   }
+   const row=db.prepare(`INSERT INTO visits(opening,client,status,expires)
+    SELECT o.id,?,'pending',MIN(?,o.starts) ${available} AND o.id=? AND s.owner<>? RETURNING id`)
+    .get(user,expires,now,now,user,body.opening,user);
+   if(!row){
+    db.exec('ROLLBACK');
+    return [409,{error:'Это время недоступно'}];
+   }
+   if(body.original!==undefined)db.prepare('INSERT INTO transfers VALUES(?,?)').run(row.id,body.original);
+   db.exec('COMMIT');
+   return [201,row];
+  }catch(error){db.exec('ROLLBACK');throw error}
  }
  if(path==='/api/visits' && Number.isSafeInteger(body.id) && ['confirmed','declined','cancelled'].includes(body.status)){
   const own=body.status==='cancelled';

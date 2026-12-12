@@ -93,3 +93,27 @@ BEGIN
  SELECT s.owner,v.id,'review' FROM visits v JOIN openings o ON o.id=v.opening
  JOIN salons s ON s.id=o.salon WHERE v.id=NEW.visit;
 END;
+
+CREATE TABLE IF NOT EXISTS transfers (
+ proposal INTEGER PRIMARY KEY REFERENCES visits(id),
+ original INTEGER NOT NULL REFERENCES visits(id)
+);
+CREATE INDEX IF NOT EXISTS transfers_original ON transfers(original);
+CREATE TRIGGER IF NOT EXISTS transfer_confirm AFTER UPDATE OF status ON visits
+WHEN NEW.status='confirmed' AND OLD.status='pending'
+BEGIN
+ UPDATE visits SET status='cancelled'
+ WHERE id=(SELECT original FROM transfers WHERE proposal=NEW.id) AND status='confirmed';
+END;
+CREATE TRIGGER IF NOT EXISTS transfer_cancel AFTER UPDATE OF status ON visits
+WHEN NEW.status='cancelled' AND OLD.status='confirmed'
+BEGIN
+ UPDATE visits SET status='cancelled'
+ WHERE id IN (SELECT proposal FROM transfers WHERE original=NEW.id)
+ AND status='pending' AND expires>unixepoch('subsec')*1000;
+END;
+CREATE TABLE IF NOT EXISTS waiting (
+ account INTEGER NOT NULL REFERENCES accounts(id),
+ opening INTEGER NOT NULL REFERENCES openings(id),
+ PRIMARY KEY(account,opening)
+);

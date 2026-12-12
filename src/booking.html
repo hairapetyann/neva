@@ -2,6 +2,10 @@
 <a href="/">Мой аккаунт</a><h1>Услуги и записи</h1><p role="status" id="msg"></p>
 <details><summary id="noticeTitle">Уведомления</summary><div id="notices"></div></details>
 <details><summary>Избранные салоны</summary><div id="saved"></div></details>
+<details><summary id="waitTitle">Лист ожидания</summary>
+<p>Покажем свободное время у выбранных мастеров. Для бронирования отправьте заявку.</p>
+<form id="waitForm" hidden><label>Салон, мастер и услуга<select id="waitService" required></select></label><button>Добавить в ожидание</button></form>
+<div id="waitList"></div></details>
 <a href="#visits">К моим записям</a>
 <p id="manage" hidden><a href="/studio">Команда, услуги и клиенты</a></p><details id="studio" hidden><summary>Опубликовать свободное время</summary><form id="offer"><label>Салон<select name="salon"></select></label><label>Сохранённые услуги<select id="catalog"></select></label><label>Услуга<input name="service" required maxlength="100"></label><label>Мастер<input name="master" required maxlength="100"></label><label>Начало по Еревану<input name="date" type="datetime-local" required></label><label>Длительность, мин<input name="minutes" type="number" min="5" max="480" required></label><label>Цена, ֏<input name="price" type="number" min="0" required></label><label>Количество окон<input name="count" type="number" min="1" max="32" required value="1"></label><label>Перерыв между визитами, мин<input name="breakMinutes" type="number" min="0" max="180" required value="0"></label><output id="preview"></output><button>Опубликовать</button></form></details>
 <div id="filters"><label>Календарь по Еревану<input type="date" id="day"></label><label id="branchLabel" hidden>Салон<select id="branch"></select></label><label>Мастер<select id="staff"></select></label><button id="clear">Все даты</button></div>
@@ -15,7 +19,8 @@ let openings=[],mine=new Set();
 const date=v=>new Intl.DateTimeFormat('ru',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Yerevan'}).format(v)+' (Ереван)';
 async function api(path,data){const r=await fetch('/api/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{});const v=await r.json();if(!r.ok)throw Error(v.error);return v}
 function card(parent,lines){const a=document.createElement('article');for(const line of lines){const p=document.createElement('div');p.textContent=line;a.append(p)}parent.append(a);return a}
-function button(a,title,data,path="visits"){const b=document.createElement('button');b.textContent=title;b.onclick=async()=>{b.disabled=true;try{await api(path,data);el('msg').textContent='Изменения сохранены';await refresh()}catch(e){await refresh().catch(()=>{});el('msg').textContent=e.message}finally{b.disabled=false}};a.append(b)}
+function button(a,title,data,path="visits"){const b=document.createElement('button');b.textContent=title;b.onclick=async()=>{if(data.status==='cancelled'&&visits.some(v=>v.original===data.id&&v.status==='pending')&&!confirm('Отменить исходный визит вместе с заявкой на перенос?'))return;
+ b.disabled=true;try{await api(path,data);el('msg').textContent='Изменения сохранены';await refresh()}catch(e){await refresh().catch(()=>{});el('msg').textContent=e.message}finally{b.disabled=false}};a.append(b)}
 let directory={ratings:[],reviewed:[],favorites:[]};
 function add(parent,tag,text){
  const node=document.createElement(tag);
@@ -42,6 +47,61 @@ function salonInfo(parent,id){
   }catch(error){el('msg').textContent=error.message}
  };
 }
+let waiting={list:[],matches:[],services:[]};
+function sameService(a,b){
+ return a.salon===b.salon&&a.master===b.master&&a.service===b.service;
+}
+function watch(parent,item){
+ const saved=waiting.list.find(row=>sameService(row,item));
+ button(parent,saved?'Убрать из листа ожидания':'В лист ожидания',
+  {opening:saved?.opening??item.opening??item.id,enabled:!saved},'waiting');
+}
+function waitingList(){
+ const list=el('waitList');
+ list.replaceChildren();
+ el('waitTitle').textContent='Лист ожидания · свободно окон: '+waiting.matches.length;
+ for(const item of waiting.list){
+  const a=card(list,[item.name+' · '+item.master+' · '+item.service]);
+  watch(a,item);
+  const options=waiting.matches.filter(o=>sameService(o,item));
+  if(!options.length)add(a,'p','Пока нет свободного времени');
+  for(const slot of options){
+   const line=add(a,'div',date(slot.starts)+' · '+slot.price+' ֏');
+   button(line,'Отправить заявку',{opening:slot.id});
+  }
+ }
+ const choices=waiting.services.filter(o=>!waiting.list.some(x=>sameService(o,x)));
+ const select=el('waitService');
+ options(select,choices.map(x=>new Option([x.name,x.master,x.service].join(' · '),x.opening)));
+ el('waitForm').hidden=!choices.length;
+ if(!choices.length&&!waiting.list.length)list.textContent='Нет услуг для ожидания.';
+}
+el('waitForm').onsubmit=async event=>{
+ event.preventDefault();
+ try{
+  await api('waiting',{opening:Number(el('waitService').value),enabled:true});
+  await refresh();
+ }catch(error){el('msg').textContent=error.message}
+};
+function bookAgain(parent,x){
+ const moving=x.status==='confirmed'&&x.starts>Date.now();
+ const pending=visits.find(v=>v.original===x.id&&v.status==='pending');
+ if(pending){
+  add(parent,'p','Запрошен перенос на '+date(pending.starts)+'. Исходное время сохранено.');
+  return;
+ }
+ const details=add(parent,'details','');
+ add(details,'summary',moving?'Перенести визит':'Записаться снова');
+ if(moving)add(details,'p','Исходная запись сохранится до подтверждения нового времени салоном.');
+ const slots=openings.filter(o=>sameService(o,x));
+ if(!slots.length)add(details,'p','У мастера пока нет свободного времени.');
+ for(const slot of slots){
+  const line=add(details,'div',date(slot.starts)+' · '+slot.price+' ֏ · '+(slot.ends-slot.starts)/60000+' мин');
+  button(line,moving?'Запросить перенос':'Отправить заявку',moving?{opening:slot.id,original:x.id}:{opening:slot.id});
+ }
+ watch(details,x);
+}
+
 function draw(){
  const parent=el('slots');
  parent.replaceChildren();
@@ -64,6 +124,7 @@ function draw(){
   const o=group[0];
   const a=card(parent,[o.service+' · '+o.price+' ֏',o.name+' · '+o.address,o.master+' · '+(o.ends-o.starts)/60000+' мин']);
   salonInfo(a,o.salon);
+  if(!mine.has(o.salon))watch(a,o);
   for(const slot of group){
    const line=add(a,'div',date(slot.starts)+' ');
    if(mine.has(o.salon))button(line,'Закрыть окно',{close:slot.id},'schedule');
@@ -129,7 +190,17 @@ async function notifications(){
  }
  for(const item of items)add(list,item.seen?'p':'strong',events[item.event]+' · '+item.name+' · '+item.service+' · '+date(item.starts));
 }
-setInterval(()=>{if(!document.hidden)notifications().catch(()=>{})},30000);
+setInterval(async()=>{
+ if(document.hidden)return;
+ const current=revision;
+ try{
+  const [,queue]=await Promise.all([notifications(),api('waiting')]);
+  if(current===revision&&JSON.stringify(queue)!==JSON.stringify(waiting)){
+   waiting=queue;
+   waitingList();
+  }
+ }catch(error){el('msg').textContent=error.message}
+},30000);
 const labels={completed:'Визит завершён',absent:'Неявка',pending:'На подтверждении',confirmed:'Подтверждено',declined:'Салон отказал',cancelled:'Отменено',expired:'Время ожидания истекло'};
 
 const form=el('offer');
@@ -176,20 +247,27 @@ function render(){
  for(const x of visits.filter(matches)){
   const a=card(parent,[x.service+' · '+x.name,x.master+' · '+date(x.starts),x.price+' ֏ · '+labels[x.status]]);
   salonInfo(a,x.salon);
+  if(x.original&&x.status==='pending'){
+   const source=visits.find(v=>v.id===x.original);
+   if(source)add(a,'p','Перенос с '+date(source.starts));
+  }
+  if(x.mine&&x.status!=='pending')bookAgain(a,x);
   if(x.mine&&x.status==='completed')review(a,x);
   if(x.starts<=Date.now())continue;
   if(x.managing&&x.status==='pending'){
    button(a,'Подтвердить',{id:x.id,status:'confirmed'});
    button(a,'Отказать',{id:x.id,status:'declined'});
   }
-  if(x.mine&&['confirmed','pending'].includes(x.status))button(a,'Отменить',{id:x.id,status:'cancelled'});
+  if(x.mine&&['confirmed','pending'].includes(x.status))button(a,x.original&&x.status==='pending'?'Отозвать перенос':'Отменить запись',{id:x.id,status:'cancelled'});
  }
  if(!parent.children.length)parent.textContent='Записей за этот период нет.';
 }
 async function refresh(){
  const current=++revision;
- const [o,v,s,schedule,market]=await Promise.all([api('openings'),api('visits'),api('salons'),api('schedule'),api('market')]);
+ const [o,v,s,schedule,market,queue]=await Promise.all([api('openings'),api('visits'),api('salons'),api('schedule'),api('market'),api('waiting')]);
  if(current!==revision)return;
+ waiting=queue;
+ waitingList();
  directory=market;
  favorites();
  notifications().catch(error=>el('msg').textContent=error.message);
