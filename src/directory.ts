@@ -6,13 +6,13 @@ export function directory(db: DatabaseSync, user: number) {
  const services=db.prepare(`
   WITH ratings AS (
    SELECT o.salon,round(avg(r.stars),1) score,count(*) total
-   FROM reviews r JOIN visits v ON v.id=r.visit JOIN openings o ON o.id=v.opening
+   FROM visible_reviews r JOIN visits v ON v.id=r.visit JOIN openings o ON o.id=v.opening
    GROUP BY o.salon
   )
   SELECT s.id salon,s.name,s.address,e.name master,e.staff_key,e.specialty,
    p.id serviceId,p.title service,p.price,p.minutes,r.score,r.total,
    (SELECT max(id) FROM portfolio WHERE employee=e.id) photo
-  FROM showcases c JOIN salons s ON s.id=c.salon
+  FROM showcases c JOIN visible_salons s ON s.id=c.salon
   JOIN employees e ON e.salon=s.id JOIN services p ON p.employee=e.id
   LEFT JOIN ratings r ON r.salon=s.id
   WHERE c.published=1 AND p.archived=0 ORDER BY s.name,p.title,e.name

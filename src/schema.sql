@@ -189,3 +189,19 @@ BEGIN
  JOIN visit_reminders r ON r.visit=t.original JOIN openings o ON o.id=NEW.opening
  WHERE t.proposal=NEW.id AND r.enabled=1 AND o.starts-r.hours*3600000>unixepoch()*1000;
 END;
+
+CREATE TABLE IF NOT EXISTS admins(account INTEGER PRIMARY KEY REFERENCES accounts(id));
+CREATE TABLE IF NOT EXISTS moderation(
+ id INTEGER PRIMARY KEY, actor INTEGER NOT NULL REFERENCES accounts(id),
+ kind TEXT NOT NULL CHECK(kind IN ('users','salons','reviews')), target INTEGER NOT NULL,
+ restricted INTEGER NOT NULL CHECK(restricted IN (0,1)), reason TEXT NOT NULL, recorded INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS moderation_history ON moderation(kind,target,id);
+CREATE VIEW IF NOT EXISTS restricted_items AS
+ SELECT m.kind,m.target FROM moderation m WHERE m.restricted=1 AND NOT EXISTS
+ (SELECT 1 FROM moderation newer WHERE newer.kind=m.kind AND newer.target=m.target AND newer.id>m.id);
+CREATE VIEW IF NOT EXISTS visible_salons AS SELECT * FROM salons
+ WHERE id NOT IN (SELECT target FROM restricted_items WHERE kind='salons')
+ AND owner NOT IN (SELECT target FROM restricted_items WHERE kind='users');
+CREATE VIEW IF NOT EXISTS visible_reviews AS SELECT * FROM reviews
+ WHERE visit NOT IN (SELECT target FROM restricted_items WHERE kind='reviews');

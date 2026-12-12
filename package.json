@@ -7,6 +7,8 @@
   },
   "scripts": {
     "start": "node --env-file-if-exists=.env src/server.ts",
+    "admin": "node --env-file-if-exists=.env src/grant-admin.mjs",
+    "backup": "node --env-file-if-exists=.env src/backup.mjs",
     "mail:check": "node --env-file-if-exists=.env src/check-mail.ts",
     "mail:setup": "node scripts/setup-mail.mjs"
   },

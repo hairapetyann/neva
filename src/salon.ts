@@ -2,7 +2,7 @@ import type {DatabaseSync} from 'node:sqlite';
 import jpeg from 'jpeg-js';
 
 export function publicSalon(db:DatabaseSync,id:number){
- const salon=db.prepare(`SELECT s.id,s.name,s.address,p.description FROM salons s
+ const salon=db.prepare(`SELECT s.id,s.name,s.address,p.description FROM visible_salons s
   JOIN showcases p ON p.salon=s.id WHERE s.id=? AND p.published=1`).get(id);
  if(!salon)return null;
  const team=db.prepare('SELECT id,name,specialty FROM employees WHERE salon=? ORDER BY name').all(id);

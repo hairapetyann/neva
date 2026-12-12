@@ -1,3 +1,4 @@
+import {admin,isAdmin} from './admin.ts';
 import {deliver} from './reminders.ts';
 import {mailProvider} from './mail.ts';
 import {staff} from './staff.ts';
@@ -42,7 +43,7 @@ export const server = createServer(async(req,res)=>{
    res.end(Buffer.from(readFileSync(new URL('.'+path.replace('.png','.b64'),import.meta.url),'utf8'),'base64'));return;
   }
   if(req.method==='GET' && path==='/'){res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});res.end(html);return}
-  if(req.method==='GET' && (path==='/finance'||path==='/staff'||path==='/discover'||path==='/salon'||path==='/manage'||path==='/studio'||path==='/booking'||path==='/recovery')){
+  if(req.method==='GET' && (path==='/admin'||path==='/finance'||path==='/staff'||path==='/discover'||path==='/salon'||path==='/manage'||path==='/studio'||path==='/booking'||path==='/recovery')){
    res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});res.end(readFileSync(new URL('.'+path+'.html',import.meta.url)));return;
   }
   if(req.method==='GET' && path==='/api/directory'){
@@ -58,13 +59,13 @@ export const server = createServer(async(req,res)=>{
   if(req.method==='GET' && photo){
    const row=db.prepare(`SELECT p.image FROM portfolio p JOIN employees e ON e.id=p.employee
     JOIN salons s ON s.id=e.salon LEFT JOIN showcases c ON c.salon=s.id
-    WHERE p.id=? AND (c.published=1 OR s.owner IN
+    WHERE p.id=? AND ((c.published=1 AND s.id IN (SELECT id FROM visible_salons)) OR s.owner IN
     (SELECT account FROM sessions WHERE token=? AND expires>?))`).get(photo[1],digest(token),Date.now());
    if(!row)return reply(404,{error:'Фото недоступно'});
    res.writeHead(200,{'Content-Type':'image/jpeg','X-Content-Type-Options':'nosniff'});
    res.end(row.image as Uint8Array);return;
   }
-  const bookingRoute=path==='/api/reminders'||path==='/api/finance'||path==='/api/staff'||path==='/api/manage'||path==='/api/waiting'||path==='/api/market'||path==='/api/inbox'||path==='/api/studio'||path==='/api/schedule'||path==='/api/openings'||path==='/api/visits';
+  const bookingRoute=path==='/api/admin'||path==='/api/reminders'||path==='/api/finance'||path==='/api/staff'||path==='/api/manage'||path==='/api/waiting'||path==='/api/market'||path==='/api/inbox'||path==='/api/studio'||path==='/api/schedule'||path==='/api/openings'||path==='/api/visits';
   const salonRoute = path?.match(/^\/api\/salons(?:\/([1-9]\d*))?$/);
   if(path === '/api/me' || path === '/api/business-profile' || salonRoute || bookingRoute){
    const user = db.prepare(`SELECT a.id, a.email FROM accounts a JOIN sessions s
@@ -78,6 +79,10 @@ export const server = createServer(async(req,res)=>{
      for await(const chunk of req){size+=chunk.length;if(size>(path==='/api/manage'?2000000:4096))return reply(413,{error:'Слишком большой запрос'});parts.push(chunk)}
      try{body=JSON.parse(Buffer.concat(parts).toString())||{}}catch{return reply(400,{error:'Некорректный запрос'})}
     }
+    if(path==='/api/admin'){
+     if(req.method!=='POST')return reply(405,{error:'Требуется POST'});
+     return reply(...admin(db,Number(user.id),body));
+    }
     if(path==='/api/staff'){
      const [status,result]=await staff(db,Number(user.id),req.method||'',body,origin) as [number,object];
      return reply(status,result);
@@ -90,6 +95,7 @@ export const server = createServer(async(req,res)=>{
     const business=!!ownsSalon || !!db.prepare('SELECT 1 FROM business_profiles WHERE account=?').get(user.id);
     const roles=ownsSalon?['client','owner']:['client'];
     if(db.prepare('SELECT 1 FROM staff_access WHERE account=?').get(user.id))roles.push('staff');
+    if(isAdmin(db,Number(user.id)))roles.push('admin');
     return reply(200,{email:user.email,accountType:business?'business':'client',roles});
    }
    if(path==='/api/business-profile' && req.method==='POST'){
@@ -151,8 +157,8 @@ export const server = createServer(async(req,res)=>{
   db.exec('BEGIN IMMEDIATE');
   try{
    let id=account?.id;
-   if(path==='/login' && !db.prepare('SELECT 1 FROM accounts WHERE id=? AND hash=?').get(id!,account!.hash)){
-    db.exec('ROLLBACK');return reply(401,{error:'Пароль изменился'});
+   if(path==='/login' && !db.prepare('SELECT 1 FROM accounts WHERE id=? AND hash=? AND id NOT IN (SELECT target FROM restricted_items WHERE kind=\'users\')').get(id!,account!.hash)){
+    db.exec('ROLLBACK');return reply(401,{error:'Вход недоступен. Проверьте статус аккаунта и пароль'});
    }
    if(path==='/register'){
     const created=db.prepare('INSERT INTO accounts(email,salt,hash) VALUES(?,?,?) ON CONFLICT(email) DO NOTHING').run(email,salt,hash.toString('hex'));

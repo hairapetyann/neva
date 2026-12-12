@@ -1,0 +1,81 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Управление платформой · Néva</title>
+<link rel="stylesheet" href="/cabinet.css">
+<style>
+body{margin:auto;font:16px/1.5 system-ui}h1,h2{font-weight:500}form,footer{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+input[type=search]{flex:1 1 210px}label{display:flex;align-items:center}article{margin:12px 0}
+button{cursor:pointer}button:disabled{opacity:.5}strong{display:block;font-size:21px}
+#counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+#counts article{color:white;background:#422338;font-size:14px}#msg{color:#852548}
+summary{cursor:pointer}details{margin-top:20px}small{color:#665460}
+</style>
+<nav><a href="/">Мой аккаунт</a></nav><h1>Управление платформой</h1>
+<p id="msg" role="status"></p>
+<main hidden>
+<div id="counts"></div>
+<form id="filters"><select id="kind" aria-label="Раздел"><option value="users">Пользователи</option><option value="salons">Салоны</option><option value="reviews">Отзывы</option></select>
+<input type="search" id="query" placeholder="Поиск по тексту или номеру" maxlength="150" aria-label="Поиск">
+<label><input id="only" type="checkbox">Только ограничения</label><button>Найти</button></form>
+<p id="hint"></p><section id="rows"></section>
+<footer><button id="prev">Назад</button><span id="page"></span><button id="next">Далее</button></footer>
+<details><summary>Последние 30 решений</summary><div id="log"></div></details>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const titles={users:'Пользователи',salons:'Салоны',reviews:'Отзывы',visits:'Завершено визитов'};
+const hints={users:'Блокировка завершит сеансы и скроет салоны владельца. Существующие записи сохранятся.',salons:'Скрытый салон недоступен в каталоге и для новых записей. Текущие визиты сохранятся.',reviews:'Скрытый отзыв исключается из рейтинга и публичных комментариев.'};
+let offset=0,revision=0;
+function add(parent,tag,text){
+ const node=document.createElement(tag);
+ node.textContent=text;parent.append(node);return node;
+}
+async function api(body){
+ const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const data=await r.json();
+ if(!r.ok)throw Error(data.error);
+ return data;
+}
+async function load(start=0){
+ const turn=++revision,kind=el('kind').value;
+ el('msg').textContent='';
+ el('rows').replaceChildren();
+ try{
+  const data=await api({action:'list',kind,offset:start,search:el('query').value,only:el('only').checked});
+  if(turn!==revision)return;
+  offset=start;
+  document.querySelector('main').hidden=false;
+  el('counts').replaceChildren();
+  for(const [key,n] of Object.entries(data.totals))add(add(el('counts'),'article',titles[key]),'strong',n);
+  el('hint').textContent=hints[kind];
+  for(const row of data.rows){
+   const box=add(el('rows'),'article','№'+row.id+' · '+(row.blocked?'Ограничение действует':'Без ограничений'));
+   add(box,'strong',row.title);
+   add(box,'p',row.info);
+   if(row.protected)continue;
+   const action=row.blocked?'Снять ограничение':kind==='users'?'Заблокировать':'Скрыть';
+   const button=add(box,'button',action);
+   button.onclick=async()=>{
+    const reason=prompt(action+' · '+row.title+'\nПричина для журнала (до 300 символов)');
+    if(!reason?.trim())return;
+    button.disabled=true;
+    try{
+     await api({action:'set',kind,id:row.id,blocked:!row.blocked,reason});
+     if(turn===revision)await load(offset);
+    }catch(e){button.disabled=false;el('msg').textContent=e.message}
+   };
+  }
+  if(!data.rows.length)el('rows').textContent='Ничего не найдено';
+  el('prev').disabled=!offset;el('next').disabled=!data.more;
+  el('page').textContent='Страница '+(offset/30+1);
+  el('log').replaceChildren();
+  for(const item of data.log)add(el('log'),'p',new Date(item.recorded).toLocaleString('ru')+' · Администратор №'+item.actor+' · '+titles[item.kind]+' №'+item.target+' · '+(item.restricted?'Ограничено':'Восстановлено')+' · '+item.reason);
+  if(!data.log.length)el('log').textContent='Решений пока нет';
+ }catch(e){if(turn===revision){document.querySelector('main').hidden=true;el('msg').textContent=e.message}}
+}
+el('filters').onsubmit=e=>{e.preventDefault();load()};
+el('kind').onchange=()=>{el('query').value='';load()};
+el('only').onchange=()=>load();
+el('prev').onclick=()=>load(Math.max(0,offset-30));
+el('next').onclick=()=>load(offset+30);
+load();
+</script></html>
