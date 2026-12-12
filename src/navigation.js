@@ -1,0 +1,39 @@
+(async()=>{
+ const response=await fetch('/api/me');
+ if(!response.ok)return;
+ const user=await response.json();
+ const business=user.accountType==='business'&&sessionStorage.getItem('nevaMode')!=='client';
+ const icons={
+  home:'M3 10 12 3l9 7v11h-6v-7H9v7H3Z',
+  discover:'M20 20l-5-5 M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0',
+  booking:'M3 6h18v15H3z M7 3v5m10-5v5M3 11h18m-13 5h3',
+  profile:'M4 21a8 7 0 0 1 16 0M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+  studio:'M4 12v9h16v-9M2 9l3-6h14l3 6q-2 5-5 1-5 4-10 0-3 4-5-1ZM10 21v-6h4v6',
+  finance:'M3 20V9m6 11V4m6 16v-7m6 7V7'
+ };
+ const links=business?[['home','Главная'],['booking','Записи'],['studio','Салон'],['finance','Финансы'],['profile','Профиль']]:
+ [['home','Главная'],['discover','Каталог'],['booking','Записи'],['profile','Профиль']];
+ const active=({salon:'discover',manage:'studio',plans:'finance',staff:'booking',admin:'profile'})[location.pathname.slice(1)]||location.pathname.slice(1);
+ const css=document.createElement('style');
+ css.textContent=`
+ body{padding-bottom:calc(116px + env(safe-area-inset-bottom))!important}
+ html{scroll-padding-bottom:112px}
+ #nevaDock{position:fixed;z-index:20;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(510px,calc(100% - 16px));box-sizing:border-box;display:flex;padding:6px;background:#fffafbf5;backdrop-filter:blur(18px);border:1px solid #ead9df;border-radius:26px;box-shadow:0 6px 24px #35152a1a}
+ #nevaDock a{flex:1;min-width:0;display:grid;justify-items:center;padding:8px 0;gap:4px;font:550 clamp(10px,2.85vw,12px)/1.2 system-ui;text-decoration:none;color:#6d5360;border-radius:20px;white-space:nowrap}
+ #nevaDock a[aria-current],#nevaDock a:hover{background:#f6dce6;color:#542035}
+ #nevaDock svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+ @media(max-height:480px){body:focus-within:has(input:focus,textarea:focus) #nevaDock{display:none}}
+ `;
+ document.head.append(css);
+ const dock=document.createElement('div');
+ dock.id='nevaDock';dock.setAttribute('role','navigation');dock.setAttribute('aria-label','Главное меню');
+ for(const [key,title] of links){
+  const link=document.createElement('a');
+  link.href='/'+key;
+  link.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[key]+'"/></svg>';
+  link.append(title);
+  if(active===key)link.setAttribute('aria-current','page');
+  dock.append(link);
+ }
+ document.body.append(dock);
+})().catch(()=>{});

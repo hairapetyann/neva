@@ -24,7 +24,8 @@
 <p role="status" id="total"></p><button id="reserve" disabled>Отправить заявку</button><button id="dismiss">Назад</button></dialog>
 <script>
 const el=id=>document.getElementById(id);
-if(location.hash==='#notices')el('notices').closest('details').open=true;
+const focusId=location.hash.slice(1);
+if(['saved','waitList','notices'].includes(focusId))el(focusId).closest('details').open=true;
 let initialized=false,openings=[],mine=new Set();
 const date=v=>new Intl.DateTimeFormat('ru',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Yerevan'}).format(v)+' (Ереван)';
 async function api(path,data){const r=await fetch('/api/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{});const v=await r.json();if(!r.ok)throw Object.assign(Error(v.error),{status:r.status});return v}
@@ -388,6 +389,7 @@ function render(){
  el('visitTabs').firstElementChild.textContent='Предстоящие · '+future.length;
  for(const x of visitScope==='future'?future:visitScope==='history'?past:future.concat(past)){
   const a=card(parent,[x.service+' · '+x.name,x.master+' · '+date(x.starts),x.price+' ֏ · '+labels[x.status]]);
+  a.id='visit-'+x.id;
   a.dataset.status=x.status;
   if(x.status==='pending')add(a,'small','Ответ салона до '+date(x.expires));
   salonInfo(a,x.salon);
@@ -412,6 +414,7 @@ function render(){
 }
 async function refresh(){
  const current=++revision;
+ const first=!initialized;
  const [o,v,s,schedule,market,queue,preferences]=await Promise.all([api('openings'),api('visits'),api('salons'),api('schedule'),api('market'),api('waiting'),api('reminders')]);
  if(current!==revision)return;
  alerts=preferences;
@@ -434,6 +437,7 @@ async function refresh(){
  options(el('staff'),[new Option('Все мастера',''),...masters.map(m=>new Option(m,m))]);
  if(!initialized){
   const params=new URLSearchParams(location.search);
+  if(params.get('today')==='1')el('day').value=new Date(Date.now()+14400000).toISOString().slice(0,10);
   if(params.has('salon')){
    if(!locations.has(Number(params.get('salon'))))el('branch').add(new Option('Выбранный салон',params.get('salon')));
    el('branch').value=params.get('salon');
@@ -462,7 +466,9 @@ async function refresh(){
   initialized=true;
  }
  fillCatalog();
+ if(first&&focusId.startsWith('visit-'))visitScope='all';
  render();
+ if(first&&focusId)requestAnimationFrame(()=>{const target=el(focusId);if(target)(target.closest('details')||target).scrollIntoView()});
 }
 for(const key of ['day','branch','staff'])el(key).onchange=render;
 el('clear').onclick=()=>{el('day').value='';render()};

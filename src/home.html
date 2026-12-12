@@ -1,0 +1,155 @@
+<!doctype html><html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fcf7f8"><link rel="manifest" href="/manifest.webmanifest">
+<title>Главная · Néva</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:auto;padding:20px clamp(15px,4vw,40px) 120px;max-width:1000px;color:#34222d;background:linear-gradient(#f7e0e6,transparent 410px),#fcf8f9;font:16px/1.5 system-ui;overflow-wrap:anywhere}
+header,.line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header strong{font:36px Georgia;letter-spacing:-2px;margin-right:auto}
+button,a,input{font:inherit;color:inherit}
+a{text-decoration:none}button,a{cursor:pointer}
+button,.pill{border:1px solid #ebd9e0;background:#fff9;padding:11px 16px;font-size:14px;border-radius:24px;display:inline-block}
+a:hover,button:hover{box-shadow:0 3px 15px #6c274b22}
+:focus-visible{outline:3px solid #962550;outline-offset:3px}
+h1,h2,p{margin:0}h1{font:normal clamp(32px,5vw,52px)/1.1 Georgia;letter-spacing:-.04em;margin:10px 0 22px}
+h2{font-size:21px;letter-spacing:-.03em;font-weight:600;margin:26px 0 12px}
+.hero{background:linear-gradient(100deg,#fae6e8fa,#f8d9e1be 52%,#fae4ea33),url(/landscape.webp) center 68%/cover;border-radius:30px;padding:clamp(20px,5vw,42px);margin:20px 0}
+small,.sub{color:#745462;font-size:14px}
+input{min-width:0;width:100%;border:1px solid #eadce0;border-radius:16px;padding:14px;background:#fffc}
+#search{display:flex;max-width:610px;gap:6px;border-radius:32px;background:white;padding:5px}
+#search input{border:0;background:transparent;padding:10px}
+.primary,#search button{color:white;background:#35242e;border:0;padding:13px 20px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile,article,details{padding:20px;border-radius:22px;border:1px solid #efdee4;background:#fff;display:block}
+.tile strong,article strong{font-size:18px;letter-spacing:-.02em}
+.tile strong:after{content:'↗';float:right;color:#9e476c}
+.tile small,article small{display:block;margin-top:6px}
+#next article+article{margin-top:10px}
+#next article{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}
+#metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#metrics a{border-radius:20px;background:#fff;padding:16px;font-size:14px}
+#metrics a:first-child{background:#452337;color:white}
+#metrics strong{display:block;font-size:30px;font-weight:500}
+summary{cursor:pointer}form label{display:grid;gap:6px;margin:12px 0}
+details{margin:16px 0}#msg:not(:empty){padding:12px;color:#90364c}
+#extras{margin-top:22px;display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:590px){header strong{font-size:30px}header button,header a.pill{padding:10px;font-size:13px}.grid{gap:8px}.tile{padding:14px}.tile strong{font-size:16px}.tile strong:after{display:none}.tile small{font-size:13px}#metrics a{padding:12px;font-size:12px}#metrics strong{font-size:25px}#search button{padding:12px 16px}}
+</style></head>
+<body>
+<header><strong>Néva</strong><button hidden id="switch"></button><button id="logout">Выйти</button></header>
+<p id="msg" role="status">Загружаем…</p>
+<main hidden>
+<section class="hero">
+<small id="caption"></small><h1 id="title"></h1>
+<form id="search" action="/discover"><input aria-label="Поиск услуг" name="q" placeholder="Услуга или салон" maxlength="100"><button>Найти</button></form>
+<a class="pill primary" id="agenda" href="/booking" hidden>Открыть расписание</a>
+</section>
+<section id="business" hidden>
+<div id="metrics"></div>
+<details id="branches"><summary id="branchTitle">Добавить салон</summary>
+<div id="salons"></div>
+<form id="salonForm"><label>Название салона<input name="name" required maxlength="100"></label><label>Адрес<input name="address" required maxlength="200"></label><button class="primary">Добавить салон</button></form>
+</details>
+</section>
+<h2 id="nextTitle">Ближайшая запись</h2><div id="next"></div>
+<h2 id="toolsTitle">Мои разделы</h2><div id="tiles" class="grid"></div>
+<div id="extras"><a class="pill" href="/staff">Кабинет мастера</a><a class="pill" href="/profile#help">Поддержка</a><a class="pill" id="admin" href="/admin" hidden>Администрирование</a>
+<button id="connect" hidden>Подключить бизнес-профиль</button></div>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const day=ms=>new Date(ms+14400000).toISOString().slice(0,10);
+const time=ms=>new Intl.DateTimeFormat('ru',{timeZone:'Asia/Yerevan',dateStyle:'medium',timeStyle:'short'}).format(ms);
+function add(parent,tag,text){
+ const item=document.createElement(tag);item.textContent=text;parent.append(item);return item;
+}
+async function request(path,body){
+ const res=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
+ if(res.status===401){location.replace('/?login');throw Error('Войдите в аккаунт')}
+ const data=await res.json();
+ if(!res.ok)throw Error(data.error);
+ return data;
+}
+function tile(href,title,sub){
+ const link=add(el('tiles'),'a','');link.href=href;link.className='tile';
+ add(link,'strong',title);add(link,'small',sub);
+}
+function link(parent,href,text){
+ const a=add(parent,'a',text);a.href=href;a.className='pill';return a;
+}
+function showVisit(row,business){
+ const box=add(el('next'),'article',''),info=add(box,'div','');
+ add(info,'strong',row.service+' · '+row.price.toLocaleString('ru')+' ֏');
+ add(info,'small',time(row.starts)+' · '+row.name+' · '+row.master);
+ add(info,'small',row.status==='confirmed'?'Подтверждено':(business?'Ответьте до ':'Ожидаем ответ до ')+time(row.expires));
+ link(box,'/booking#visit-'+row.id,business&&row.status==='pending'?'Рассмотреть':'Подробнее');
+}
+async function start(){
+ const user=await request('/api/me');
+ const owner=user.accountType==='business';
+ const business=owner&&sessionStorage.getItem('nevaMode')!=='client';
+ const [visits,info]=await Promise.all([request('/api/visits'),business?request('/api/salons'):request('/api/profile',{action:'get'})]);
+ const now=Date.now();
+ const rows=visits.filter(v=>business?v.managing:v.mine);
+ const upcoming=rows.filter(v=>v.starts>now&&['confirmed','pending'].includes(v.status));
+ el('switch').hidden=!owner;el('switch').textContent=business?'Я клиент':'Мой бизнес';
+ el('switch').onclick=()=>{sessionStorage.setItem('nevaMode',business?'client':'business');location.reload()};
+ el('connect').hidden=owner;el('admin').hidden=!user.roles.includes('admin');
+ el('business').hidden=!business;el('search').hidden=business;
+ el('agenda').hidden=!business||!info.salons?.length;
+ el('caption').textContent=(business?'Бизнес':'Клиент')+' · '+new Intl.DateTimeFormat('ru',{weekday:'long',day:'numeric',month:'long',timeZone:'Asia/Yerevan'}).format(now);
+ if(business){
+  const salons=info.salons;
+  el('title').textContent=salons.length===1?salons[0].name:salons.length?'Мои салоны':'Добавьте первый салон';
+  el('branchTitle').textContent=salons.length?'Салоны и адреса · '+salons.length:'Создать салон';
+  el('branches').open=!salons.length;
+  for(const s of salons)add(el('salons'),'p',s.name+' · '+s.address);
+  const pending=upcoming.filter(v=>v.status==='pending').sort((a,b)=>a.expires-b.expires);
+  const today=rows.filter(v=>day(v.starts)===day(now));
+  for(const [title,n,url] of [['Заявки',pending.length,'/booking#appointments'],['Сегодня',today.filter(v=>v.status==='confirmed').length,'/booking?today=1#appointments'],['Завершено сегодня',today.filter(v=>v.status==='completed').length,'/studio#today']]){
+   const a=link(el('metrics'),url,title);add(a,'strong',n);
+  }
+  el('nextTitle').textContent=pending.length?'Ждут ответа':'Ближайшие визиты';
+  for(const row of (pending.length?pending:upcoming).slice(0,3))showVisit(row,true);
+  if(!el('next').children.length)add(el('next'),'article',salons.length?'Предстоящих записей пока нет.':'Укажите название и адрес, затем добавьте мастера и услуги.');
+  el('toolsTitle').textContent='Управление бизнесом';
+  tile('/studio','Команда и услуги','Мастера, цены и скидки');
+  tile('/manage','Смены и портфолио','График и публикация салона');
+  tile('/studio#clients','Клиенты','История визитов и заметки');
+  tile('/finance','Финансы','Оплаты, расходы и выплаты');
+  tile('/studio#report','Аналитика','Результаты по датам');
+  tile('/plans','Подписка','Тарифы и заявки');
+ }else{
+  el('title').textContent=info.name?'Здравствуйте, '+info.name+'!':'Что планируем сегодня?';
+  if(upcoming.length)showVisit(upcoming[0],false);
+  else{
+   const box=add(el('next'),'article','Пока нет предстоящих визитов.');
+   link(box,'/discover','Выбрать услугу');
+  }
+  tile('/discover','Каталог услуг','Салоны, цены и время');
+  tile('/booking#appointments','Мои записи','Предстоящие визиты и история');
+  tile('/booking#saved','Избранное','Сохранённые салоны');
+  tile('/booking#waitList','Лист ожидания','Освободившееся время');
+  tile('/booking#notices','Уведомления','Ответы и изменения');
+  tile('/profile','Профиль','Личные данные и безопасность');
+ }
+ document.querySelector('main').hidden=false;el('msg').textContent='';
+}
+el('salonForm').onsubmit=async e=>{
+ e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;
+ try{await request('/api/salons',Object.fromEntries(new FormData(e.target)));location.reload()}
+ catch(error){el('msg').textContent=error.message;b.disabled=false}
+};
+el('connect').onclick=async()=>{
+ if(!confirm('Подключить кабинет бизнеса к этому аккаунту?'))return;
+ try{await request('/api/business-profile',{});sessionStorage.removeItem('nevaMode');location.reload()}
+ catch(e){el('msg').textContent=e.message}
+};
+el('logout').onclick=async()=>{
+ try{await request('/logout',{});sessionStorage.removeItem('nevaMode');location.replace('/?login')}
+ catch(e){el('msg').textContent=e.message}
+};
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+start().catch(e=>el('msg').textContent=e.message);
+</script></body></html>

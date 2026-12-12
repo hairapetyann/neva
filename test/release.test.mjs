@@ -79,7 +79,7 @@ test('Push routing, signed requests, no payload, cursor, expiration and logout',
  assert.equal(db.prepare('SELECT COUNT(*) n FROM push_devices').get().n,0);
 });
 test('Page scripts parse and form IDs are unique',()=>{
- for(const page of ['booking','studio','profile','admin','finance','account','discover','staff','manage','plans']){
+ for(const page of ['booking','studio','profile','admin','finance','account','discover','staff','manage','plans','home']){
   const doc=readFileSync('src/'+page+'.html','utf8');
   const ids=[...doc.split('<script>')[0].matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
   assert.equal(new Set(ids).size,ids.length,page);

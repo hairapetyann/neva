@@ -175,7 +175,7 @@ async function load(){
  services=data.services.map(s=>({...s,slots:grouped.get(s.serviceId)||[]}));
  draw();
 }
-el('query').value=params.get('service')||'';
+el('query').value=params.get('service')||params.get('q')||'';
 el('day').min=localDay(Date.now());
 for(const b of el('quick').children)b.onclick=()=>{
  el('day').value=b.dataset.days===''?'':localDay(Date.now()+Number(b.dataset.days)*86400000);

@@ -45,6 +45,10 @@ export const server = createServer(async(req,res)=>{
    res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'public,max-age=86400'});
    res.end(Buffer.from(readFileSync(new URL('./landscape.b64',import.meta.url),'utf8'),'base64'));return;
   }
+  if(req.method==='GET' && path==='/navigation.js'){
+   res.writeHead(200,{'Content-Type':'application/javascript;charset=utf-8'});
+   res.end(readFileSync(new URL('./navigation.js',import.meta.url)));return;
+  }
   if(req.method==='GET' && path==='/cabinet.css'){
    res.writeHead(200,{'Content-Type':'text/css;charset=utf-8'});
    res.end(readFileSync(new URL('./cabinet.css',import.meta.url)));return;
@@ -58,8 +62,9 @@ export const server = createServer(async(req,res)=>{
    res.end(Buffer.from(readFileSync(new URL('.'+path.replace('.png','.b64'),import.meta.url),'utf8'),'base64'));return;
   }
   if(req.method==='GET' && path==='/'){res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});res.end(html);return}
-  if(req.method==='GET' && (path==='/plans'||path==='/profile'||path==='/admin'||path==='/finance'||path==='/staff'||path==='/discover'||path==='/salon'||path==='/manage'||path==='/studio'||path==='/booking'||path==='/recovery')){
-   res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});res.end(readFileSync(new URL('.'+path+'.html',import.meta.url)));return;
+  if(req.method==='GET' && (path==='/home'||path==='/plans'||path==='/profile'||path==='/admin'||path==='/finance'||path==='/staff'||path==='/discover'||path==='/salon'||path==='/manage'||path==='/studio'||path==='/booking'||path==='/recovery')){
+   res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});const page=readFileSync(new URL('.'+path+'.html',import.meta.url),'utf8');
+   res.end(path==='/recovery'?page:page.replace('<script>','<script defer src="/navigation.js"></script><script>'));return;
   }
   if(req.method==='GET' && path==='/api/directory'){
    const account=db.prepare('SELECT account FROM sessions WHERE token=? AND expires>?').get(digest(token),Date.now());
