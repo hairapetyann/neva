@@ -1,0 +1,27 @@
+services:
+  neva:
+    environment:
+      APP_ORIGIN: https://${NEVA_DOMAIN:?Set NEVA_DOMAIN in .env}
+      NEVA_PROXY: caddy
+      PUSH_CONTACT: ${PUSH_CONTACT:-}
+    init: true
+    security_opt:
+      - no-new-privileges:true
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      NEVA_DOMAIN: ${NEVA_DOMAIN:?Set NEVA_DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - configuration:/config
+    depends_on:
+      neva:
+        condition: service_healthy
+volumes:
+  certificates:
+  configuration:

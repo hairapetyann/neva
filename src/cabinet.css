@@ -42,3 +42,7 @@ button:hover:not(:disabled){box-shadow:0 0 0 3px #ce88a544}
 .visit-tools small,.visit-tools strong{display:block;margin:10px 0}
 .visit-tools label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
 .visit-tools input{width:20px;height:20px;min-height:20px;flex:none;accent-color:#703452}
+#quoteBox{width:min(92vw,460px);border:0;border-radius:24px;color:#382231;padding:24px}
+#quoteBox::backdrop{background:#35102966;backdrop-filter:blur(4px)}
+#quoteBox h2{margin:0}#total{background:#f9e5ec;padding:16px;font-weight:600;border-radius:12px}
+#dismiss,#applyCode{color:#603247;background:#faedf2}

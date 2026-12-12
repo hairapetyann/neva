@@ -1,0 +1,114 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {DatabaseSync} from 'node:sqlite';
+import {verify} from 'node:crypto';
+import {booking} from '../src/booking.ts';
+import {push,sendPush} from '../src/push.ts';
+function fixture(t){
+ const db=new DatabaseSync(':memory:');
+ t.after(()=>db.close());
+ const schema=readFileSync('src/schema.sql','utf8');
+ db.exec(schema);
+ const time=Date.now()+86400000;
+ db.exec(`INSERT INTO accounts VALUES(1,'owner','a','b'),(2,'client','c','d');
+ INSERT INTO salons VALUES(1,1,'Salon','Yerevan');
+ INSERT INTO openings VALUES(1,1,'Hair','Anna',1000,2000,5000),(2,1,'Hair','Anna',${time},${time+60000},5000),(3,1,'Hair','Anna',${time+90000},${time+150000},5000);
+ INSERT INTO visits VALUES(1,1,2,'confirmed',0);
+ INSERT INTO outcomes VALUES(1,'completed',0);
+ INSERT INTO sessions VALUES('here',1,${time});`);
+ db.exec(schema);
+ const api=(id,route,body)=>booking(db,id,body?'POST':'GET','/api/'+route,body||{});
+ return {db,api};
+}
+test('Salon discounts, better of promo and loyalty, price change rejection and reschedule',t=>{
+ const {db,api}=fixture(t);
+ const promo={salon:1,action:'create',code:'NEVA20',percent:20};
+ assert.equal(api(2,'discounts',promo)[0],403);
+ assert.equal(api(1,'discounts',promo)[0],201);
+ assert.equal(api(1,'discounts',promo)[0],409);
+ assert.equal(api(1,'discounts',{...promo,code:'',threshold:1,percent:10})[0],201);
+ const quote={opening:2,action:'quote'};
+ assert.equal(api(2,'discounts',quote)[1].price,4500);
+ assert.equal(api(2,'discounts',{...quote,code:'neva20'})[1].price,4000);
+ assert.equal(api(2,'visits',{opening:2,code:'bad'})[0],409);
+ assert.equal(api(2,'visits',{opening:2,expected:1})[0],409);
+ assert.equal(db.prepare('SELECT count(*) n FROM visits').get().n,1);
+ assert.equal(api(2,'visits',{opening:2,expected:4000,code:'NEVA20'})[0],201);
+ assert.equal(api(1,'visits',{id:2,status:'confirmed'})[0],200);
+ api(1,'discounts',{action:'stop',salon:1,id:1});
+ assert.equal(api(2,'visits',{opening:3,original:2,expected:4000})[0],201);
+ assert.equal(api(1,'visits',{id:3,status:'confirmed'})[0],200);
+ assert.equal(api(2,'visits')[1].find(v=>v.id===3).price,4000);
+ assert.equal(api(1,'studio')[1].history.find(v=>v.id===3).price,4000);
+ db.exec("UPDATE openings SET starts=1000,ends=2000 WHERE id=3;INSERT INTO outcomes VALUES(3,'completed',0)");
+ const payment={salon:1,month:'2025-01',day:'2025-01-01',visit:3,action:'record',kind:'payment',request:crypto.randomUUID(),note:'test'};
+ assert.equal(api(1,'finance',{...payment,amount:5000})[0],409);
+ assert.equal(api(1,'finance',{...payment,amount:4000})[0],201);
+});
+test('Push routing, signed requests, no payload, cursor, expiration and logout',async t=>{
+ const {db,api}=fixture(t);
+ process.env.PUSH_CONTACT='owner@example.test';
+ const endpoint='https://fcm.googleapis.com/fcm/send/test';
+ const subscribe=url=>push(db,'here',{action:'on',endpoint:url})[0];
+ assert.equal(subscribe('https://example.invalid/abc'),400);
+ assert.equal(subscribe(endpoint),200);
+ const {key}=push(db,'here',{action:'status'})[1];
+ const point=Buffer.from(key,'base64url');
+ const pub={kty:'EC',crv:'P-256',x:point.subarray(1,33).toString('base64url'),y:point.subarray(33).toString('base64url')};
+ let calls=0;
+ const fake=async(url,opts)=>{
+  calls++;
+  assert.equal(url,endpoint);assert.equal(opts.body,undefined);
+  const [header,payload,sig]=opts.headers.Authorization.split('t=')[1].split(',')[0].split('.');
+  assert.ok(verify('sha256',Buffer.from(header+'.'+payload),{key:pub,format:'jwk',dsaEncoding:'ieee-p1363'},Buffer.from(sig,'base64url')));
+  return new Response(null,{status:201});
+ };
+ await sendPush(db,fake);
+ assert.equal(calls,0);
+ api(2,'visits',{opening:2});
+ await sendPush(db,fake);
+ await sendPush(db,fake);
+ assert.equal(calls,1);
+ assert.equal(db.prepare('SELECT failures FROM push_devices').get().failures,0);
+ api(2,'visits',{opening:3});
+ await sendPush(db,async()=>new Response(null,{status:410}));
+ assert.equal(push(db,'here',{action:'status'})[1].enabled,false);
+ subscribe(endpoint);
+ db.exec('DELETE FROM sessions');
+ assert.equal(db.prepare('SELECT COUNT(*) n FROM push_devices').get().n,0);
+});
+test('Page scripts parse and form IDs are unique',()=>{
+ for(const page of ['booking','studio','profile','admin','finance','account','discover','staff','manage','plans']){
+  const doc=readFileSync('src/'+page+'.html','utf8');
+  const ids=[...doc.split('<script>')[0].matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
+  assert.equal(new Set(ids).size,ids.length,page);
+  new Function(doc.split('<script>')[1].split('</script>')[0]);
+ }
+});
+
+import {plans} from '../src/plans.ts';
+test('Plan consent, separation of roles, unique payments and contiguous renewals',t=>{
+ const {db}=fixture(t);
+ db.exec('INSERT INTO admins VALUES(2)');
+ const call=(user,action,args={})=>plans(db,user,{id:1,action,...args});
+ const offer={title:'Test',days:30,amount:100,terms:'Example'};
+ assert.equal(call(1,'publish',offer)[0],403);
+ assert.equal(call(2,'publish',offer)[0],201);
+ const apply={accepted:true,salon:1};
+ assert.equal(call(1,'apply',{salon:1})[0],400);
+ assert.equal(call(1,'apply',apply)[0],201);
+ assert.equal(call(1,'apply',apply)[0],409);
+ db.exec('INSERT INTO admins VALUES(1)');
+ assert.equal(call(1,'confirm',{reference:'ref1'})[0],403);
+ assert.equal(call(2,'confirm',{reference:'ref1'})[0],200);
+ assert.equal(call(2,'confirm',{reference:'ref1'})[0],409);
+ assert.equal(call(1,'apply',apply)[0],201);
+ assert.equal(call(2,'confirm',{id:2,reference:'ref1'})[0],409);
+ assert.equal(call(2,'confirm',{id:2,reference:'ref2'})[0],200);
+ const [a,b]=db.prepare('SELECT * FROM plan_events ORDER BY valid_from').all();
+ assert.equal(Date.parse(b.valid_from)-Date.parse(a.valid_until),86400000);
+ assert.equal(Date.parse(b.valid_from)-Date.parse(a.valid_from),30*86400000);
+ assert.equal(call(2,'archive')[0],200);
+ assert.equal(call(1,'apply',apply)[0],409);
+});

@@ -1,3 +1,6 @@
+import {isIP} from 'node:net';
+import {plans} from "./plans.ts";
+import {push,sendPush} from './push.ts';
 import {profile,support} from './profile.ts';
 import {admin,isAdmin} from './admin.ts';
 import {deliver} from './reminders.ts';
@@ -50,7 +53,7 @@ export const server = createServer(async(req,res)=>{
    res.end(Buffer.from(readFileSync(new URL('.'+path.replace('.png','.b64'),import.meta.url),'utf8'),'base64'));return;
   }
   if(req.method==='GET' && path==='/'){res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});res.end(html);return}
-  if(req.method==='GET' && (path==='/profile'||path==='/admin'||path==='/finance'||path==='/staff'||path==='/discover'||path==='/salon'||path==='/manage'||path==='/studio'||path==='/booking'||path==='/recovery')){
+  if(req.method==='GET' && (path==='/plans'||path==='/profile'||path==='/admin'||path==='/finance'||path==='/staff'||path==='/discover'||path==='/salon'||path==='/manage'||path==='/studio'||path==='/booking'||path==='/recovery')){
    res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});res.end(readFileSync(new URL('.'+path+'.html',import.meta.url)));return;
   }
   if(req.method==='GET' && path==='/api/directory'){
@@ -72,7 +75,7 @@ export const server = createServer(async(req,res)=>{
    res.writeHead(200,{'Content-Type':'image/jpeg','X-Content-Type-Options':'nosniff'});
    res.end(row.image as Uint8Array);return;
   }
-  const bookingRoute=path==='/api/profile'||path==='/api/support'||path==='/api/admin'||path==='/api/reminders'||path==='/api/finance'||path==='/api/staff'||path==='/api/manage'||path==='/api/waiting'||path==='/api/market'||path==='/api/inbox'||path==='/api/studio'||path==='/api/schedule'||path==='/api/openings'||path==='/api/visits';
+  const bookingRoute=path==='/api/plans'||path==='/api/push'||path==='/api/discounts'||path==='/api/profile'||path==='/api/support'||path==='/api/admin'||path==='/api/reminders'||path==='/api/finance'||path==='/api/staff'||path==='/api/manage'||path==='/api/waiting'||path==='/api/market'||path==='/api/inbox'||path==='/api/studio'||path==='/api/schedule'||path==='/api/openings'||path==='/api/visits';
   const salonRoute = path?.match(/^\/api\/salons(?:\/([1-9]\d*))?$/);
   if(path === '/api/me' || path === '/api/business-profile' || salonRoute || bookingRoute){
    const user = db.prepare(`SELECT a.id, a.email FROM accounts a JOIN sessions s
@@ -86,9 +89,11 @@ export const server = createServer(async(req,res)=>{
      for await(const chunk of req){size+=chunk.length;if(size>(path==='/api/manage'?2000000:4096))return reply(413,{error:'Слишком большой запрос'});parts.push(chunk)}
      try{body=JSON.parse(Buffer.concat(parts).toString())||{}}catch{return reply(400,{error:'Некорректный запрос'})}
     }
-    if(path==='/api/profile'||path==='/api/support'){
+    if(path==='/api/plans'||path==='/api/push'||path==='/api/profile'||path==='/api/support'){
      if(req.method!=='POST')return reply(405,{error:'Требуется POST'});
      if(!db.prepare('SELECT 1 FROM sessions WHERE account=? AND token=? AND expires>?').get(user.id,digest(token),Date.now()))return reply(401,{error:'Войдите заново'});
+     if(path==='/api/plans')return reply(...plans(db,Number(user.id),body));
+     if(path==='/api/push')return reply(...push(db,digest(token),body));
      return reply(...(path==='/api/profile'?await profile(db,Number(user.id),digest(token),body):support(db,Number(user.id),body)));
     }
     if(path==='/api/admin'){
@@ -147,7 +152,8 @@ export const server = createServer(async(req,res)=>{
   if(req.method!=='POST'||!['/register','/login','/logout','/forgot','/reset'].includes(path||''))return reply(404,{error:'Страница не найдена'});
   if(req.headers.origin!==origin)return reply(403,{error:'Недопустимый источник запроса'});
   if(path==='/logout'){db.prepare('DELETE FROM sessions WHERE token=?').run(digest(token));res.setHeader('Set-Cookie',cookie('',0));return reply(200,{ok:true})}
-  const key=req.socket.remoteAddress || 'local';
+  const remote=req.headers['x-neva-client'];
+  const key=process.env.NEVA_PROXY==='caddy'&&typeof remote==='string'&&isIP(remote)?remote:req.socket.remoteAddress || 'local';
   let bucket=rate.get(key);
   if(!bucket||bucket.end<=Date.now()){bucket={count:0,end:Date.now()+60000};rate.set(key,bucket)}
   if(++bucket.count>30)return reply(429,{error:'Повторите через минуту'});
@@ -196,3 +202,12 @@ if(mailProvider()){
  timer.unref();
  server.once('close',()=>clearInterval(timer));
 }
+
+let pushing=false;
+const pushTimer=setInterval(async()=>{
+ if(pushing)return;
+ pushing=true;
+ try{await sendPush(db)}catch{console.warn('Ошибка очереди уведомлений')}finally{pushing=false}
+},30000);
+pushTimer.unref();
+server.once('close',()=>clearInterval(pushTimer));

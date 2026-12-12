@@ -14,7 +14,7 @@ export async function staff(db:DatabaseSync,user:number,method:string,b:any,orig
   const profiles=db.prepare(`SELECT e.id,e.name,e.specialty,s.name salon,s.address
    FROM staff_access a JOIN employees e ON a.employee=e.id JOIN salons s ON s.id=e.salon
    WHERE a.account=?`).all(user);
-  const rows=db.prepare(`SELECT e.id employee,o.id opening,o.service,o.starts,o.ends,o.price,
+  const rows=db.prepare(`SELECT e.id employee,o.id opening,o.service,o.starts,o.ends,COALESCE((SELECT price FROM visit_prices WHERE visit=v.id),o.price) price,
    v.id visit,COALESCE(r.result,v.status,'free') status,v.expires,
    CASE WHEN v.status='confirmed' THEN c.email END client,
    (SELECT old.starts FROM transfers t JOIN visits orig ON orig.id=t.original

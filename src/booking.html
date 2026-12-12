@@ -14,13 +14,62 @@
 <label>Цена до, ֏<input id="budget" type="number" min="0"></label>
 <label style="display:block"><input type="checkbox" id="savedOnly"> Только избранные салоны</label>
 <section id="slots"></section><h2>Записи</h2><section id="visits"></section>
+<dialog id="quoteBox" aria-labelledby="qtitle"><h2 id="qtitle">Проверка записи</h2>
+<p id="serviceInfo"></p><p id="loyalty"></p>
+<label>Промокод, если есть<input id="promo" maxlength="32"></label><button id="applyCode">Проверить</button>
+<p>Скидки не складываются. Выбираем наибольшую.</p>
+<p role="status" id="total"></p><button id="reserve" disabled>Отправить заявку</button><button id="dismiss">Назад</button></dialog>
 <script>
 const el=id=>document.getElementById(id);
+if(location.hash==='#notices')el('notices').closest('details').open=true;
 let initialized=false,openings=[],mine=new Set();
 const date=v=>new Intl.DateTimeFormat('ru',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Yerevan'}).format(v)+' (Ереван)';
 async function api(path,data){const r=await fetch('/api/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{});const v=await r.json();if(!r.ok)throw Error(v.error);return v}
 function card(parent,lines){const a=document.createElement('article');for(const line of lines){const p=document.createElement('div');p.textContent=line;a.append(p)}parent.append(a);return a}
-function button(a,title,data,path="visits"){const b=document.createElement('button');b.textContent=title;b.onclick=async()=>{if(data.status==='cancelled'&&visits.some(v=>v.original===data.id&&v.status==='pending')&&!confirm('Отменить исходный визит вместе с заявкой на перенос?'))return;
+const popup=el('quoteBox');
+let choice,revisionPrice=0;
+async function calculate(){
+ const turn=++revisionPrice;
+ el('reserve').disabled=true;
+ el('total').textContent='Проверяем стоимость…';
+ try{
+  const q=await api('discounts',{...choice,action:'quote',code:el('promo').value});
+  if(turn!==revisionPrice)return;
+  choice.expected=q.price;
+  el('serviceInfo').textContent=q.service+' · '+q.name+' · '+date(q.starts);
+  el('total').textContent=(q.percent?q.base+' ֏ − '+q.percent+'% · ':'')+'К оплате в салоне '+q.price+' ֏';
+  el('loyalty').textContent=q.threshold?'Визитов завершено: '+q.count+'. После '+q.threshold+' действует скидка '+q.loyalty+'%.':'';
+  el('reserve').disabled=false;
+ }catch(e){if(turn===revisionPrice)el('total').textContent=e.message}
+}
+function choose(data){
+ choice={...data};
+ el('promo').value='';
+ el('serviceInfo').textContent=el('loyalty').textContent='';
+ popup.showModal();
+ calculate();
+}
+el('promo').oninput=()=>{revisionPrice++;el('reserve').disabled=true;el('total').textContent='Нажмите «Проверить» для пересчёта'};
+el('applyCode').onclick=calculate;
+el('dismiss').onclick=()=>popup.close();
+el('reserve').onclick=async()=>{
+ const data={...choice,code:el('promo').value};
+ for(const control of popup.querySelectorAll('button,input'))control.disabled=true;
+ popup.oncancel=e=>e.preventDefault();
+ try{
+  await api('visits',data);
+  popup.close();
+  el('chosen').hidden=true;
+  el('msg').textContent='Заявка отправлена. Ожидайте ответа салона.';
+  await refresh().catch(()=>{el('msg').textContent='Заявка отправлена. Обновите страницу.'});
+ }catch(e){el('total').textContent=e.message}
+ finally{
+  popup.oncancel=null;
+  for(const control of popup.querySelectorAll('button,input'))control.disabled=false;
+  el('reserve').disabled=true;
+ }
+};
+function button(a,title,data,path="visits"){const b=document.createElement('button');b.textContent=title;b.onclick=async()=>{if(path==='visits'&&data.opening)return choose(data);if(data.status==='cancelled'&&visits.some(v=>v.original===data.id&&v.status==='pending')&&!confirm('Отменить исходный визит вместе с заявкой на перенос?'))return;
  b.disabled=true;try{await api(path,data);el('msg').textContent='Изменения сохранены';await refresh()}catch(e){await refresh().catch(()=>{});el('msg').textContent=e.message}finally{b.disabled=false}};a.append(b)}
 let directory={ratings:[],reviewed:[],favorites:[]};
 function add(parent,tag,text){
@@ -368,16 +417,8 @@ async function refresh(){
     const summary=card(box,['Выбранный визит',selected.name+' · '+selected.address,
      selected.service+' · '+selected.master,date(selected.starts),
      (selected.ends-selected.starts)/60000+' мин · '+selected.price+' ֏']);
-    const submit=add(summary,'button','Подтвердить отправку заявки');
-    submit.onclick=async()=>{
-     submit.disabled=true;
-     try{
-      await api('visits',{opening:selected.id});
-      el('msg').textContent='Заявка отправлена. Ожидайте ответа салона.';
-     }catch(error){el('msg').textContent=error.message}
-     box.hidden=true;
-     await refresh();
-    };
+    const submit=add(summary,'button','Проверить стоимость');
+    submit.onclick=()=>choose({opening:selected.id});
     add(summary,'button','Выбрать другое время').onclick=()=>{box.hidden=true};
    }else el('msg').textContent='Выбранное время недоступно. Проверьте другие окна.';
    history.replaceState(null,'','/booking');

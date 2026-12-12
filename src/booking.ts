@@ -1,3 +1,4 @@
+import {quote,discounts} from './discounts.ts';
 import {reminders} from './reminders.ts';
 import {finance} from './finance.ts';
 import {manage} from './salon.ts';
@@ -12,6 +13,7 @@ export const available=` FROM openings o JOIN visible_salons s ON s.id=o.salon W
  AND old.salon=o.salon AND old.master=o.master AND old.starts=o.starts)`;
 
 export function booking(db:DatabaseSync, user:number, method:string, path:string, body:any) {
+ if(path==='/api/discounts'&&method==='POST')return discounts(db,user,body);
  if(path==='/api/reminders')return reminders(db,user,method,body);
  if(path==='/api/finance'&&method==='POST')return finance(db,user,body);
  if(path==='/api/manage')return manage(db,user,method,body);
@@ -24,7 +26,7 @@ export function booking(db:DatabaseSync, user:number, method:string, path:string
   return [200,db.prepare('SELECT o.*,s.name,s.address,(SELECT published FROM showcases WHERE salon=s.id) published'+available+' ORDER BY o.starts').all(now,now,user)];
  if(method==='GET' && path==='/api/visits')
   return [200,db.prepare(`SELECT v.id,v.opening,(SELECT original FROM transfers WHERE proposal=v.id) AS original,
-   o.salon,o.service,o.master,o.price,o.starts,o.ends,s.name,s.address,
+   o.salon,o.service,o.master,COALESCE((SELECT price FROM visit_prices WHERE visit=v.id),o.price) price,o.starts,o.ends,s.name,s.address,
    CASE WHEN v.status='pending' AND v.expires<=? THEN 'expired' ELSE COALESCE((SELECT result FROM outcomes WHERE visit=v.id),v.status) END status,
    s.owner=? AS managing,v.client=? AS mine ${joins} WHERE v.client=? OR s.owner=? ORDER BY o.starts`).all(now,user,user,user,user)];
  if(path==='/api/waiting'){
@@ -132,6 +134,11 @@ export function booking(db:DatabaseSync, user:number, method:string, path:string
     db.exec('ROLLBACK');
     return [409,{error:'Это время недоступно'}];
    }
+   const price=quote(db,user,body);
+   if(!price||(body.expected!==undefined&&body.expected!==price.price)){
+    db.exec('ROLLBACK');return [409,{error:'Цена или промокод изменились. Проверьте условия ещё раз.'}];
+   }
+   db.prepare('INSERT INTO visit_prices VALUES(?,?,?)').run(row.id,price.discount,price.price);
    if(body.original!==undefined)db.prepare('INSERT INTO transfers VALUES(?,?)').run(row.id,body.original);
    db.exec('COMMIT');
    return [201,row];

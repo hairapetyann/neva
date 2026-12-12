@@ -15,7 +15,7 @@ function report(db:DatabaseSync,salon:number,month:string){
    FROM ledger l LEFT JOIN employees e ON e.id=l.employee
    WHERE l.salon=? AND l.day LIKE ? ORDER BY l.day DESC,l.id DESC`).all(salon,month+'%');
  const periods=db.prepare('SELECT * FROM period_events WHERE salon=? AND month=? ORDER BY id DESC').all(salon,month);
- const eligible=db.prepare(`SELECT v.id,o.service,o.master,o.price,o.starts,
+ const eligible=db.prepare(`SELECT v.id,o.service,o.master,COALESCE((SELECT price FROM visit_prices WHERE visit=v.id),o.price) price,o.starts,
    COALESCE(SUM(CASE WHEN l.kind='payment' THEN l.amount ELSE 0 END),0) paid,
    COALESCE(SUM(CASE WHEN l.kind='refund' THEN l.amount ELSE 0 END),0) refunded
    FROM visits v JOIN openings o ON o.id=v.opening JOIN outcomes x ON x.visit=v.id AND x.result='completed'
@@ -74,7 +74,7 @@ function record(db:DatabaseSync,user:number,b:any){
  if(!validDay(day)||day.slice(0,7)!==month||day>today()||!Number.isSafeInteger(amount)||amount<=0||amount>1000000000)return invalid;
  if(kind==='payment'||kind==='refund'){
   if(!Number.isSafeInteger(visit))return invalid;
-  const row=db.prepare(`SELECT o.price,o.starts,e.id employee FROM visits v JOIN openings o ON o.id=v.opening
+  const row=db.prepare(`SELECT COALESCE((SELECT price FROM visit_prices WHERE visit=v.id),o.price) price,o.starts,e.id employee FROM visits v JOIN openings o ON o.id=v.opening
    JOIN outcomes x ON x.visit=v.id AND x.result='completed'
    JOIN employees e ON e.salon=o.salon AND e.staff_key=o.master WHERE v.id=? AND o.salon=?`).get(visit,salon);
   if(!row||new Date(Number(row.starts)+14400000).toISOString().slice(0,10)>day)return invalid;

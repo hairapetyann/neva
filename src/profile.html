@@ -17,7 +17,7 @@ p{white-space:pre-wrap}small{color:#64465a}.answer{background:#f8e8ed}#list butt
 <label>Телефон<input name="phone" autocomplete="tel" type="tel" maxlength="30" placeholder="+374 …"></label>
 <small>Эти данные видны только вам.</small><br><button>Сохранить профиль</button>
 </form>
-<h2>Безопасность</h2>
+<article><strong>Уведомления о записях</strong><p id="pushStatus"></p><button hidden id="pushToggle"></button></article><h2>Безопасность</h2>
 <article><strong id="email"></strong><p id="state"></p>
 <div id="verification"><button id="send">Получить код на почту</button>
 <form id="verify"><label>Код из письма<input autocomplete="one-time-code" name="code" inputmode="numeric" pattern="[0-9]{6}" required maxlength="6"></label><button>Подтвердить почту</button></form></div>
@@ -57,11 +57,40 @@ async function run(fn){
  try{el('msg').textContent=await fn()||''}catch(error){el('msg').textContent=error.message}
  finally{busy=false;document.querySelector('main').inert=false}
 }
+async function pushSettings(){
+ const button=el('pushToggle'),status=el('pushStatus');
+ if(!('serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window)){
+  status.textContent='Для уведомлений нужен совместимый браузер с HTTPS или localhost. На iPhone откройте приложение с домашнего экрана.';
+  return;
+ }
+ await navigator.serviceWorker.register('/sw.js');
+ const reg=await navigator.serviceWorker.ready;
+ const config=await api('status',{},'push');
+ const current=await reg.pushManager.getSubscription();
+ const enabled=config.enabled&&!!current&&Notification.permission==='granted';
+ button.hidden=!config.ready&&!enabled;
+ status.textContent=enabled?'Включены до выхода или истечения сеанса.':config.ready?'Уведомления о новых заявках и изменениях статуса без личных данных.':'Сервис пока не настроен.';
+ button.textContent=enabled?'Отключить на этом устройстве':'Включить на этом устройстве';
+ button.onclick=()=>run(async()=>{
+  if(enabled){
+   await api('off',{},'push');
+   if(current)await current.unsubscribe();
+  }else{
+   if(await Notification.requestPermission()!=='granted')throw Error('Разрешите уведомления в настройках браузера');
+   const key=Uint8Array.from(atob(config.key.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+   if(current)await current.unsubscribe();
+   const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+   await api('on',{endpoint:sub.endpoint},'push');
+  }
+  await pushSettings();
+ });
+}
 async function load(){
  const p=await api('get');
  if(staff&&!p.admin)throw Error('Нужны права администратора');
  el('admin').hidden=!p.admin;
  el('personal').hidden=el('new').hidden=staff;
+ if(!staff)pushSettings().catch(()=>el('pushStatus').textContent='Настройки уведомлений недоступны');
  if(staff)el('help').textContent='Обращения и жалобы';
  for(const key of ['name','city','phone'])el('profile').elements.namedItem(key).value=p[key]||'';
  el('email').textContent=p.email;

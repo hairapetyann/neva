@@ -1,0 +1,12 @@
+{$NEVA_DOMAIN} {
+ encode zstd gzip
+ header {
+  X-Content-Type-Options "nosniff"
+  X-Frame-Options "DENY"
+  Referrer-Policy "same-origin"
+  -Server
+ }
+ reverse_proxy neva:3000 {
+  header_up X-Neva-Client {remote_host}
+ }
+}

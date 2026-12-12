@@ -20,7 +20,7 @@ button,summary{cursor:pointer}button{background:#362530;color:white}button:disab
 <label>Салон<select id="salon"></select></label>
 <small>За всё время</small><div id="stats"></div>
 <div class="row" id="tabs">
-<button data-pane="team">Мастера</button><button data-pane="services">Услуги</button><button data-pane="clients">Клиенты</button><button data-pane="today">Визиты</button><button data-pane="report">Аналитика</button>
+<button data-pane="team">Мастера</button><button data-pane="services">Услуги</button><button data-pane="clients">Клиенты</button><button data-pane="today">Визиты</button><button data-pane="discounts">Скидки</button><button data-pane="report">Аналитика</button>
 </div>
 <section id="report" hidden>
 <h2>Результаты по датам визитов</h2>
@@ -42,6 +42,15 @@ button,summary{cursor:pointer}button{background:#362530;color:white}button:disab
 </form>
 <small>Новые цены и длительность применяются при публикации новых окон. Архив скрывает услугу из списка шаблонов.</small>
 <div id="offers"></div>
+</section>
+<section id="discounts" hidden>
+<h2>Промокоды и лояльность</h2>
+<p>Заполните одно условие. Код можно использовать многократно. Лояльность действует со следующего визита после достижения порога. Из доступных скидок применяется наибольшая.</p>
+<form id="discountForm">
+<label>Промокод<input name="code" placeholder="Например, NEVA10" maxlength="32"></label>
+<label>Или количество завершённых визитов<input name="threshold" type="number" min="1" max="1000"></label>
+<label>Скидка, %<input name="percent" required type="number" min="1" max="100"></label>
+<button>Включить скидку</button></form><div id="rules"></div>
 </section>
 <section id="clients" hidden>
 <label>Поиск по электронной почте<input id="search" type="search"></label>
@@ -73,7 +82,41 @@ function action(parent,label,run){
  button.type='button';
  button.onclick=run;
 }
+let discountRevision=0;
+async function discountList(){
+ const turn=++discountRevision,salon=branch();
+ const list=el('rules');
+ list.replaceChildren();
+ try{
+  const rules=await api('discounts',{action:'list',salon});
+  if(turn!==discountRevision||branch()!==salon)return;
+  if(!rules.length)list.textContent='Скидки пока не настроены.';
+  for(const rule of rules){
+   const card=add(list,'article',(rule.code||'После '+rule.threshold+' визитов')+' · '+rule.percent+'%');
+   add(card,'p',(rule.active?'Действует':'Отключено')+' · Завершено со скидкой: '+rule.used);
+   if(rule.active)action(card,'Отключить',()=>discountChange({action:'stop',id:rule.id}));
+  }
+ }catch(e){el('message').textContent=e.message}
+}
+async function discountChange(body){
+ if(saving)return;
+ saving=true;el('salon').disabled=true;
+ try{
+  await api('discounts',{...body,salon:branch()});
+  el('discountForm').reset();
+  el('message').textContent='Условия обновлены';
+  await discountList();
+ }catch(e){el('message').textContent=e.message}
+ finally{saving=false;el('salon').disabled=false}
+}
+el('discountForm').onsubmit=e=>{
+ e.preventDefault();
+ const b=Object.fromEntries(new FormData(e.target));
+ if(Boolean(b.code.trim())===Boolean(b.threshold)){el('message').textContent='Выберите одно условие — код или количество визитов';return}
+ discountChange({action:'create',code:b.code,threshold:Number(b.threshold),percent:Number(b.percent)});
+};
 function pane(id){
+ if(id==='discounts')discountList();
  for(const tab of document.querySelectorAll('[data-pane]')){
   const selected=tab.dataset.pane===id;
   tab.setAttribute('aria-pressed',String(selected));
@@ -263,7 +306,7 @@ for(const id of ['employee','service']){
  action(form,'Сбросить',()=>{form.reset();for(const input of form.querySelectorAll('input'))input.readOnly=false});
 }
 el('search').oninput=clients;
-el('salon').onchange=render;
+el('salon').onchange=()=>{render();el('discountForm').reset();discountList()};
 el('day').value=dayOf(Date.now());
 el('visitFilter').onchange=visits;
 el('currentDay').onclick=()=>{el('day').value=dayOf(Date.now());visits()};

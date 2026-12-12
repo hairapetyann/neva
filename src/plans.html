@@ -1,0 +1,78 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Подписки · Néva</title><link rel="stylesheet" href="/cabinet.css">
+<style>body{margin:auto;max-width:850px;font:16px/1.5 system-ui}article,form{margin:14px 0}label{display:grid;margin:12px 0}button{cursor:pointer}p{white-space:pre-wrap}#msg:not(:empty){background:#f9e2ea;position:sticky;top:6px;padding:14px}</style>
+<nav><a href="/">Аккаунт</a><a href="/finance">Финансы</a><a href="/profile#help">Поддержка</a></nav>
+<h1>Подписки Néva</h1><p id="msg" role="status"></p>
+<main hidden>
+<p>Заявка не списывает деньги. Подписка активируется после проверки оплаты администратором. Продление начинается после окончания оплаченного периода.</p>
+<details id="editor" hidden><summary>Опубликовать тариф</summary>
+<form id="publish"><label>Название<input name="title" maxlength="80" required></label>
+<label>Цена за период, ֏<input type="number" name="amount" min="0" max="1000000000" required></label>
+<label>Дней<input name="days" type="number" min="1" max="366" required></label>
+<label>Условия и порядок оплаты<textarea name="terms" maxlength="1000" required></textarea></label>
+<button>Опубликовать</button></form></details>
+<label id="branch">Салон<select id="salon"></select></label>
+<div id="offers"></div>
+<h2>Заявки и периоды</h2><button id="refresh">Обновить</button><div id="orders"></div>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+function add(parent,tag,text){
+ const node=document.createElement(tag);node.textContent=text;parent.append(node);return node;
+}
+async function api(body){
+ const r=await fetch('/api/plans',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const result=await r.json();if(!r.ok)throw Error(result.error);
+ return result;
+}
+let busy=false;
+async function load(change){
+ if(busy)return;
+ busy=true;const main=document.querySelector('main');main.inert=true;
+ try{
+  if(change)await api(change);
+  const data=await api({action:'list'});
+  const previous=el('salon').value;
+  el('salon').replaceChildren(...data.salons.map(s=>new Option(s.name+' · '+s.address,s.id)));
+  if(data.salons.some(s=>String(s.id)===previous))el('salon').value=previous;
+  el('branch').hidden=!data.salons.length;
+  el('editor').hidden=!data.admin;
+  const offers=el('offers'),orders=el('orders');
+  offers.replaceChildren();orders.replaceChildren();
+  if(!data.tariffs.length)offers.textContent='Нет опубликованных тарифов.';
+  for(const t of data.tariffs){
+   const card=add(offers,'article','');
+   const title=t.title+' · '+t.amount+' ֏ за '+t.days+' дн.';
+   add(card,'strong',title);add(card,'p',t.terms);
+   if(data.salons.length)add(card,'button','Подать заявку').onclick=()=>{
+    if(confirm(el('salon').selectedOptions[0].text+'\n'+title+'\n'+t.terms+'\nПринять условия и подать заявку?'))load({action:'apply',id:t.id,salon:Number(el('salon').value),accepted:true});
+   };
+   if(data.admin)add(card,'button','Снять с публикации').onclick=()=>{if(confirm('Ранее поданные заявки останутся в силе. Продолжить?'))load({action:'archive',id:t.id})};
+  }
+  const states={pending:'На проверке',cancel:'Отменена',reject:'Отклонена',confirm:'Подтверждена'};
+  for(const r of data.requests){
+   const card=add(orders,'article','№'+r.id+' · '+r.name+' (#'+r.salon+') · '+states[r.state]);
+   add(card,'p',r.title+' · '+r.amount+' ֏ · '+r.days+' дн.\n'+r.terms);
+   if(r.valid_from)add(card,'strong',r.valid_from+' — '+r.valid_until);
+   if(r.state!=='pending')continue;
+   if(data.id===r.owner)add(card,'button','Отменить заявку').onclick=()=>load({action:'cancel',id:r.id});
+   else if(data.admin){
+    add(card,'button','Подтвердить оплату').onclick=()=>{
+     const reference=prompt('Сверьте сумму '+r.amount+' ֏ и салон №'+r.salon+'. Введите уникальный номер подтверждённого платежа.');
+     if(reference)load({action:'confirm',id:r.id,reference:reference.trim()});
+    };
+    add(card,'button','Отклонить').onclick=()=>{if(confirm('Отклонить заявку №'+r.id+'?'))load({action:'reject',id:r.id})};
+   }
+  }
+  if(!data.requests.length)orders.textContent='Заявок пока нет.';
+  main.hidden=false;el('msg').textContent=change?'Сохранено':'';
+  if(change?.action==='publish')el('publish').reset();
+ }catch(e){el('msg').textContent=e.message}finally{busy=false;main.inert=false}
+}
+el('refresh').onclick=()=>load();
+el('publish').onsubmit=e=>{
+ e.preventDefault();const b=Object.fromEntries(new FormData(e.target));
+ if(confirm('Опубликовать тариф для всех салонов?'))load({...b,amount:Number(b.amount),days:Number(b.days),action:'publish'});
+};
+load();
+</script></html>

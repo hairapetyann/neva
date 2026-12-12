@@ -224,3 +224,32 @@ CREATE TABLE IF NOT EXISTS ticket_messages(
  message TEXT NOT NULL, recorded INTEGER NOT NULL, staff INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ticket_thread ON ticket_messages(ticket,id);
+
+CREATE TABLE IF NOT EXISTS discounts(
+ id INTEGER PRIMARY KEY, salon INTEGER NOT NULL REFERENCES salons(id), code TEXT NOT NULL,
+ threshold INTEGER NOT NULL, percent INTEGER NOT NULL CHECK(percent BETWEEN 1 AND 100),
+ active INTEGER NOT NULL DEFAULT 1, created INTEGER NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS live_codes ON discounts(salon,code) WHERE active=1;
+CREATE TABLE IF NOT EXISTS visit_prices(
+ visit INTEGER PRIMARY KEY REFERENCES visits(id), discount INTEGER REFERENCES discounts(id),
+ price INTEGER NOT NULL CHECK(price>=0)
+);
+CREATE INDEX IF NOT EXISTS loyalty_visits ON visits(client,status);
+
+CREATE TABLE IF NOT EXISTS push_identity(id INTEGER PRIMARY KEY CHECK(id=1), private_key TEXT NOT NULL, public_key TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS push_devices(
+ session TEXT PRIMARY KEY REFERENCES sessions(token) ON DELETE CASCADE,
+ endpoint TEXT NOT NULL UNIQUE, cursor INTEGER NOT NULL, retry INTEGER NOT NULL DEFAULT 0, failures INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS tariffs(
+ id INTEGER PRIMARY KEY,title TEXT NOT NULL,amount INTEGER NOT NULL,days INTEGER NOT NULL,
+ terms TEXT NOT NULL,author INTEGER NOT NULL REFERENCES accounts(id),active INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS plan_requests(
+ id INTEGER PRIMARY KEY,salon INTEGER NOT NULL REFERENCES salons(id),tariff INTEGER NOT NULL REFERENCES tariffs(id),
+ created INTEGER NOT NULL,state TEXT NOT NULL DEFAULT 'pending',actor INTEGER REFERENCES accounts(id),
+ decided INTEGER,external_id TEXT UNIQUE REFERENCES plan_events(external_id)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS one_pending_plan ON plan_requests(salon) WHERE state='pending';

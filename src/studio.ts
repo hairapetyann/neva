@@ -13,7 +13,7 @@ export function studio(db:DatabaseSync, owner:number, method:string, body:any) {
     WHERE s.owner=? ORDER BY e.name`).all(owner);
   const services=db.prepare(`SELECT p.*,e.name,e.salon FROM services p JOIN employees e ON e.id=p.employee
     JOIN salons s ON s.id=e.salon WHERE s.owner=? ORDER BY p.title`).all(owner);
-  const history=db.prepare(`SELECT v.id,v.client,a.email,o.salon,o.starts,o.service,o.price,o.master,
+  const history=db.prepare(`SELECT v.id,v.client,a.email,o.salon,o.starts,o.service,COALESCE((SELECT price FROM visit_prices WHERE visit=v.id),o.price) price,o.master,
     COALESCE(r.result,v.status) status,n.note
     FROM visits v JOIN openings o ON o.id=v.opening JOIN salons s ON s.id=o.salon
     JOIN accounts a ON a.id=v.client LEFT JOIN outcomes r ON r.visit=v.id
