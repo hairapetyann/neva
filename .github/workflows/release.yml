@@ -1,0 +1,32 @@
+name: Neva release checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm test
+      - run: npm run check:release
+      - name: Validate proxy and application containers
+        env:
+          NEVA_DOMAIN: neva.example.org
+        run: |
+          docker compose -f compose.yaml -f compose.production.yaml config --quiet
+          docker run --rm -e NEVA_DOMAIN -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile
+          docker build -t neva-test .
+          docker run -d --name neva-local -p 127.0.0.1:3300:3000 neva-test
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3300/health
+          docker rm -f neva-local
+      - name: Browser journey on mobile and desktop
+        run: |
+          npm install --prefix "$RUNNER_TEMP/neva-browser" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          NODE_PATH="$RUNNER_TEMP/neva-browser/node_modules" node scripts/browser-check.mjs

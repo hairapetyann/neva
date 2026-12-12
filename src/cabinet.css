@@ -46,3 +46,22 @@ button:hover:not(:disabled){box-shadow:0 0 0 3px #ce88a544}
 #quoteBox::backdrop{background:#35102966;backdrop-filter:blur(4px)}
 #quoteBox h2{margin:0}#total{background:#f9e5ec;padding:16px;font-weight:600;border-radius:12px}
 #dismiss,#applyCode{color:#603247;background:#faedf2}
+#jump,#visitTabs{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0}
+#jump a,#visitTabs button{font-size:14px;padding:11px 14px;border:1px solid #ead6df;border-radius:24px;background:#fff;color:#553145;margin:0;text-decoration:none}
+#visitTabs [aria-pressed=true]{background:#392333;color:#fff}
+#visits article[data-status]{border-left:5px solid #cdbbc3}
+#visits article[data-status=confirmed]{border-left-color:#459280}
+#visits article[data-status=pending]{border-left-color:#d89a40}
+#visits article[data-status=declined]{border-left-color:#bc6370}
+#visits article>div:first-child{font-size:18px;font-weight:600}
+#visits article>a{display:block;margin-top:10px}
+#filters>label{flex:1;min-width:min(180px,100%)}
+#filters>label select{width:100%}
+#available,#appointments{scroll-margin-top:18px}
+#available>label{margin:12px 0}
+#available input[type=checkbox]{min-height:0;accent-color:#713750}
+@media(max-width:600px){
+ #jump a,#visitTabs button{font-size:13px;padding:11px 9px}
+ #filters>label{flex:1 1 100%}
+ #filters input{width:100%}
+}

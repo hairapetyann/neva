@@ -7,13 +7,16 @@
 <p>Покажем свободное время у выбранных мастеров. Для бронирования отправьте заявку.</p>
 <form id="waitForm" hidden><label>Салон, мастер и услуга<select id="waitService" required></select></label><button>Добавить в ожидание</button></form>
 <div id="waitList"></div></details>
-<a href="#visits">К моим записям</a>
+<div id="jump"><a href="#appointments">Мои записи</a><a href="#available">Свободное время</a><a href="/profile">Профиль</a></div>
 <p id="manage" hidden><a href="/studio">Команда, услуги и клиенты</a></p><details id="studio" hidden><summary>Опубликовать свободное время</summary><form id="offer"><label>Салон<select name="salon"></select></label><label>Сохранённые услуги<select id="catalog"></select></label><label>Услуга<input name="service" required maxlength="100"></label><label>Мастер<input name="master" required maxlength="100"></label><label>Начало по Еревану<input name="date" type="datetime-local" required></label><label>Длительность, мин<input name="minutes" type="number" min="5" max="480" required></label><label>Цена, ֏<input name="price" type="number" min="0" required></label><label>Количество окон<input name="count" type="number" min="1" max="32" required value="1"></label><label>Перерыв между визитами, мин<input name="breakMinutes" type="number" min="0" max="180" required value="0"></label><output id="preview"></output><button>Опубликовать</button></form></details>
 <div id="filters"><label>Календарь по Еревану<input type="date" id="day"></label><label id="branchLabel" hidden>Салон<select id="branch"></select></label><label>Мастер<select id="staff"></select></label><button id="clear">Все даты</button></div>
-<h2>Свободное время</h2><label>Поиск услуги, мастера или салона<input type="search" id="query"></label><label>Порядок предложений<select id="order"><option value="time">Ближайшее время</option><option value="price">Сначала дешевле</option><option value="rating">По рейтингу салона</option></select></label>
+<section id="appointments"><h2>Мои записи</h2>
+<div id="visitTabs"><button type="button" data-scope="future" aria-pressed="true">Предстоящие</button><button type="button" data-scope="history" aria-pressed="false">История</button><button type="button" data-scope="all" aria-pressed="false">Все</button></div>
+<section id="visits"></section></section>
+<div id="available"><h2>Свободное время</h2><label>Поиск услуги, мастера или салона<input type="search" id="query"></label><label>Порядок предложений<select id="order"><option value="time">Ближайшее время</option><option value="price">Сначала дешевле</option><option value="rating">По рейтингу салона</option></select></label>
 <label>Цена до, ֏<input id="budget" type="number" min="0"></label>
 <label style="display:block"><input type="checkbox" id="savedOnly"> Только избранные салоны</label>
-<section id="slots"></section><h2>Записи</h2><section id="visits"></section>
+<section id="slots"></section></div>
 <dialog id="quoteBox" aria-labelledby="qtitle"><h2 id="qtitle">Проверка записи</h2>
 <p id="serviceInfo"></p><p id="loyalty"></p>
 <label>Промокод, если есть<input id="promo" maxlength="32"></label><button id="applyCode">Проверить</button>
@@ -58,6 +61,8 @@ el('reserve').onclick=async()=>{
  popup.oncancel=e=>e.preventDefault();
  try{
   await api('visits',data);
+  visitScope='future';
+  el('day').value=el('branch').value=el('staff').value='';
   popup.close();
   el('chosen').hidden=true;
   el('msg').textContent='Заявка отправлена. Ожидайте ответа салона.';
@@ -351,12 +356,23 @@ function visitTools(a,x){
  }
  add(box,'small','При подтверждённом переносе сохраним напоминания, для которых ещё есть время.');
 }
+let visitScope='future';
+const upcoming=x=>x.starts>Date.now()&&['confirmed','pending'].includes(x.status);
+for(const button of el('visitTabs').children)button.onclick=()=>{
+ visitScope=button.dataset.scope;render();
+};
 function render(){
  draw();
  const parent=el('visits');
  parent.replaceChildren();
- for(const x of visits.filter(matches)){
+ const filtered=visits.filter(matches);
+ const future=filtered.filter(upcoming).sort((a,b)=>a.starts-b.starts);
+ const past=filtered.filter(x=>!upcoming(x)).sort((a,b)=>b.starts-a.starts);
+ for(const tab of el('visitTabs').children)tab.setAttribute('aria-pressed',String(tab.dataset.scope===visitScope));
+ el('visitTabs').firstElementChild.textContent='Предстоящие · '+future.length;
+ for(const x of visitScope==='future'?future:visitScope==='history'?past:future.concat(past)){
   const a=card(parent,[x.service+' · '+x.name,x.master+' · '+date(x.starts),x.price+' ֏ · '+labels[x.status]]);
+  a.dataset.status=x.status;
   salonInfo(a,x.salon);
   if(x.original&&x.status==='pending'){
    const source=visits.find(v=>v.id===x.original);
@@ -372,7 +388,10 @@ function render(){
   }
   if(x.mine&&['confirmed','pending'].includes(x.status))button(a,x.original&&x.status==='pending'?'Отозвать перенос':'Отменить запись',{id:x.id,status:'cancelled'});
  }
- if(!parent.children.length)parent.textContent='Записей за этот период нет.';
+ if(!parent.children.length){
+  const box=add(parent,'article',visitScope==='future'?'Нет предстоящих записей по выбранным условиям.':'Записей по выбранным условиям нет.');
+  if(visitScope==='future')add(box,'a','Выбрать услугу').href='/discover';
+ }
 }
 async function refresh(){
  const current=++revision;

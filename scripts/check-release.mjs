@@ -13,7 +13,7 @@ const {server}=await import('../src/server.ts');
 if(!server.listening)await once(server,'listening');
 const base='http://127.0.0.1:'+server.address().port;
 try{
- for(const path of ['/','/booking','/studio','/staff','/admin','/plans','/manage','/profile','/salon','/finance','/recovery','/discover','/cabinet.css','/sw.js','/manifest.webmanifest','/icon-192.png','/icon-512.png','/health']){
+ for(const path of ['/','/booking','/studio','/staff','/admin','/plans','/manage','/profile','/salon','/finance','/recovery','/discover','/cabinet.css','/landscape.webp','/sw.js','/manifest.webmanifest','/icon-192.png','/icon-512.png','/health']){
   const r=await fetch(base+path);
   assert.equal(r.status,200,path);
   assert.ok((await r.arrayBuffer()).byteLength);

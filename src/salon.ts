@@ -5,7 +5,7 @@ export function publicSalon(db:DatabaseSync,id:number){
  const salon=db.prepare(`SELECT s.id,s.name,s.address,p.description FROM visible_salons s
   JOIN showcases p ON p.salon=s.id WHERE s.id=? AND p.published=1`).get(id);
  if(!salon)return null;
- const team=db.prepare('SELECT id,name,specialty FROM employees WHERE salon=? ORDER BY name').all(id);
+ const team=db.prepare('SELECT id,name,specialty,staff_key FROM employees WHERE salon=? ORDER BY name').all(id);
  const services=db.prepare(`SELECT p.employee,p.title,p.price,p.minutes FROM services p
   JOIN employees e ON e.id=p.employee WHERE e.salon=? AND p.archived=0 ORDER BY p.title`).all(id);
  const photos=db.prepare(`SELECT p.id,p.employee,p.caption FROM portfolio p JOIN employees e

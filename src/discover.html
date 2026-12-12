@@ -25,13 +25,53 @@ h2{font-size:22px;line-height:1.25;margin:12px 0}
 p{margin:8px 0 14px;color:#65525c}
 .slot{display:block;text-decoration:none;background:#35232d;color:white;padding:12px 16px;border-radius:14px;margin:10px 0}
 summary{cursor:pointer;color:#713750}#status{margin:20px 0}
+[hidden]{display:none!important}
+body{background:linear-gradient(#f9e4ea,transparent 420px),#fcf9fa;padding:0 clamp(14px,4vw,46px) 90px}
+header{padding:18px 0;gap:8px}header strong{font-size:36px}nav{gap:8px}
+nav a,.line button{padding:9px 14px;background:#fffc;text-decoration:none;border-radius:24px;font-weight:550;font-size:14px}
+form{position:relative;isolation:isolate;overflow:hidden;border:1px solid #fff9;background:#efb6c5;box-shadow:0 12px 40px #6213320a}
+form:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,#f9e2e8f5 5%,#ffe5ecb8 56%,#fbd5e542),url("/landscape.webp") center 64%/cover}
+h1{letter-spacing:-.04em;margin:6px 0 20px}
+#query{font-size:17px;padding:15px 18px;border-radius:28px;background:#fff;border-color:transparent}
+.filters label{min-width:0;font-size:14px;font-weight:600}
+.filters input,.filters select{font-size:16px;font-weight:400;border:1px solid #fffa}
+input,button,select,.slot{min-height:44px}
+#free{min-height:18px;width:18px!important;height:18px;accent-color:#6a2b49}
+#quick{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}
+#quick button{padding:8px 14px;border-radius:30px;font-size:14px;background:#fff9;border:1px solid #fff}
+#quick button[aria-pressed=true]{background:#382232;color:white;border-color:#382232}
+#filters>.line{font-size:14px;gap:8px}#filters>.line label{background:#fceedfd9;padding:8px 12px;border-radius:22px}
+#status{font-size:14px;color:#684758}
+article{box-shadow:0 6px 28px #64273908;display:flex;flex-direction:column}
+.content{flex:1;display:flex;flex-direction:column;gap:6px}
+.content h2{margin:6px 0;font-size:21px;letter-spacing:-.02em}
+.content .line a{font-weight:650;text-decoration:none}
+.content .line span{background:#fff1db;color:#754918;border-radius:16px;padding:3px 9px;font-size:13px}
+.content>div:not(.line){color:#68545d;font-size:15px;margin-bottom:10px}
+.slot{font-size:15px;text-align:center;margin:8px 0;border-radius:25px}
+.content>.slot{margin-top:auto}
+.slot:hover,button:hover{filter:brightness(1.09)}
+summary{padding:9px 0}
+.empty{grid-column:1/-1;padding:24px;align-items:start}
+.empty button{background:#392333;color:white;border-radius:24px}
+:focus-visible{outline:3px solid #96325b;outline-offset:3px}
+@media(max-width:560px){
+ .filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .filters label:last-child{grid-column:1/-1}
+ .filters input,.filters select{padding:9px 6px}
+ #filters>.line label{font-size:13px}
+ nav a{font-size:13px;padding:10px}
+ #quick button{padding:6px 10px;font-size:13px}
+ .content{padding:16px}
+}
 </style>
 </head>
 <body>
 <header><strong>Néva</strong><nav><a href="/booking" id="visits" hidden>Мои записи</a><a href="/" id="account">Войти</a></nav></header>
 <form id="filters">
-<h1>Найти услугу</h1>
+<h1>Выберите услугу</h1>
 <input id="query" type="search" placeholder="Услуга, салон, мастер или адрес" aria-label="Поиск">
+<div id="quick"><button type="button" data-days="">Все даты</button><button type="button" data-days="0">Сегодня</button><button type="button" data-days="1">Завтра</button></div>
 <div class="filters">
 <label>Дата по Еревану<input type="date" id="day"></label>
 <label>Цена до, ֏<input type="number" min="0" id="limit" placeholder="Любая"></label>
@@ -94,6 +134,7 @@ function draw(){
  const query=el('query').value.toLowerCase().trim();
  const terms=synonyms.find(group=>group.includes(query))||[query];
  const day=el('day').value;
+ for(const b of el('quick').children)b.setAttribute('aria-pressed',String(day===(b.dataset.days===''?'':localDay(Date.now()+Number(b.dataset.days)*86400000))));
  const max=el('limit').value===''?Infinity:Number(el('limit').value);
  const rows=[];
  for(const item of services){
@@ -102,7 +143,7 @@ function draw(){
   const haystack=[item.name,item.master,item.specialty,item.address,item.service].join(' ').toLowerCase();
   if(!terms.some(t=>haystack.includes(t)))continue;
   const times=item.slots.filter(s=>s.starts>Date.now()&&s.price<=max&&(!day||localDay(s.starts)===day));
-  if(!times.length&&(day||el('free').checked||item.price>max||item.slots.length))continue;
+  if(!times.length&&(day||el('free').checked||item.price>max||item.slots.some(s=>s.starts>Date.now())))continue;
   if(el('sort').value==='price')times.sort((a,b)=>a.price-b.price||a.starts-b.starts);
   rows.push({...item,times,first:times[0]?.starts??Infinity,cost:times[0]?.price??item.price});
  }
@@ -111,6 +152,13 @@ function draw(){
  el('results').replaceChildren();
  el('status').textContent=rows.length?'Предложений: '+rows.length+' · Время по Еревану':services.length?'Ничего не найдено. Измените фильтры.':'Пока нет опубликованных услуг.';
  rows.forEach(show);
+ if(!rows.length){
+  const box=node(el('results'),'article','');
+  box.className='empty';
+  node(box,'h2',services.length?'Попробуйте другую дату':'Каталог пока пуст');
+  if(services.length)node(box,'button','Показать все услуги').onclick=()=>location.assign('/discover');
+  else node(box,'a','Перейти в аккаунт').href='/';
+ }
 }
 async function load(){
  const response=await fetch('/api/directory');
@@ -129,6 +177,10 @@ async function load(){
 }
 el('query').value=params.get('service')||'';
 el('day').min=localDay(Date.now());
+for(const b of el('quick').children)b.onclick=()=>{
+ el('day').value=b.dataset.days===''?'':localDay(Date.now()+Number(b.dataset.days)*86400000);
+ draw();
+};
 el('filters').oninput=draw;
 el('filters').onsubmit=e=>{e.preventDefault();draw()};
 el('filters').onreset=()=>location.assign('/discover');
