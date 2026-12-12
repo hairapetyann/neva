@@ -11,6 +11,8 @@ test('Mailed reset link changes credentials once and revokes existing sessions',
  db.exec(readFileSync(new URL('../src/schema.sql',import.meta.url),'utf8'));
  db.prepare('INSERT INTO accounts VALUES(1,?,?,?)').run('client@example.test','old','old');
  db.prepare('INSERT INTO sessions VALUES(?,?,?)').run('previous',1,Date.now()+100000);
+ delete process.env.GMAIL_ADDRESS;
+ delete process.env.GMAIL_APP_PASSWORD;
  process.env.RESEND_API_KEY='test';
  process.env.MAIL_FROM='test@example.test';
  let mail;

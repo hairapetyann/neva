@@ -18,3 +18,7 @@ Docker: `docker compose up -d --build`. База хранится в томе ne
 
 ## Восстановление
 На экране входа нажмите «Забыли пароль?». Задайте RESEND_API_KEY и MAIL_FROM для отправки через Resend. APP_ORIGIN должен указывать на адрес, доступный получателю. Docker Compose принимает эти значения из переменных окружения или локального файла .env. При npm start задайте их в окружении процесса. Ссылка действует 15 минут.
+
+### Отправка с Gmail
+На Windows после обновления проекта выполните `npm ci`. Для нового локального файла настроек выполните `if (!(Test-Path .env)) { Copy-Item .env.example .env }` в PowerShell.
+Заполните GMAIL_ADDRESS и GMAIL_APP_PASSWORD (пароль приложения Google) в .env и перезапустите npm start. Gmail имеет приоритет над Resend. Для Docker используйте docker compose up -d --build. Для ссылки, которую можно открыть с другого устройства, задайте внешний HTTPS-адрес в APP_ORIGIN.
