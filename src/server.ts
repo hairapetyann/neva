@@ -20,6 +20,7 @@ const derive = promisify(scrypt);
 const dir = process.env.DATA_DIR || 'data';
 mkdirSync(dir,{recursive:true});
 const db = new DatabaseSync(dir+'/neva.sqlite');
+db.exec("PRAGMA busy_timeout=3000");
 db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
 const html = readFileSync(new URL('./account.html',import.meta.url));
 const origin = new URL(process.env.APP_ORIGIN || 'http://localhost:3000').origin;
@@ -193,7 +194,13 @@ export const server = createServer(async(req,res)=>{
    db.exec('COMMIT');
   }catch(err){db.exec('ROLLBACK');throw err}
   res.setHeader('Set-Cookie',cookie(session,604800));reply(path==='/register'?201:200,{email});
- }catch{reply(500,{error:'Ошибка сервера'})}
+ }catch(error){
+  if(error instanceof Error && 'errcode' in error && Number(error.errcode)===5){
+   res.setHeader('Retry-After','3');
+   return reply(503,{error:'Сервер занят. Обновите данные через несколько секунд.'});
+  }
+  reply(500,{error:'Ошибка сервера'});
+ }
 }).listen(Number(process.env.PORT||3000));
 
 if(mailProvider()){

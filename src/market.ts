@@ -16,7 +16,7 @@ export function market(db:DatabaseSync,user:number,method:string,body:any) {
   if(!body.enabled){
    db.prepare('DELETE FROM favorites WHERE account=? AND salon=?').run(user,body.salon);
   }else{
-   const found=db.prepare(`SELECT 1 FROM openings WHERE salon=? LIMIT 1`).get(body.salon);
+   const found=db.prepare(`SELECT 1 FROM openings WHERE salon=? AND salon IN (SELECT id FROM visible_salons) LIMIT 1`).get(body.salon);
    if(!found)return [404,{error:'Салон не найден'}];
    db.prepare('INSERT OR IGNORE INTO favorites VALUES(?,?)').run(user,body.salon);
   }
@@ -41,7 +41,7 @@ export function market(db:DatabaseSync,user:number,method:string,body:any) {
 export function inbox(db:DatabaseSync,user:number,method:string,body:any){
  if(method==='GET'){
   const items=db.prepare(`SELECT n.id,n.event,n.seen,o.starts,o.service,s.name FROM notices n
-   JOIN visits v ON v.id=n.visit JOIN openings o ON o.id=v.opening JOIN visible_salons s ON s.id=o.salon
+   JOIN visits v ON v.id=n.visit JOIN openings o ON o.id=v.opening JOIN salons s ON s.id=o.salon
    WHERE n.recipient=? ORDER BY n.id DESC LIMIT 50`).all(user);
   const count=db.prepare('SELECT count(*) total FROM notices WHERE recipient=? AND seen=0').get(user);
   return [200,{items,unread:count?.total}];

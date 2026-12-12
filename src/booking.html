@@ -27,7 +27,7 @@ const el=id=>document.getElementById(id);
 if(location.hash==='#notices')el('notices').closest('details').open=true;
 let initialized=false,openings=[],mine=new Set();
 const date=v=>new Intl.DateTimeFormat('ru',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Yerevan'}).format(v)+' (Ереван)';
-async function api(path,data){const r=await fetch('/api/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{});const v=await r.json();if(!r.ok)throw Error(v.error);return v}
+async function api(path,data){const r=await fetch('/api/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{});const v=await r.json();if(!r.ok)throw Object.assign(Error(v.error),{status:r.status});return v}
 function card(parent,lines){const a=document.createElement('article');for(const line of lines){const p=document.createElement('div');p.textContent=line;a.append(p)}parent.append(a);return a}
 const popup=el('quoteBox');
 let choice,revisionPrice=0;
@@ -43,7 +43,11 @@ async function calculate(){
   el('total').textContent=(q.percent?q.base+' ֏ − '+q.percent+'% · ':'')+'К оплате в салоне '+q.price+' ֏';
   el('loyalty').textContent=q.threshold?'Визитов завершено: '+q.count+'. После '+q.threshold+' действует скидка '+q.loyalty+'%.':'';
   el('reserve').disabled=false;
- }catch(e){if(turn===revisionPrice)el('total').textContent=e.message}
+ }catch(e){
+  if(turn!==revisionPrice)return;
+  el('total').textContent=e.message;
+  if(e.status===409)await refresh().catch(()=>{});
+ }
 }
 function choose(data){
  choice={...data};
@@ -67,7 +71,7 @@ el('reserve').onclick=async()=>{
   el('chosen').hidden=true;
   el('msg').textContent='Заявка отправлена. Ожидайте ответа салона.';
   await refresh().catch(()=>{el('msg').textContent='Заявка отправлена. Обновите страницу.'});
- }catch(e){el('total').textContent=e.message}
+ }catch(e){el('total').textContent=e.message;if(e.status===409)await refresh().catch(()=>{})}
  finally{
   popup.oncancel=null;
   for(const control of popup.querySelectorAll('button,input'))control.disabled=false;
@@ -193,18 +197,23 @@ function review(parent,visit){
  const prior=directory.reviewed.find(item=>item.visit===visit.id);
  if(prior){add(parent,'p','Ваша оценка: '+prior.stars+' из 5');return}
  const form=add(parent,'form','');
+ form.dataset.review=visit.id;
  const stars=add(add(form,'label','Оценка'),'select','');
  stars.add(new Option('Выберите оценку',''));
  stars.required=true;
  for(let n=5;n>0;n--)stars.add(new Option(n+' из 5',n));
  const comment=add(add(form,'label','Публичный отзыв о визите'),'textarea','');
  comment.maxLength=600;
+ const draft=drafts.get(visit.id);
+ if(draft){comment.value=draft.text;stars.value=draft.stars}
+ form.oninput=()=>drafts.set(visit.id,{text:comment.value,stars:stars.value});
  const submit=add(form,'button','Опубликовать отзыв');
  form.onsubmit=async event=>{
   event.preventDefault();
   submit.disabled=true;
   try{
    await api('market',{action:'review',visit:visit.id,stars:Number(stars.value),comment:comment.value});
+   drafts.delete(visit.id);
    el('msg').textContent='Отзыв опубликован';
    await refresh();
   }catch(error){el('msg').textContent=error.message;submit.disabled=false}
@@ -250,7 +259,13 @@ setInterval(async()=>{
  if(document.hidden)return;
  const current=revision;
  try{
-  const [,queue]=await Promise.all([notifications(),api('waiting')]);
+  const [,queue,updated,slots]=await Promise.all([notifications(),api('waiting'),api('visits'),api('openings')]);
+  if(current!==revision)return;
+  if(!popup.open&&!document.activeElement.closest('#visits form,#studio')&&
+    (JSON.stringify(updated)!==JSON.stringify(visits)||JSON.stringify(slots)!==JSON.stringify(openings))){
+   await refresh();
+   return;
+  }
   if(current===revision&&JSON.stringify(queue)!==JSON.stringify(waiting)){
    waiting=queue;
    waitingList();
@@ -356,6 +371,7 @@ function visitTools(a,x){
  }
  add(box,'small','При подтверждённом переносе сохраним напоминания, для которых ещё есть время.');
 }
+const drafts=new Map();
 let visitScope='future';
 const upcoming=x=>x.starts>Date.now()&&['confirmed','pending'].includes(x.status);
 for(const button of el('visitTabs').children)button.onclick=()=>{
@@ -373,6 +389,7 @@ function render(){
  for(const x of visitScope==='future'?future:visitScope==='history'?past:future.concat(past)){
   const a=card(parent,[x.service+' · '+x.name,x.master+' · '+date(x.starts),x.price+' ֏ · '+labels[x.status]]);
   a.dataset.status=x.status;
+  if(x.status==='pending')add(a,'small','Ответ салона до '+date(x.expires));
   salonInfo(a,x.salon);
   if(x.original&&x.status==='pending'){
    const source=visits.find(v=>v.id===x.original);
@@ -470,5 +487,5 @@ form.onsubmit=async e=>{
 };
 function reload(){refresh().catch(e=>el('msg').textContent=e.message)}
 reload();
-window.onfocus=()=>{if(!document.querySelector('#visits textarea'))reload();else notifications().catch(()=>{})};
+window.onfocus=()=>{if(!popup.open&&!document.activeElement.closest('#visits form,#studio'))reload();else notifications().catch(()=>{})};
 </script></html>

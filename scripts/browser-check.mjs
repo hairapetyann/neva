@@ -10,7 +10,17 @@ import assert from 'node:assert/strict';
 const {chromium}=createRequire(import.meta.url)('playwright-core');
 const dir=mkdtempSync(join(tmpdir(),'neva-chrome-'));
 const base='http://127.0.0.1:34193';
-Object.assign(process.env,{PORT:'34193',APP_ORIGIN:base,DATA_DIR:dir,GMAIL_ADDRESS:'',GMAIL_APP_PASSWORD:'',RESEND_API_KEY:'',PUSH_CONTACT:''});
+Object.assign(process.env,{PORT:'34193',APP_ORIGIN:base,DATA_DIR:dir,GMAIL_ADDRESS:'',GMAIL_APP_PASSWORD:'',RESEND_API_KEY:'test',MAIL_FROM:'noreply@example.test',PUSH_CONTACT:'',CHECKOUT_ORIGIN:'https://pay.example.test'});
+const mail=[];
+const originalFetch=globalThis.fetch;
+globalThis.fetch=async(url,options)=>{
+ if(String(url)==='https://api.resend.com/emails'){
+  mail.push(JSON.parse(options.body));
+  return new Response('{}');
+ }
+ if(new URL(String(url)).origin!==base)throw Error('Unexpected external fetch');
+ return originalFetch(url,options);
+};
 const {server}=await import('../src/server.ts');
 if(!server.listening)await once(server,'listening');
 const db=new DatabaseSync(join(dir,'neva.sqlite'));
@@ -55,7 +65,12 @@ try{
    const p=await browser.newPage({viewport:{width,height:850}});
    p.setDefaultTimeout(10000);
    p.on('pageerror',error=>{errors.push(error.message);console.error(error.message)});
-   p.on('dialog',d=>d.accept(d.type()==='prompt'?'Проверка месяца':undefined));
+   p.on('dialog',d=>{
+    if(d.type()!=='prompt')return d.accept();
+    const value=d.message().includes('Одноразовая')?'https://pay.example.test/order/'+width:
+      d.message().includes('номер подтверждённого')?'TEST-'+width:'Проверка месяца';
+    return d.accept(value);
+   });
    const token=randomBytes(32).toString('hex');
    db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(createHash('sha256').update(token).digest('hex'),id,Date.now()+3600000);
    await p.context().addCookies([{name:'neva_session',value:token,url:base,httpOnly:true}]);
@@ -83,6 +98,13 @@ try{
   await page.goto(base+'/profile');
   await page.locator('#profile').waitFor();
   await fit();
+  await page.click('#send');
+  await page.locator('#msg').filter({hasText:'Код отправлен'}).waitFor();
+  const letter=mail.find(m=>m.to.includes('client'+width+'@example.test')&&m.subject.includes('Подтверждение'));
+  assert.ok(letter);
+  await page.fill('#verify input',letter.text.match(/\d{6}/)[0]);
+  await page.click('#verify button');
+  await page.locator('#state').filter({hasText:'Почта подтверждена'}).waitFor();
   await page.fill('#profile [name=name]','Клиент '+width);
   await page.click('#profile button');
   await page.getByText('Профиль сохранён').waitFor();
@@ -103,8 +125,28 @@ try{
   await page.locator('.answer').filter({hasText:'Выберите другое время'}).waitFor();
   await page.click('#close');
   await page.getByText('Открыть повторно').waitFor();
-  await admin.close();
   const salon=await actor(owner);
+  const tariff='Test plan '+width;
+  await admin.goto(base+'/plans');
+  await admin.click('#editor summary');
+  for(const [field,value] of Object.entries({title:tariff,amount:'100',days:'30',terms:'Тест без списаний'})){
+   await admin.fill('#publish [name='+field+']',value);
+  }
+  await admin.click('#publish button');
+  await admin.locator('#offers article').filter({hasText:tariff}).waitFor();
+  await salon.goto(base+'/plans');
+  await salon.locator('#offers article').filter({hasText:tariff}).locator('button').click();
+  await salon.locator('#orders article').filter({hasText:'На проверке'}).waitFor();
+  await admin.click('#refresh');
+  const order=admin.locator('#orders article').filter({hasText:tariff});
+  await order.getByText('Прикрепить счёт').click();
+  await order.getByText('Отозвать ссылку').waitFor();
+  await salon.click('#refresh');
+  await salon.locator('#orders a').waitFor();
+  assert.equal(await salon.locator('#orders a').getAttribute('href'),'https://pay.example.test/order/'+width);
+  await order.getByText('Подтвердить оплату').click();
+  await order.locator('strong').waitFor();
+  await admin.close();
   await salon.goto(base+'/studio');
   await salon.click('[data-pane=discounts]');
   await salon.locator('#rules article').filter({hasText:'TEST'}).waitFor();
@@ -119,6 +161,7 @@ try{
   await salon.waitForFunction(()=>document.querySelector('#message').textContent.includes('Сохранено'));
   await salon.goto(base+'/finance');
   await salon.locator('#entry').waitFor();
+  await salon.locator('#plans article').filter({hasText:tariff}).waitFor();
   await salon.selectOption('#kind','expense');
   await salon.fill('#note','   ');
   await salon.fill('#amount','750');

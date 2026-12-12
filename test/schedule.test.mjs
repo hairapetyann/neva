@@ -36,3 +36,29 @@ test('Owner schedule, atomic series, busy slots and declined clients',t=>{
  assert.equal(post(2,'visits',{opening:replacement})[0],409);
  assert.equal(post(3,'visits',{opening:replacement})[0],201);
 });
+
+test('Expired requests release a slot; hidden salons and rejected slots cannot be quoted',t=>{
+ const db=new DatabaseSync(':memory:');
+ t.after(()=>db.close());
+ db.exec(readFileSync('src/schema.sql','utf8'));
+ db.exec("INSERT INTO accounts VALUES(1,'owner','a','b'),(2,'client','c','d'),(3,'third','e','f'); INSERT INTO salons VALUES(1,1,'Studio','Yerevan')");
+ const post=(user,path,data)=>booking(db,user,'POST','/api/'+path,data);
+ const {id:opening}=post(1,'openings',{salon:1,master:'Anna',service:'Test',price:100,minutes:30,starts:Date.now()+7200000})[1];
+ const quote=user=>post(user,'discounts',{action:'quote',opening})[0];
+ const id=post(2,'visits',{opening})[1].id;
+ assert.equal(quote(3),409);
+ db.prepare('UPDATE visits SET expires=? WHERE id=?').run(Date.now()-1,id);
+ assert.equal(post(1,'visits',{id,status:'confirmed'})[0],409);
+ assert.equal(quote(2),200);
+ const next=post(2,'visits',{opening})[1];
+ assert.equal(post(1,'visits',{id:next.id,status:'declined'})[0],200);
+ assert.equal(quote(2),409);
+ assert.equal(quote(3),200);
+ db.exec("INSERT INTO moderation(actor,kind,target,restricted,reason,recorded) VALUES(1,'salons',1,1,'test',0)");
+ assert.equal(quote(3),409);
+ assert.equal(post(3,'waiting',{opening,enabled:true})[0],404);
+ assert.equal(booking(db,3,'GET','/api/waiting',{})[1].services.length,0);
+ const inbox=booking(db,2,'GET','/api/inbox',{})[1];
+ assert.equal(inbox.unread,1);
+ assert.equal(inbox.items[0].event,'declined');
+});

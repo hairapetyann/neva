@@ -13,7 +13,14 @@ export const available=` FROM openings o JOIN visible_salons s ON s.id=o.salon W
  AND old.salon=o.salon AND old.master=o.master AND old.starts=o.starts)`;
 
 export function booking(db:DatabaseSync, user:number, method:string, path:string, body:any) {
- if(path==='/api/discounts'&&method==='POST')return discounts(db,user,body);
+ if(path==='/api/discounts'&&method==='POST'){
+  if(body.action==='quote'){
+   const now=Date.now();
+   if(!Number.isSafeInteger(body.opening)||!db.prepare('SELECT o.id'+available+' AND o.id=? AND s.owner<>?')
+    .get(now,now,user,body.opening,user))return [409,{error:'Это время недоступно. Выберите другое окно.'}];
+  }
+  return discounts(db,user,body);
+ }
  if(path==='/api/reminders')return reminders(db,user,method,body);
  if(path==='/api/finance'&&method==='POST')return finance(db,user,body);
  if(path==='/api/manage')return manage(db,user,method,body);
@@ -25,7 +32,7 @@ export function booking(db:DatabaseSync, user:number, method:string, path:string
  if(method==='GET' && path==='/api/openings')
   return [200,db.prepare('SELECT o.*,s.name,s.address,(SELECT published FROM showcases WHERE salon=s.id) published'+available+' ORDER BY o.starts').all(now,now,user)];
  if(method==='GET' && path==='/api/visits')
-  return [200,db.prepare(`SELECT v.id,v.opening,(SELECT original FROM transfers WHERE proposal=v.id) AS original,
+  return [200,db.prepare(`SELECT v.id,v.opening,v.expires,(SELECT original FROM transfers WHERE proposal=v.id) AS original,
    o.salon,o.service,o.master,COALESCE((SELECT price FROM visit_prices WHERE visit=v.id),o.price) price,o.starts,o.ends,s.name,s.address,
    CASE WHEN v.status='pending' AND v.expires<=? THEN 'expired' ELSE COALESCE((SELECT result FROM outcomes WHERE visit=v.id),v.status) END status,
    s.owner=? AS managing,v.client=? AS mine ${joins} WHERE v.client=? OR s.owner=? ORDER BY o.starts`).all(now,user,user,user,user)];
@@ -39,7 +46,7 @@ export function booking(db:DatabaseSync, user:number, method:string, path:string
      WHERE w.account=? AND source.salon=o.salon AND source.master=o.master AND source.service=o.service)
     ORDER BY o.starts`).all(now,now,user,user);
    const services=db.prepare(`SELECT MIN(o.id) opening,o.salon,o.master,o.service,s.name
-    FROM openings o JOIN salons s ON s.id=o.salon WHERE s.owner<>? AND o.starts>?
+    FROM openings o JOIN visible_salons s ON s.id=o.salon WHERE s.owner<>? AND o.starts>?
     AND o.id NOT IN (SELECT opening FROM closed_openings)
     GROUP BY o.salon,o.master,o.service ORDER BY s.name,o.master,o.service`).all(user,now);
    return [200,{list,matches,services}];
@@ -50,7 +57,7 @@ export function booking(db:DatabaseSync, user:number, method:string, path:string
    db.prepare('DELETE FROM waiting WHERE account=? AND opening=?').run(user,body.opening);
    return [200,{ok:true}];
   }
-  const source=db.prepare(`SELECT o.* FROM openings o JOIN salons s ON s.id=o.salon
+  const source=db.prepare(`SELECT o.* FROM openings o JOIN visible_salons s ON s.id=o.salon
    WHERE o.id=? AND s.owner<>? AND (EXISTS(SELECT 1 FROM visits WHERE opening=o.id AND client=?)
    OR (o.starts>? AND o.id NOT IN (SELECT opening FROM closed_openings)))`).get(body.opening,user,user,now);
   if(!source)return [404,{error:'Услуга не найдена'}];
