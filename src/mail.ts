@@ -17,7 +17,10 @@ export function gmailTransport(user = process.env.GMAIL_ADDRESS!.trim(), passwor
 }
 
 export async function sendRecoveryEmail(to: string, link: string) {
- const message = recoveryEmail(link);
+ return sendMessage(to,recoveryEmail(link));
+}
+
+export async function sendMessage(to:string, message:{subject:string,text:string,html?:string}) {
  const provider = mailProvider();
  if (provider === 'gmail') {
   const user = process.env.GMAIL_ADDRESS!.trim();

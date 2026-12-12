@@ -98,6 +98,41 @@ async function save(fields){
  }catch(error){el('message').textContent=error.message}
  finally{saving=false;el('salon').disabled=false}
 }
+async function accessChange(employee,action,email){
+ if(saving)return;
+ saving=true;
+ el('salon').disabled=true;
+ try{
+  await api('staff',{employee,action,email});
+  el('message').textContent=action==='invite'?'Письмо передано почтовому сервису. Код действует 24 часа.':'Доступ отозван';
+  data=await api('studio');
+  render();
+ }catch(error){el('message').textContent=error.message}
+ finally{saving=false;el('salon').disabled=false}
+}
+function accessControls(parent,person){
+ const box=add(parent,'details','');
+ const state=person.connected?'Доступ открыт':person.invite_expires>Date.now()?'Ожидает подключения':person.access_email?'Приглашение истекло':'Пригласить мастера';
+ add(box,'summary',state);
+ if(person.access_email){
+  add(box,'p',person.access_email);
+  action(box,person.connected?'Отозвать доступ':'Отменить приглашение',()=>{
+   if(confirm('Закрыть доступ к профилю '+person.name+'?'))accessChange(person.id,'revoke');
+  });
+ }
+ if(person.connected)return;
+ const form=add(box,'form','');
+ const email=add(add(form,'label','Электронная почта мастера'),'input','');
+ email.type='email';
+ email.required=true;
+ email.value=person.access_email||'';
+ add(form,'small','Мастер сможет отвечать на свои заявки и видеть адреса почты подтверждённых клиентов.');
+ add(form,'button','Отправить приглашение');
+ form.onsubmit=event=>{
+  event.preventDefault();
+  accessChange(person.id,'invite',email.value);
+ };
+}
 function visitText(v){
  return [date(v.starts),v.master,v.service,money(v.price),statusNames[v.status]].join(' · ');
 }
@@ -185,6 +220,7 @@ function render(){
   const item=add(el('people'),'article',x.name+' · '+x.specialty);
   const controls=add(item,'div','');
   controls.className='row';
+  accessControls(item,x);
   action(controls,'Специализация',()=>{
    employee.elements.name.value=x.name;
    employee.elements.name.readOnly=true;

@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {staff} from '../src/staff.ts';
+import {booking} from '../src/booking.ts';
+
+test('Invitation is bound to one mailbox, with scoped decisions and immediate revocation',async t=>{
+ const db=new DatabaseSync(':memory:');
+ t.after(()=>db.close());
+ db.exec(readFileSync('src/schema.sql','utf8'));
+ for(const id of [1,2,3,4])db.prepare("INSERT INTO accounts VALUES(?,?,'salt','hash')").run(id,'user'+id+'@example.test');
+ db.exec(`INSERT INTO salons VALUES(1,1,'Studio','Yerevan'),(2,4,'Other','Yerevan');
+ INSERT INTO employees VALUES(1,1,'anna','Anna',''),(2,1,'mary','Mary',''),(3,2,'anna','Anna','');
+ INSERT INTO client_notes VALUES(1,3,'private');`);
+ delete process.env.GMAIL_ADDRESS;
+ delete process.env.GMAIL_APP_PASSWORD;
+ process.env.RESEND_API_KEY='test';
+ process.env.MAIL_FROM='test@example.test';
+ let mail;
+ t.mock.method(globalThis,'fetch',async(url,options)=>{mail=JSON.parse(options.body);return new Response('{}')});
+ const call=(user,body)=>staff(db,user,body?'POST':'GET',body,'https://neva.example');
+ const invite={action:'invite',employee:1,email:'user2@example.test'};
+ assert.equal((await call(4,invite))[0],403);
+ assert.equal((await call(1,invite))[0],200);
+ const accept={action:'accept',code:mail.text.split('\n').at(-1)};
+ assert.equal((await call(3,accept))[0],403);
+ assert.equal((await call(2,accept))[0],200);
+ assert.equal((await call(2,accept))[0],403);
+ const post=(id,path,body)=>booking(db,id,'POST','/api/'+path,body);
+ const starts=Date.now()+3600000;
+ for(const [salon,master,owner] of [[1,'Anna',1],[1,'Mary',1],[2,'Anna',4]]){
+  const opening=post(owner,'openings',{salon,master,service:'Hair',starts,price:5000,minutes:30})[1].id;
+  assert.equal(post(3,'visits',{opening})[0],201);
+ }
+ const pending=(await call(2))[1].rows;
+ assert.equal(pending.length,1);
+ assert.equal(pending[0].client,null);
+ for(const visit of [2,3])assert.equal((await call(2,{action:'confirmed',visit}))[0],409);
+ assert.equal((await call(2,{action:'confirmed',visit:1}))[0],200);
+ assert.equal((await call(2,{action:'declined',visit:1}))[0],409);
+ const active=(await call(2))[1].rows[0];
+ assert.equal(active.client,'user3@example.test');
+ assert.equal(active.note,undefined);
+ assert.equal((await call(2,{action:'completed',visit:1}))[0],409);
+ db.prepare('UPDATE openings SET starts=? WHERE id=1').run(Date.now()-1000);
+ assert.equal((await call(2,{action:'completed',visit:1}))[0],200);
+ assert.equal((await call(2,{action:'absent',visit:1}))[0],409);
+ assert.equal((await call(1,{action:'revoke',employee:1}))[0],200);
+ assert.deepEqual((await call(2))[1],{profiles:[],rows:[]});
+ assert.equal((await call(1,invite))[0],200);
+ db.exec('UPDATE staff_access SET expires=0');
+ assert.equal((await call(2,{action:'accept',code:mail.text.split('\n').at(-1)}))[0],403);
+});

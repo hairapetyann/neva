@@ -135,3 +135,14 @@ CREATE TABLE IF NOT EXISTS shifts(
 CREATE TABLE IF NOT EXISTS shift_openings(
  opening INTEGER PRIMARY KEY REFERENCES openings(id), shift INTEGER NOT NULL REFERENCES shifts(id)
 );
+
+CREATE TABLE IF NOT EXISTS staff_access (
+ employee INTEGER PRIMARY KEY REFERENCES employees(id),
+ account INTEGER REFERENCES accounts(id),
+ email TEXT NOT NULL,
+ digest TEXT UNIQUE,
+ expires INTEGER NOT NULL,
+ issued INTEGER NOT NULL,
+ CHECK ((account IS NULL) <> (digest IS NULL))
+);
+CREATE INDEX IF NOT EXISTS staff_by_account ON staff_access(account);

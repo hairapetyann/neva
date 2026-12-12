@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Néva · Кабинет мастера</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:780px;padding:24px;background:#fff8fa;color:#30232a;font:16px/1.5 system-ui}
+nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+nav{justify-content:space-between}a,summary{color:#713750}h1,h2{font-weight:500;letter-spacing:-.04em}
+article,details{background:white;border:1px solid #eadde2;border-radius:18px;padding:18px;margin:14px 0;overflow-wrap:anywhere}
+label{display:grid;gap:4px;margin:12px 0}button,input,select{font:inherit;padding:10px;max-width:100%;min-width:0;border-radius:10px;border:1px solid #d5bec9}
+button{background:#30232a;color:white;cursor:pointer;margin:4px 6px 4px 0}button:disabled{opacity:.55}summary{cursor:pointer}
+#message:not(:empty){padding:12px;background:#f6dbe6;border-radius:12px}small{color:#66515b}
+</style>
+<nav><a href="/">Мой аккаунт</a><a href="/booking">Услуги и записи</a></nav>
+<h1>Кабинет мастера</h1>
+<p role="status" id="message"></p>
+<main hidden>
+<details id="invitation">
+<summary>Принять приглашение</summary>
+<form id="accept">
+<label>Код из письма<input name="code" autocomplete="one-time-code" required maxlength="80"></label>
+<button>Подключить профиль</button>
+</form>
+</details>
+<section id="work" hidden>
+<label>Профиль<select id="profile"></select></label>
+<div class="row">
+<label>Дата по Еревану<input type="date" id="day"></label>
+<label>Показать<select id="filter"><option value="">Всё расписание</option><option value="pending">Новые заявки</option><option value="confirmed">Подтверждённые</option><option value="free">Свободное время</option><option value="completed">Завершённые</option><option value="absent">Неявки</option></select></label>
+</div>
+<button id="today">Сегодня</button><button id="requests">Все новые заявки</button><button id="reload">Обновить</button>
+<p id="stats"></p>
+<div id="schedule"></div>
+</section>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const dayOf=value=>new Date(value+14400000).toISOString().slice(0,10);
+const date=value=>new Date(value).toLocaleString('ru',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Yerevan'});
+const labels={pending:'Новая заявка',confirmed:'Подтверждено',free:'Свободно',completed:'Завершено',absent:'Неявка'};
+let rows=[],version=0,busy=false;
+function add(parent,tag,text){
+ const node=document.createElement(tag);
+ node.textContent=text;
+ parent.append(node);
+ return node;
+}
+async function request(data){
+ const options=data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{};
+ const r=await fetch('/api/staff',options);
+ if(r.status===401){
+  el('schedule').replaceChildren();
+  document.querySelector('main').hidden=true;
+  throw Error('Войдите через «Мой аккаунт» с адресом, на который пришло приглашение.');
+ }
+ const result=await r.json();
+ if(!r.ok)throw Error(result.error);
+ return result;
+}
+function render(){
+ const profile=Number(el('profile').value);
+ const all=rows.filter(row=>row.employee===profile);
+ const visible=all.filter(row=>(!el('day').value||dayOf(row.starts)===el('day').value)
+  &&(!el('filter').value||row.status===el('filter').value));
+ el('stats').textContent='Заявок на все даты: '+all.filter(r=>r.status==='pending').length;
+ const list=el('schedule');
+ list.replaceChildren();
+ if(!visible.length)list.textContent='Нет окон по выбранным фильтрам.';
+ for(const row of visible){
+  const card=add(list,'article','');
+  add(card,'strong',date(row.starts)+' · '+labels[row.status]);
+  add(card,'p',row.service+' · '+(row.ends-row.starts)/60000+' мин · '+row.price+' ֏');
+  if(row.client)add(card,'p',row.client);
+  if(row.previous)add(card,'p','Перенос с '+date(row.previous));
+  const actions=[];
+  if(row.status==='pending'){
+   add(card,'p','Ответить до '+date(row.expires));
+   actions.push(['confirmed','Подтвердить'],['declined','Отказать']);
+  }
+  if(row.status==='confirmed'&&row.starts<=Date.now())actions.push(['completed','Завершить'],['absent','Неявка']);
+  for(const [action,title] of actions){
+   add(card,'button',title).onclick=()=>{
+    if(confirm(title+' · '+row.service+' · '+date(row.starts)+'?'))save({action,visit:row.visit});
+   };
+  }
+ }
+}
+async function reload(){
+ const seq=++version;
+ try{
+  const data=await request();
+  if(seq!==version)return;
+  rows=data.rows;
+  const previous=el('profile').value;
+  el('profile').replaceChildren(...data.profiles.map(x=>new Option(x.salon+' · '+x.address+' · '+x.name,x.id)));
+  if(data.profiles.some(x=>x.id===Number(previous)))el('profile').value=previous;
+  document.querySelector('main').hidden=false;
+  el('work').hidden=!data.profiles.length;
+  if(!data.profiles.length)el('invitation').open=true;
+  render();
+ }catch(err){el('message').textContent=err.message}
+}
+async function save(data){
+ if(busy)return;
+ busy=true;
+ try{
+  await request(data);
+  if(data.action==='accept'){
+   el('accept').reset();
+   el('invitation').open=false;
+  }
+  el('message').textContent='Сохранено';
+ }catch(err){el('message').textContent=err.message}
+ finally{busy=false;await reload()}
+}
+el('accept').onsubmit=e=>{e.preventDefault();save({action:'accept',code:el('accept').elements.code.value})};
+el('today').onclick=()=>{el('day').value=dayOf(Date.now());el('filter').value='';render()};
+el('requests').onclick=()=>{el('day').value='';el('filter').value='pending';render()};
+el('day').onchange=el('profile').onchange=el('filter').onchange=render;
+el('reload').onclick=reload;
+el('day').value=dayOf(Date.now());
+reload();
+setInterval(()=>{if(!busy&&!document.hidden)reload()},30000);
+window.onfocus=reload;
+</script></html>

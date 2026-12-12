@@ -8,7 +8,8 @@ export function studio(db:DatabaseSync, owner:number, method:string, body:any) {
  const denied = [404,{error:'Запись не найдена'}];
  const invalid = [400,{error:'Проверьте поля формы'}];
  if(method==='GET'){
-  const team=db.prepare(`SELECT e.* FROM employees e JOIN salons s ON s.id=e.salon
+  const team=db.prepare(`SELECT e.*,a.email access_email,a.expires invite_expires,a.account IS NOT NULL connected
+    FROM employees e JOIN salons s ON s.id=e.salon LEFT JOIN staff_access a ON a.employee=e.id
     WHERE s.owner=? ORDER BY e.name`).all(owner);
   const services=db.prepare(`SELECT p.*,e.name,e.salon FROM services p JOIN employees e ON e.id=p.employee
     JOIN salons s ON s.id=e.salon WHERE s.owner=? ORDER BY p.title`).all(owner);

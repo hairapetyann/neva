@@ -1,3 +1,4 @@
+import {staff} from './staff.ts';
 import {publicSalon} from './salon.ts';
 import {directory} from './directory.ts';
 import {booking} from './booking.ts';
@@ -35,7 +36,7 @@ export const server = createServer(async(req,res)=>{
    res.end(Buffer.from(readFileSync(new URL('.'+path.replace('.png','.b64'),import.meta.url),'utf8'),'base64'));return;
   }
   if(req.method==='GET' && path==='/'){res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});res.end(html);return}
-  if(req.method==='GET' && (path==='/discover'||path==='/salon'||path==='/manage'||path==='/studio'||path==='/booking'||path==='/recovery')){
+  if(req.method==='GET' && (path==='/staff'||path==='/discover'||path==='/salon'||path==='/manage'||path==='/studio'||path==='/booking'||path==='/recovery')){
    res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});res.end(readFileSync(new URL('.'+path+'.html',import.meta.url)));return;
   }
   if(req.method==='GET' && path==='/api/directory'){
@@ -57,7 +58,7 @@ export const server = createServer(async(req,res)=>{
    res.writeHead(200,{'Content-Type':'image/jpeg','X-Content-Type-Options':'nosniff'});
    res.end(row.image as Uint8Array);return;
   }
-  const bookingRoute=path==='/api/manage'||path==='/api/waiting'||path==='/api/market'||path==='/api/inbox'||path==='/api/studio'||path==='/api/schedule'||path==='/api/openings'||path==='/api/visits';
+  const bookingRoute=path==='/api/staff'||path==='/api/manage'||path==='/api/waiting'||path==='/api/market'||path==='/api/inbox'||path==='/api/studio'||path==='/api/schedule'||path==='/api/openings'||path==='/api/visits';
   const salonRoute = path?.match(/^\/api\/salons(?:\/([1-9]\d*))?$/);
   if(path === '/api/me' || path === '/api/business-profile' || salonRoute || bookingRoute){
    const user = db.prepare(`SELECT a.id, a.email FROM accounts a JOIN sessions s
@@ -71,13 +72,19 @@ export const server = createServer(async(req,res)=>{
      for await(const chunk of req){size+=chunk.length;if(size>(path==='/api/manage'?2000000:4096))return reply(413,{error:'Слишком большой запрос'});parts.push(chunk)}
      try{body=JSON.parse(Buffer.concat(parts).toString())||{}}catch{return reply(400,{error:'Некорректный запрос'})}
     }
+    if(path==='/api/staff'){
+     const [status,result]=await staff(db,Number(user.id),req.method||'',body,origin) as [number,object];
+     return reply(status,result);
+    }
     const [status,result]=booking(db,Number(user.id),req.method,path,body) as [number,object];
     return reply(status,result);
    }
    if(req.method==='GET' && path==='/api/me'){
     const ownsSalon=db.prepare('SELECT 1 FROM salons WHERE owner=? LIMIT 1').get(user.id);
     const business=!!ownsSalon || !!db.prepare('SELECT 1 FROM business_profiles WHERE account=?').get(user.id);
-    return reply(200,{email:user.email,accountType:business?'business':'client',roles:ownsSalon?['client','owner']:['client']});
+    const roles=ownsSalon?['client','owner']:['client'];
+    if(db.prepare('SELECT 1 FROM staff_access WHERE account=?').get(user.id))roles.push('staff');
+    return reply(200,{email:user.email,accountType:business?'business':'client',roles});
    }
    if(path==='/api/business-profile' && req.method==='POST'){
     if(req.headers.origin!==origin)return reply(403,{error:'Недопустимый источник запроса'});
