@@ -1,0 +1,114 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Профиль и поддержка · Néva</title><link rel="stylesheet" href="/cabinet.css">
+<style>
+body{margin:auto;max-width:800px;font:16px/1.5 system-ui}form,article,details{margin:14px 0}
+label{display:grid;margin-bottom:12px}button,summary{cursor:pointer}button:disabled{opacity:.5}
+h1,h2{font-weight:500}#msg:not(:empty){position:sticky;top:4px;background:#f8d9e5;padding:14px}
+p{white-space:pre-wrap}small{color:#64465a}.answer{background:#f8e8ed}#list button{text-align:left;border-radius:16px;width:100%;padding:16px}
+</style>
+<nav><a href="/">Аккаунт</a><a href="/booking">Мои записи</a><a href="#help">Поддержка</a><a id="admin" hidden href="/admin">Админка</a></nav>
+<p role="status" id="msg"></p>
+<main hidden>
+<section id="personal">
+<h1>Мой профиль</h1>
+<form id="profile">
+<label>Имя<input name="name" autocomplete="name" maxlength="80"></label>
+<label>Город<input name="city" autocomplete="address-level2" maxlength="80"></label>
+<label>Телефон<input name="phone" autocomplete="tel" type="tel" maxlength="30" placeholder="+374 …"></label>
+<small>Эти данные видны только вам.</small><br><button>Сохранить профиль</button>
+</form>
+<h2>Безопасность</h2>
+<article><strong id="email"></strong><p id="state"></p>
+<div id="verification"><button id="send">Получить код на почту</button>
+<form id="verify"><label>Код из письма<input autocomplete="one-time-code" name="code" inputmode="numeric" pattern="[0-9]{6}" required maxlength="6"></label><button>Подтвердить почту</button></form></div>
+<p id="sessions"></p><button id="logout">Выйти из других сеансов</button>
+</article></section>
+<h2 id="help">Поддержка</h2>
+<form id="new">
+<label>Категория<select name="category"><option>Запись</option><option>Жалоба</option><option>Аккаунт</option><option>Другое</option></select></label>
+<label>Тема<input name="subject" maxlength="120" required></label>
+<label>Что произошло?<textarea name="message" maxlength="1500" required placeholder="Укажите салон и дату визита, если это важно"></textarea></label>
+<p>Не отправляйте пароли, коды из писем и данные карт.</p><button>Создать обращение</button>
+</form>
+<button id="refresh">Обновить обращения</button>
+<div id="list"></div>
+<section id="thread" hidden><h2 id="subject"></h2><div id="messages"></div>
+<form id="reply"><label>Ответ<textarea name="message" required maxlength="1500"></textarea></label><button>Ответить</button></form>
+<button id="close"></button></section>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const staff=new URLSearchParams(location.search).get('staff')==='1';
+let active,busy=false;
+function add(parent,tag,text){
+ const item=document.createElement(tag);item.textContent=text;parent.append(item);return item;
+}
+async function api(action,params={},path='profile'){
+ const response=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,staff,...params})});
+ const data=await response.json();
+ if(!response.ok)throw Error(data.error);
+ return data;
+}
+const ticket=(action,params)=>api(action,params,'support');
+async function run(fn){
+ if(busy)return;
+ busy=true;el('msg').textContent='';
+ document.querySelector('main').inert=true;
+ try{el('msg').textContent=await fn()||''}catch(error){el('msg').textContent=error.message}
+ finally{busy=false;document.querySelector('main').inert=false}
+}
+async function load(){
+ const p=await api('get');
+ if(staff&&!p.admin)throw Error('Нужны права администратора');
+ el('admin').hidden=!p.admin;
+ el('personal').hidden=el('new').hidden=staff;
+ if(staff)el('help').textContent='Обращения и жалобы';
+ for(const key of ['name','city','phone'])el('profile').elements.namedItem(key).value=p[key]||'';
+ el('email').textContent=p.email;
+ el('state').textContent=p.verified?'Почта подтверждена':p.ready?'Почта не подтверждена. Код действует 10 минут.':'Почта не подтверждена. Отправка временно недоступна.';
+ el('verification').hidden=!!p.verified;
+ el('send').disabled=!p.ready;
+ el('sessions').textContent='Других активных сеансов: '+p.other;
+ el('logout').disabled=!p.other;
+ document.querySelector('main').hidden=false;
+}
+async function show(row){
+ const {messages}=await ticket('read',{ticket:row.id});
+ if(active?.id!==row.id)el('reply').reset();
+ active=row;
+ el('thread').hidden=false;
+ el('subject').textContent='№'+row.id+' · '+row.subject;
+ el('messages').replaceChildren();
+ for(const m of messages){
+  const box=add(el('messages'),'article','');
+  if(m.staff)box.className='answer';
+  add(box,'small',(m.staff?'Поддержка':'Пользователь')+' · '+new Date(m.recorded).toLocaleString('ru'));
+  add(box,'p',m.message);
+ }
+ el('reply').hidden=!!row.closed;
+ el('close').textContent=row.closed?'Открыть повторно':'Закрыть обращение';
+}
+async function list(selected=active?.id){
+ const {rows}=await ticket('list');
+ el('list').replaceChildren();
+ for(const row of rows){
+  const label='№'+row.id+' · '+row.category+' · '+row.subject+(row.closed?' · Закрыто':' · Открыто');
+  add(el('list'),'button',label).onclick=()=>run(async()=>{await show(row);el('thread').scrollIntoView()});
+ }
+ if(!rows.length)el('list').textContent='Обращений пока нет';
+ const row=rows.find(r=>r.id===selected);
+ if(row)await show(row);
+}
+function submit(id,fn){
+ el(id).onsubmit=e=>{e.preventDefault();const fields=Object.fromEntries(new FormData(e.target));run(()=>fn(fields))};
+}
+submit('profile',async fields=>{await api('save',fields);return 'Профиль сохранён'});
+el('send').onclick=()=>run(async()=>{await api('send');return 'Код отправлен. Проверьте почту.'});
+submit('verify',async fields=>{await api('verify',fields);el('verify').reset();el('verification').hidden=true;el('state').textContent='Почта подтверждена';return 'Почта подтверждена'});
+el('logout').onclick=()=>run(async()=>{await api('logoutOthers');el('sessions').textContent='Других активных сеансов: 0';el('logout').disabled=true;return 'Остальные сеансы завершены'});
+submit('new',async fields=>{const result=await ticket('create',fields);el('new').reset();await list(result.ticket);return 'Обращение №'+result.ticket+' создано'});
+submit('reply',async fields=>{await ticket('reply',{ticket:active.id,...fields});el('reply').reset();await list();return 'Ответ сохранён'});
+el('close').onclick=()=>run(async()=>{await ticket('close',{ticket:active.id,closed:!active.closed});await list()});
+el('refresh').onclick=()=>run(()=>list());
+run(async()=>{await load();await list()});
+</script></html>

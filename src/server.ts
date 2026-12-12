@@ -1,3 +1,4 @@
+import {profile,support} from './profile.ts';
 import {admin,isAdmin} from './admin.ts';
 import {deliver} from './reminders.ts';
 import {mailProvider} from './mail.ts';
@@ -30,6 +31,12 @@ export const server = createServer(async(req,res)=>{
  const token=req.headers.cookie?.match(/(?:^|; )neva_session=([a-f0-9]{64})(?:;|$)/)?.[1] || '';
  const cookie=(v:string,age:number)=>'neva_session='+v+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+age+(origin.startsWith('https:')?'; Secure':'');
  try {
+  if(req.method==='GET' && path==='/health'){
+   try{
+    db.prepare('SELECT id FROM accounts LIMIT 1').get();
+    return reply(200,{ok:true});
+   }catch{return reply(503,{ok:false})}
+  }
   if(req.method==='GET' && path==='/cabinet.css'){
    res.writeHead(200,{'Content-Type':'text/css;charset=utf-8'});
    res.end(readFileSync(new URL('./cabinet.css',import.meta.url)));return;
@@ -43,16 +50,16 @@ export const server = createServer(async(req,res)=>{
    res.end(Buffer.from(readFileSync(new URL('.'+path.replace('.png','.b64'),import.meta.url),'utf8'),'base64'));return;
   }
   if(req.method==='GET' && path==='/'){res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});res.end(html);return}
-  if(req.method==='GET' && (path==='/admin'||path==='/finance'||path==='/staff'||path==='/discover'||path==='/salon'||path==='/manage'||path==='/studio'||path==='/booking'||path==='/recovery')){
+  if(req.method==='GET' && (path==='/profile'||path==='/admin'||path==='/finance'||path==='/staff'||path==='/discover'||path==='/salon'||path==='/manage'||path==='/studio'||path==='/booking'||path==='/recovery')){
    res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});res.end(readFileSync(new URL('.'+path+'.html',import.meta.url)));return;
   }
   if(req.method==='GET' && path==='/api/directory'){
    const account=db.prepare('SELECT account FROM sessions WHERE token=? AND expires>?').get(digest(token),Date.now());
    return reply(200,directory(db,Number(account?.account||0)));
   }
-  const profile=path?.match(/^\/api\/public\/(\d+)$/);
-  if(req.method==='GET' && profile){
-   const data=publicSalon(db,Number(profile[1]));
+  const salonMatch=path?.match(/^\/api\/public\/(\d+)$/);
+  if(req.method==='GET' && salonMatch){
+   const data=publicSalon(db,Number(salonMatch[1]));
    return data?reply(200,data):reply(404,{error:'Страница салона недоступна'});
   }
   const photo=path?.match(/^\/photo\/(\d+)$/);
@@ -65,7 +72,7 @@ export const server = createServer(async(req,res)=>{
    res.writeHead(200,{'Content-Type':'image/jpeg','X-Content-Type-Options':'nosniff'});
    res.end(row.image as Uint8Array);return;
   }
-  const bookingRoute=path==='/api/admin'||path==='/api/reminders'||path==='/api/finance'||path==='/api/staff'||path==='/api/manage'||path==='/api/waiting'||path==='/api/market'||path==='/api/inbox'||path==='/api/studio'||path==='/api/schedule'||path==='/api/openings'||path==='/api/visits';
+  const bookingRoute=path==='/api/profile'||path==='/api/support'||path==='/api/admin'||path==='/api/reminders'||path==='/api/finance'||path==='/api/staff'||path==='/api/manage'||path==='/api/waiting'||path==='/api/market'||path==='/api/inbox'||path==='/api/studio'||path==='/api/schedule'||path==='/api/openings'||path==='/api/visits';
   const salonRoute = path?.match(/^\/api\/salons(?:\/([1-9]\d*))?$/);
   if(path === '/api/me' || path === '/api/business-profile' || salonRoute || bookingRoute){
    const user = db.prepare(`SELECT a.id, a.email FROM accounts a JOIN sessions s
@@ -78,6 +85,11 @@ export const server = createServer(async(req,res)=>{
      const parts=[];let size=0;
      for await(const chunk of req){size+=chunk.length;if(size>(path==='/api/manage'?2000000:4096))return reply(413,{error:'Слишком большой запрос'});parts.push(chunk)}
      try{body=JSON.parse(Buffer.concat(parts).toString())||{}}catch{return reply(400,{error:'Некорректный запрос'})}
+    }
+    if(path==='/api/profile'||path==='/api/support'){
+     if(req.method!=='POST')return reply(405,{error:'Требуется POST'});
+     if(!db.prepare('SELECT 1 FROM sessions WHERE account=? AND token=? AND expires>?').get(user.id,digest(token),Date.now()))return reply(401,{error:'Войдите заново'});
+     return reply(...(path==='/api/profile'?await profile(db,Number(user.id),digest(token),body):support(db,Number(user.id),body)));
     }
     if(path==='/api/admin'){
      if(req.method!=='POST')return reply(405,{error:'Требуется POST'});

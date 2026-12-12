@@ -205,3 +205,22 @@ CREATE VIEW IF NOT EXISTS visible_salons AS SELECT * FROM salons
  AND owner NOT IN (SELECT target FROM restricted_items WHERE kind='users');
 CREATE VIEW IF NOT EXISTS visible_reviews AS SELECT * FROM reviews
  WHERE visit NOT IN (SELECT target FROM restricted_items WHERE kind='reviews');
+
+CREATE TABLE IF NOT EXISTS profiles(
+ account INTEGER PRIMARY KEY REFERENCES accounts(id), name TEXT NOT NULL DEFAULT '',
+ phone TEXT NOT NULL DEFAULT '',city TEXT NOT NULL DEFAULT '',verified INTEGER
+);
+CREATE TABLE IF NOT EXISTS verification_codes(
+ account INTEGER PRIMARY KEY REFERENCES accounts(id), digest TEXT NOT NULL,
+ created INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS tickets(
+ id INTEGER PRIMARY KEY, owner INTEGER NOT NULL REFERENCES accounts(id),
+ category TEXT NOT NULL, subject TEXT NOT NULL, closed INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ticket_owner ON tickets(owner,updated);
+CREATE TABLE IF NOT EXISTS ticket_messages(
+ id INTEGER PRIMARY KEY, ticket INTEGER NOT NULL REFERENCES tickets(id), author INTEGER NOT NULL REFERENCES accounts(id),
+ message TEXT NOT NULL, recorded INTEGER NOT NULL, staff INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ticket_thread ON ticket_messages(ticket,id);
