@@ -37,6 +37,15 @@ try{
   for(const [code,label] of [['hy','Գրանցում'],['en','Sign up'],['ru','Регистрация']]){
    await business.selectOption('#nevaLanguage',code);
    await business.locator('#title').filter({hasText:label}).waitFor();
+   for(const mode of ['register','login']){
+    if(mode==='login')await business.click('#mode');
+    const fits=await business.evaluate(()=>[...document.querySelectorAll('.panel, .field, #types, #submit, #mode')].every(node=>{
+     const rect=node.getBoundingClientRect();
+     return !rect.width||(rect.left>=0&&rect.right<=innerWidth+1&&node.scrollWidth<=node.clientWidth+1);
+    }));
+    assert.ok(fits,mode+' overflow in '+code+' at '+width);
+   }
+   await business.click('#mode');
   }
   await business.locator('#s-account .desert img').waitFor();
   const bg=await business.locator('.desert img').evaluate(async img=>{await img.decode();return [img.naturalWidth,img.naturalHeight]});
@@ -101,6 +110,7 @@ try{
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
   const fit=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),page.url()+' overflows '+width);
   await page.goto(base+'/discover');
+  assert.deepEqual(await page.evaluate(()=>['Manic','Pedic','Մանիկյուր','Ներկում','Стрижка','Facial','Massage'].map(artKind)),['nails','nails','nails','hair','hair','face','spa']);
   await page.locator('.slot').first().waitFor();
   await page.fill('#query',name);
   await fit();
