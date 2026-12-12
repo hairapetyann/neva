@@ -34,7 +34,7 @@ setInterval(()=>{for(const [key,v] of rate) if(v.end<=Date.now()) rate.delete(ke
 
 export const server = createServer(async(req,res)=>{
  const path=req.url?.split('?')[0];
- const reply=(status:number,value:object)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(status>=400&&'error' in value&&typeof value.error==='string'?{...value,error:translateError(value.error,req.headers.cookie)}:value))};
+ const reply=(status:number,value:object)=>{if(path==='/api/profile')res.setHeader('Cache-Control','private, no-store');res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(status>=400&&'error' in value&&typeof value.error==='string'?{...value,error:translateError(value.error,req.headers.cookie)}:value))};
  res.setHeader('Cache-Control','no-store');
  const token=req.headers.cookie?.match(/(?:^|; )neva_session=([a-f0-9]{64})(?:;|$)/)?.[1] || '';
  const cookie=(v:string,age:number)=>'neva_session='+v+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+age+(origin.startsWith('https:')?'; Secure':'');
@@ -45,7 +45,7 @@ export const server = createServer(async(req,res)=>{
     return reply(200,{ok:true});
    }catch{return reply(503,{ok:false})}
   }
-  if(req.method==='GET' && ['/landscape.webp','/desert-wide.webp','/desert-tall.webp'].includes(path)){
+  if(req.method==='GET' && ['/accents.webp','/landscape.webp','/desert-wide.webp','/desert-tall.webp'].includes(path)){
    res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'public,max-age=86400'});
    res.end(Buffer.from(readFileSync(new URL('.'+path.replace('.webp','.b64'),import.meta.url),'utf8'),'base64'));return;
   }
@@ -105,7 +105,7 @@ export const server = createServer(async(req,res)=>{
     if(req.method==='POST'){
      if(req.headers.origin!==origin)return reply(403,{error:'Недопустимый источник запроса'});
      const parts=[];let size=0;
-     for await(const chunk of req){size+=chunk.length;if(size>(path==='/api/manage'?2000000:4096))return reply(413,{error:'Слишком большой запрос'});parts.push(chunk)}
+     for await(const chunk of req){size+=chunk.length;if(size>(path==='/api/manage'?2000000:path==='/api/profile'?160000:4096))return reply(413,{error:'Слишком большой запрос'});parts.push(chunk)}
      try{body=JSON.parse(Buffer.concat(parts).toString())||{}}catch{return reply(400,{error:'Некорректный запрос'})}
     }
     if(path==='/api/operations'||path==='/api/modules'||path==='/api/plans'||path==='/api/push'||path==='/api/profile'||path==='/api/support'){

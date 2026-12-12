@@ -33,6 +33,15 @@ test('Invitation is bound to one mailbox, with scoped decisions and immediate re
   const opening=post(owner,'openings',{salon,master,service:'Hair',starts,price:5000,minutes:30})[1].id;
   assert.equal(post(3,'visits',{opening})[0],201);
  }
+ const task={action:'checklist',employee:1,task:0,done:true,day:(await call(2))[1].day};
+ assert.equal((await call(3,task))[0],403);
+ assert.equal((await call(2,{...task,day:task.day-1}))[0],409);
+ assert.equal((await call(2,task))[0],200);
+ assert.equal((await call(2,task))[0],200);
+ assert.equal((await call(2))[1].tasks.length,1);
+ assert.equal((await call(2,{...task,done:false}))[0],200);
+ assert.equal((await call(2))[1].tasks.length,0);
+ await call(2,task);
  const pending=(await call(2))[1].rows;
  assert.equal(pending.length,1);
  assert.equal(pending[0].client,null);

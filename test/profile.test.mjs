@@ -92,3 +92,15 @@ test('HTTP profile and tickets with an isolated server and database',async t=>{
  assert.equal((await post('/api/support',{action:'list',staff:true},b)).status,403);
  assert.equal((await (await post('/api/support',{action:'list'},b)).json()).rows.length,1);
 });
+test('Portrait is private, validated and removable',async t=>{
+ const db=setup(t);
+ const jpeg=(await import('jpeg-js')).default;
+ const call=(id,image)=>profile(db,id,'here',image===undefined?{action:'readPortrait'}:{action:'portrait',image});
+ assert.equal((await call(1,'invalid'))[0],400);
+ const image=jpeg.encode({width:32,height:32,data:Buffer.alloc(32*32*4,190)}).data.toString('base64');
+ assert.equal((await call(1,image))[0],200);
+ assert.ok((await call(1))[1].image);
+ assert.equal((await call(2))[1].image,null);
+ assert.equal((await call(1,null))[0],200);
+ assert.equal((await call(1))[1].image,null);
+});

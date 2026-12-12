@@ -74,6 +74,17 @@ const dictionary=new Map<string,string[]>(`Главная|Գլխավոր|Home
 Визиты|Այցեր|Visits
 Скидки|Զեղչեր|Discounts
 Сегодня|Այսօր|Today
+Фото профиля|Պրոֆիլի նկար|Profile photo
+Удалить фото|Ջնջել նկարը|Remove photo
+Задачи смены|Հերթափոխի առաջադրանքներ|Shift checklist
+Следующий клиент|Հաջորդ հաճախորդը|Next client
+Статистика за день|Օրվա վիճակագրություն|Today’s stats
+Занято минут|Զբաղված րոպեներ|Booked minutes
+Свободные окна|Ազատ ժամեր|Available slots
+Проверить расписание|Ստուգել գրաֆիկը|Check schedule
+Подготовить рабочее место|Պատրաստել աշխատատեղը|Prepare workspace
+Проверить материалы|Ստուգել նյութերը|Check supplies
+Завершить смену|Ավարտել հերթափոխը|Finish shift
 Волосы|Մազեր|Hair
 Ногти|Եղունգներ|Nails
 Лицо|Դեմք|Face

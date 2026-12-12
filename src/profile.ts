@@ -1,3 +1,4 @@
+import jpeg from 'jpeg-js';
 import type {DatabaseSync} from 'node:sqlite';
 import {randomInt,createHash} from 'node:crypto';
 import {sendMessage,mailProvider} from './mail.ts';
@@ -9,6 +10,24 @@ export async function profile(db:DatabaseSync,id:number,session:string,b:any,sen
  const row=db.prepare(`SELECT a.email,p.name,p.phone,p.city,p.verified FROM accounts a
  LEFT JOIN profiles p ON p.account=a.id WHERE a.id=?`).get(id)!;
  const bad:[number,object]=[400,{error:'Проверьте данные'}];
+ if(b.action==='portrait'){
+  if(b.image===null)db.prepare('DELETE FROM portraits WHERE account=?').run(id);
+  else{
+   if(typeof b.image!=='string'||b.image.length>150000)return bad;
+   let data;
+   try{
+    const pic=jpeg.decode(Buffer.from(b.image,'base64'),{maxResolutionInMP:0.2,maxMemoryUsageInMB:24});
+    if(pic.width!==pic.height||pic.width>384)return bad;
+    data=jpeg.encode(pic,88).data;
+   }catch{return bad}
+   db.prepare('INSERT OR REPLACE INTO portraits VALUES(?,?)').run(id,data);
+  }
+  return [200,{ok:true}];
+ }
+ if(b.action==='readPortrait'){
+  const pic=db.prepare('SELECT image FROM portraits WHERE account=?').get(id);
+  return [200,{image:pic?Buffer.from(pic.image as Uint8Array).toString('base64'):null}];
+ }
  if(b.action==='get'){
   const other=db.prepare('SELECT count(*) n FROM sessions WHERE account=? AND expires>? AND token<>?').get(id,now,session);
   return [200,{...row,other:other?.n,admin:isAdmin(db,id),ready}];

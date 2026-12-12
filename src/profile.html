@@ -12,6 +12,8 @@ p{white-space:pre-wrap}small{color:#6b4a3c}.answer{background:#f7e8e2}#list butt
 <main hidden>
 <section id="personal">
 <h1>Мой профиль</h1>
+<div class="portraitEdit"><span class="portrait" data-portrait>N</span><div><label>Фото профиля<input id="uploadPortrait" type="file" accept="image/jpeg,image/png,image/webp"></label>
+<button type="button" id="removePortrait">Удалить фото</button></div></div>
 <form id="profile">
 <label>Имя<input name="name" autocomplete="name" maxlength="80"></label>
 <label>Город<input name="city" autocomplete="address-level2" maxlength="80"></label>
@@ -132,6 +134,19 @@ async function list(selected=active?.id){
 function submit(id,fn){
  el(id).onsubmit=e=>{e.preventDefault();const fields=Object.fromEntries(new FormData(e.target));run(()=>fn(fields))};
 }
+el('uploadPortrait').onchange=()=>run(async()=>{
+ const file=el('uploadPortrait').files[0];
+ if(!file)return;
+ if(file.size>16*1024*1024)throw Error('Выберите файл до 16 МБ');
+ const bitmap=await createImageBitmap(file);
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=320;
+ const n=Math.min(bitmap.width,bitmap.height);
+ canvas.getContext('2d').drawImage(bitmap,(bitmap.width-n)/2,(bitmap.height-n)/2,n,n,0,0,320,320);
+ bitmap.close();
+ await api('portrait',{image:canvas.toDataURL('image/jpeg',0.82).split(',')[1]});
+ location.reload();
+});
+el('removePortrait').onclick=()=>run(async()=>{await api('portrait',{image:null});location.reload()});
 submit('profile',async fields=>{await api('save',fields);return 'Профиль сохранён'});
 el('send').onclick=()=>run(async()=>{await api('send');return 'Код отправлен. Проверьте почту.'});
 submit('verify',async fields=>{await api('verify',fields);el('verify').reset();el('verification').hidden=true;el('state').textContent='Почта подтверждена';return 'Почта подтверждена'});

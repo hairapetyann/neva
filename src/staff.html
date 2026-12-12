@@ -15,7 +15,7 @@ button{background:#2d2423;color:white;cursor:pointer;margin:4px 6px 4px 0}button
 </style><link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/cabinet.css">
 <nav><a href="/operations">Доступные разделы</a><a href="/">Мой аккаунт</a><a href="/booking">Услуги и записи</a></nav>
-<h1>Кабинет мастера</h1>
+<h1 class="staffHeading">Кабинет мастера</h1>
 <p role="status" id="message"></p>
 <main hidden>
 <details id="invitation">
@@ -26,6 +26,13 @@ button{background:#2d2423;color:white;cursor:pointer;margin:4px 6px 4px 0}button
 </form>
 </details>
 <section id="work" hidden>
+<header class="identity"><a class="portrait" href="/profile" data-portrait aria-label="Профиль">N</a><h2 id="masterName"></h2><small id="specialty"></small></header>
+<div class="quickStrip"><a href="#planner"><i class="miniArt calendarArt"></i>Расписание</a><a href="#shift"><i class="miniArt polishArt"></i>Задачи смены</a><a href="/operations"><i class="miniArt folderArt"></i>Доступные разделы</a></div>
+<div id="upNext"></div>
+<h2>Статистика за день</h2><div class="daily" id="shiftMetrics"></div>
+<details id="shift"><summary><span>Задачи смены</span> <b id="taskCount"></b></summary><div id="todos"></div></details>
+<h2 id="planner">Расписание</h2>
+<div class="week" id="week"></div>
 <label>Профиль<select id="profile"></select></label>
 <div class="row">
 <label>Дата по Еревану<input type="date" id="day"></label>
@@ -60,11 +67,51 @@ async function request(data){
  if(!r.ok)throw Error(result.error);
  return result;
 }
-let profiles=[];
+let profiles=[],tasks=[],shiftDay;
+const clock=n=>new Intl.DateTimeFormat(document.documentElement.lang,{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Asia/Yerevan'}).format(n);
+function dashboard(all,p){
+ if(!p)return;
+ const now=Date.now();
+ el('masterName').textContent=p.name;
+ el('specialty').textContent=[p.specialty,p.salon].filter(Boolean).join(' · ');
+ const here=all.filter(x=>dayOf(x.starts)===dayOf(now));
+ const done=here.filter(x=>x.status==='completed');
+ const next=all.find(x=>x.status==='confirmed'&&x.ends>now);
+ const box=el('upNext');box.replaceChildren();
+ if(next){
+  add(box,'small','Следующий клиент');
+  const card=add(box,'article','');card.className='visitFocus';
+  add(card,'time',clock(next.starts));
+  add(card,'strong',next.client||next.service);
+  add(card,'small',dayOf(next.starts)+' · '+(next.client?next.service+' · ':'')+next.price.toLocaleString()+' ֏');
+  add(card,'button','Подробнее').onclick=()=>{el('day').value=dayOf(next.starts);el('filter').value='confirmed';render();el('planner').scrollIntoView()};
+ }
+ const metrics=el('shiftMetrics');metrics.replaceChildren();
+ for(const [title,value] of [['Стоимость услуг',done.reduce((s,x)=>s+x.price,0).toLocaleString()+' ֏'],['Занято минут',here.filter(x=>['confirmed','completed'].includes(x.status)).reduce((s,x)=>s+(x.ends-x.starts)/60000,0)],['Свободные окна',here.filter(x=>x.status==='free'&&x.starts>now).length]]){
+  const item=add(metrics,'div','');add(item,'strong',value);add(item,'small',title);
+ }
+ const selected=tasks.filter(x=>x.employee===p.id);
+ el('taskCount').textContent=selected.length+' / 4';
+ el('taskCount').style.setProperty('--progress',selected.length*25+'%');
+ el('todos').replaceChildren();
+ ['Проверить расписание','Подготовить рабочее место','Проверить материалы','Завершить смену'].forEach((text,task)=>{
+  const label=add(el('todos'),'label',''),c=add(label,'input','');c.type='checkbox';c.checked=selected.some(t=>t.task===task);
+  label.append(text);c.onchange=()=>save({action:'checklist',day:shiftDay,employee:p.id,task,done:c.checked});
+ });
+ const week=el('week');week.replaceChildren();
+ const key=el('day').value||dayOf(now),anchor=Date.parse(key);
+ const first=anchor-((new Date(anchor).getUTCDay()+6)%7)*86400000;
+ for(let i=0;i<7;i++){
+  const n=first+i*86400000,button=add(week,'button',new Intl.DateTimeFormat(document.documentElement.lang,{weekday:'short',timeZone:'UTC'}).format(n));
+  add(button,'b',new Date(n).getUTCDate());button.setAttribute('aria-pressed',String(dayOf(n)===el('day').value));
+  button.onclick=()=>{el('day').value=dayOf(n);el('filter').value='';render()};
+ }
+}
 function render(){
  const profile=Number(el('profile').value);
  const rights=profiles.find(p=>p.id===profile);
  const all=rows.filter(row=>row.employee===profile);
+ dashboard(all,rights);
  const visible=all.filter(row=>(!el('day').value||dayOf(row.starts)===el('day').value)
   &&(!el('filter').value||row.status===el('filter').value));
  el('stats').textContent='Заявок на все даты: '+all.filter(r=>r.status==='pending').length;
@@ -73,7 +120,9 @@ function render(){
  if(!visible.length)list.textContent='Нет окон по выбранным фильтрам.';
  for(const row of visible){
   const card=add(list,'article','');
-  add(card,'strong',date(row.starts)+' · '+labels[row.status]);
+  card.dataset.state=row.status;
+  add(card,'time',clock(row.starts));
+  add(card,'strong',(el('day').value?'':dayOf(row.starts)+' · ')+labels[row.status]);
   add(card,'p',row.service+' · '+(row.ends-row.starts)/60000+' мин · '+row.price+' ֏');
   if(row.client)add(card,'p',row.client);
   if(row.previous)add(card,'p','Перенос с '+date(row.previous));
@@ -95,7 +144,7 @@ async function reload(){
  try{
   const data=await request();
   if(seq!==version)return;
-  profiles=data.profiles;rows=data.rows;
+  profiles=data.profiles;rows=data.rows;tasks=data.tasks;shiftDay=data.day;
   const previous=el('profile').value;
   el('profile').replaceChildren(...data.profiles.map(x=>new Option(x.salon+' · '+x.address+' · '+x.name,x.id)));
   if(data.profiles.some(x=>x.id===Number(previous)))el('profile').value=previous;
@@ -107,7 +156,7 @@ async function reload(){
 }
 async function save(data){
  if(busy)return;
- busy=true;
+ busy=true;el("todos").inert=true;
  try{
   await request(data);
   if(data.action==='accept'){
@@ -116,7 +165,7 @@ async function save(data){
   }
   el('message').textContent='Сохранено';
  }catch(err){el('message').textContent=err.message}
- finally{busy=false;await reload()}
+ finally{busy=false;await reload();el("todos").inert=false}
 }
 el('accept').onsubmit=e=>{e.preventDefault();save({action:'accept',code:el('accept').elements.code.value})};
 el('today').onclick=()=>{el('day').value=dayOf(Date.now());el('filter').value='';render()};

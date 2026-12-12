@@ -10,6 +10,7 @@ const assigned=` FROM staff_access a JOIN employees e ON e.id=a.employee
 
 export async function staff(db:DatabaseSync,user:number,method:string,b:any,origin:string){
  const now=Date.now();
+ const day=Math.floor((now+14400000)/86400000);
  if(method==='GET'){
   const profiles=db.prepare(`SELECT e.id,e.name,e.specialty,s.name salon,coalesce(p.decision,1) decision,coalesce(p.finish,1) finish,s.address
    FROM staff_access a JOIN employees e ON a.employee=e.id JOIN salons s ON s.id=e.salon LEFT JOIN permissions p ON p.employee=e.id
@@ -25,9 +26,17 @@ export async function staff(db:DatabaseSync,user:number,method:string,b:any,orig
    LEFT JOIN outcomes r ON r.visit=v.id LEFT JOIN accounts c ON c.id=v.client
    WHERE a.account=? AND o.id NOT IN (SELECT opening FROM unavailable)
     AND (o.starts>? OR v.id IS NOT NULL) ORDER BY o.starts`).all(now,user,now);
-  return [200,{profiles,rows}];
+  if(!profiles.length)return [200,{profiles,rows}];
+  const tasks=db.prepare('SELECT t.employee,t.task FROM shift_tasks t JOIN staff_access a ON a.employee=t.employee AND a.account=t.account WHERE t.account=? AND t.day=?').all(user,day);
+  return [200,{profiles,rows,tasks,day}];
  }
  if(method!=='POST')return [405,{error:'Метод не поддерживается'}];
+ if(b.action==='checklist'){
+  if(!Number.isSafeInteger(b.employee)||!Number.isInteger(b.task)||b.task<0||b.task>3||typeof b.done!=='boolean'||b.day!==day)return conflict;
+  if(!db.prepare('SELECT 1 FROM staff_access WHERE employee=? AND account=?').get(b.employee,user))return denied;
+  db.prepare(b.done?'INSERT OR IGNORE INTO shift_tasks VALUES(?,?,?,?)':'DELETE FROM shift_tasks WHERE employee=? AND account=? AND day=? AND task=?').run(b.employee,user,day,b.task);
+  return [200,{ok:true}];
+ }
  if(b.action==='accept'){
   const code=typeof b.code==='string'?b.code.trim():'';
   const result=db.prepare(`UPDATE staff_access SET account=?,digest=NULL WHERE digest=? AND account IS NULL

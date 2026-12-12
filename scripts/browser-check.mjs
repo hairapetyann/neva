@@ -126,10 +126,19 @@ try{
   db.prepare("INSERT INTO staff_access VALUES(?,?,?,NULL,0,0)").run(owner,worker,'worker'+width+'@example.test');
   const staff=await actor(worker);
   await staff.goto(base+'/staff');
+  await staff.locator('#masterName').filter({hasText:'Anna'}).waitFor();
+  assert.equal(await staff.locator('#week button').count(),7);
+  await staff.click('#shift summary');
+  await staff.locator('#todos input').first().check();
+  await staff.locator('#taskCount').filter({hasText:'1 / 4'}).waitFor();
+  await staff.reload();
+  await staff.locator('#taskCount').filter({hasText:'1 / 4'}).waitFor();
+  assert.ok(await staff.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await staff.click('#requests');
   await staff.locator('#schedule article').filter({hasText:'4500'}).getByRole('button',{name:'Подтвердить'}).click();
   await staff.getByText('Сохранено',{exact:true}).waitFor();
   assert.equal(db.prepare('SELECT status FROM visits WHERE opening=?').get(owner).status,'confirmed');
+  await staff.locator('#upNext time').waitFor();
   await staff.close();
 
   await page.reload();
@@ -245,6 +254,7 @@ try{
   await salon.click('#profile button');
   await salon.waitForFunction(()=>document.querySelector('#message').textContent.includes('Сохранено'));
   await salon.goto(base+'/finance');
+  await salon.locator('#netAmount').waitFor();
   await salon.locator('#entry').waitFor();
   await salon.locator('#plans article').filter({hasText:tariff}).waitFor();
   await salon.selectOption('#kind','expense');

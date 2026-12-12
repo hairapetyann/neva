@@ -62,11 +62,12 @@ details{margin:16px 0}#msg:not(:empty){padding:12px;color:#7b5646}
 <header><strong>Néva</strong><button hidden id="switch"></button><button id="logout">Выйти</button></header>
 <p id="msg" role="status">Загружаем…</p>
 <main hidden>
-<section class="hero"><div class="blob"></div>
+<section class="hero"><a class="portrait" data-portrait href="/profile" aria-label="Профиль">N</a>
 <small id="caption"></small><h1 id="title"></h1>
 <form id="search" action="/discover"><input aria-label="Поиск услуг" name="q" placeholder="Услуга или салон" maxlength="100"><button>Найти</button></form>
 <a class="pill primary" id="agenda" href="/booking" hidden>Открыть расписание</a>
 </section>
+<div class="quickStrip" id="shortcuts"></div>
 <section id="business" hidden>
 <div id="metrics"></div>
 <details id="branches"><summary id="branchTitle">Добавить салон</summary>
@@ -114,6 +115,8 @@ function showVisit(row,business){
    };
   }
  }
+ box.className='visitFocus';
+ add(info,'time',new Intl.DateTimeFormat(document.documentElement.lang,{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Yerevan',hourCycle:'h23'}).format(row.starts));
  add(info,'strong',row.service+' · '+row.price.toLocaleString('ru')+' ֏');
  add(info,'small',time(row.starts)+' · '+row.name+' · '+row.master);
  add(info,'small',row.status==='confirmed'?'Подтверждено':(business?'Ответьте до ':'Ожидаем ответ до ')+time(row.expires));
@@ -154,6 +157,10 @@ async function start(){
  const now=Date.now();
  const rows=visits.filter(v=>business?v.managing:v.mine);
  const upcoming=rows.filter(v=>v.starts>now&&['confirmed','pending'].includes(v.status));
+ const shortcuts=business?[['/finance','Финансы','wallet'],['/booking','Расписание','calendar'],['/studio','Команда и услуги','polish'],['/operations','Склад и материалы','folder']]:[['/discover','Каталог','polish'],['/booking','Мои записи','calendar'],['/booking#saved','Избранное','folder']];
+ for(const [url,title,icon] of shortcuts){
+  const a=link(el('shortcuts'),url,title);a.className='';const i=document.createElement('i');i.className='miniArt '+icon+'Art';a.prepend(i);
+ }
  el('switch').hidden=!owner;el('switch').textContent=business?'Я клиент':'Мой бизнес';
  el('switch').onclick=()=>{sessionStorage.setItem('nevaMode',business?'client':'business');location.reload()};
  el('connect').hidden=owner;el('admin').hidden=!user.roles.includes('admin');
@@ -198,7 +205,7 @@ async function start(){
  }else{
   el('title').textContent=info.name?'Здравствуйте, '+info.name+'!':'Что планируем сегодня?';
   explore().catch(()=>{});
-  if(upcoming.length){showVisit(upcoming[0],false);document.querySelector('.hero').append(el('nextTitle'),el('next'));}
+  if(upcoming.length){showVisit(upcoming[0],false);el('shortcuts').after(el('nextTitle'),el('next'));}
   else{
    const box=add(el('next'),'article','Пока нет предстоящих визитов.');
    link(box,'/discover','Выбрать услугу');

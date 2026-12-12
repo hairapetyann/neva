@@ -59,7 +59,7 @@ form h2{font-size:21px;margin:0 0 10px}
 <p id="msg" role="status"></p>
 <div id="controls" hidden>
 <div class="row"><label>Салон<select id="salon"></select></label><label>Месяц<input type="month" id="month" required></label><button id="refresh">Обновить</button></div>
-</div><main hidden><p id="state"></p><div id="summary"></div>
+</div><main hidden><p id="state"></p><div class="moneyCard"><span>Néva</span><i class="miniArt walletArt"></i><small>Итог за месяц</small><strong id="netAmount"></strong><small id="netPeriod"></small></div><div id="summary"></div>
 <p>Итог = оплаты − возвраты − расходы − выплаты мастерам. Оплаты, возвраты и выплаты проводятся вне Néva.</p>
 <form id="entry"><h2>Новая операция</h2>
 <label>Операция<select id="kind"><option value="payment">Оплата визита</option><option value="refund">Возврат клиенту</option><option value="expense">Расход</option><option value="payout">Выплата мастеру</option></select></label>
@@ -129,6 +129,8 @@ function render(){
   };
  }
  const net=totals.payment-totals.refund;
+ el('netAmount').textContent=money(net-totals.expense-totals.payout);
+ el('netPeriod').textContent=document.querySelector('input[type=month]').value;
  for(const [title,value] of [['Оплаты',totals.payment],['Возвраты',totals.refund],['Расходы',totals.expense],['Выплаты',totals.payout],['Итог за месяц',net-totals.expense-totals.payout]]){
   add(add(el('summary'),'article',title),'strong',money(value));
  }
