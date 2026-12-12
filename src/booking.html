@@ -242,6 +242,66 @@ function preview(){
  el('preview').textContent=Number.isFinite(end)&&d.minutes&&d.count?'Последний визит закончится '+date(end):'';
 }
 form.oninput=preview;
+let alerts={items:[],ready:false};
+function calendar(x){
+ const stamp=t=>new Date(t).toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+ const escape=s=>String(s).replace(/\\/g,'\\\\').replace(/\r\n?|\n/g,'\\n').replace(/[,;]/g,'\\$&');
+ const encoder=new TextEncoder();
+ function fold(line){
+  let result='',size=0;
+  for(const ch of line){
+   const bytes=encoder.encode(ch).length;
+   if(size+bytes>75){result+='\r\n ';size=1}
+   result+=ch;size+=bytes;
+  }
+  return result;
+ }
+ return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Neva//Visits//RU','BEGIN:VEVENT',
+  'UID:visit-'+x.id+'@'+location.hostname,'DTSTAMP:'+stamp(Date.now()),'DTSTART:'+stamp(x.starts),'DTEND:'+stamp(x.ends),
+  'SUMMARY:'+escape(x.service+' · '+x.name),'LOCATION:'+escape(x.address),'DESCRIPTION:'+escape('Мастер: '+x.master),
+  'END:VEVENT','END:VCALENDAR',''].map(fold).join('\r\n');
+}
+function visitTools(a,x){
+ const box=add(a,'details','');
+ box.className='visit-tools';
+ add(box,'summary','Напоминания и календарь');
+ add(box,'p',x.address+' · '+Math.round((x.ends-x.starts)/60000)+' мин');
+ const download=add(box,'button','Скачать для календаря (.ics)');
+ download.onclick=()=>{
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([calendar(x)],{type:'text/calendar;charset=utf-8'}));
+  link.download='neva-'+x.id+'.ics';
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+ };
+ add(box,'small','После переноса или отмены обновите событие в календаре вручную.');
+ add(box,'strong','Напомнить по электронной почте');
+ if(!alerts.ready)add(box,'p','Отправка писем пока недоступна.');
+ for(const hours of [24,2]){
+  const item=alerts.items.find(r=>r.visit===x.id&&r.hours===hours);
+  const due=x.starts-hours*3600000;
+  const label=add(box,'label','');
+  const input=add(label,'input','');
+  input.type='checkbox';
+  input.checked=!!item;
+  const title=hours===24?'За сутки':'За 2 часа';
+  const state=item?.sent?'отправлено':due>Date.now()?date(due):!item?'время прошло':
+   Date.now()-due>=1800000||item.attempts>=3&&item.next_try<=Date.now()?'не отправлено':'ожидает отправки';
+  add(label,'span',title+' · '+state);
+  input.disabled=!!item?.sent||(!item&&(!alerts.ready||due<=Date.now()));
+  input.onchange=async()=>{
+   input.disabled=true;
+   try{
+    await api('reminders',{visit:x.id,hours,enabled:input.checked});
+    el('msg').textContent=input.checked?'Напоминание включено':'Напоминание отключено';
+    input.disabled=!input.checked&&(!alerts.ready||due<=Date.now());
+    alerts.items=alerts.items.filter(r=>r.visit!==x.id||r.hours!==hours);
+    if(input.checked)alerts.items.push({visit:x.id,hours});
+   }catch(error){input.checked=!input.checked;input.disabled=false;el('msg').textContent=error.message}
+  };
+ }
+ add(box,'small','При подтверждённом переносе сохраним напоминания, для которых ещё есть время.');
+}
 function render(){
  draw();
  const parent=el('visits');
@@ -253,6 +313,7 @@ function render(){
    const source=visits.find(v=>v.id===x.original);
    if(source)add(a,'p','Перенос с '+date(source.starts));
   }
+  if(x.mine&&x.status==="confirmed"&&x.starts>Date.now())visitTools(a,x);
   if(x.mine&&x.status!=='pending')bookAgain(a,x);
   if(x.mine&&x.status==='completed')review(a,x);
   if(x.starts<=Date.now())continue;
@@ -266,8 +327,9 @@ function render(){
 }
 async function refresh(){
  const current=++revision;
- const [o,v,s,schedule,market,queue]=await Promise.all([api('openings'),api('visits'),api('salons'),api('schedule'),api('market'),api('waiting')]);
+ const [o,v,s,schedule,market,queue,preferences]=await Promise.all([api('openings'),api('visits'),api('salons'),api('schedule'),api('market'),api('waiting'),api('reminders')]);
  if(current!==revision)return;
+ alerts=preferences;
  waiting=queue;
  waitingList();
  directory=market;

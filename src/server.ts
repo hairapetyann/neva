@@ -1,3 +1,5 @@
+import {deliver} from './reminders.ts';
+import {mailProvider} from './mail.ts';
 import {staff} from './staff.ts';
 import {publicSalon} from './salon.ts';
 import {directory} from './directory.ts';
@@ -62,7 +64,7 @@ export const server = createServer(async(req,res)=>{
    res.writeHead(200,{'Content-Type':'image/jpeg','X-Content-Type-Options':'nosniff'});
    res.end(row.image as Uint8Array);return;
   }
-  const bookingRoute=path==='/api/finance'||path==='/api/staff'||path==='/api/manage'||path==='/api/waiting'||path==='/api/market'||path==='/api/inbox'||path==='/api/studio'||path==='/api/schedule'||path==='/api/openings'||path==='/api/visits';
+  const bookingRoute=path==='/api/reminders'||path==='/api/finance'||path==='/api/staff'||path==='/api/manage'||path==='/api/waiting'||path==='/api/market'||path==='/api/inbox'||path==='/api/studio'||path==='/api/schedule'||path==='/api/openings'||path==='/api/visits';
   const salonRoute = path?.match(/^\/api\/salons(?:\/([1-9]\d*))?$/);
   if(path === '/api/me' || path === '/api/business-profile' || salonRoute || bookingRoute){
    const user = db.prepare(`SELECT a.id, a.email FROM accounts a JOIN sessions s
@@ -165,3 +167,14 @@ export const server = createServer(async(req,res)=>{
   res.setHeader('Set-Cookie',cookie(session,604800));reply(path==='/register'?201:200,{email});
  }catch{reply(500,{error:'Ошибка сервера'})}
 }).listen(Number(process.env.PORT||3000));
+
+if(mailProvider()){
+ let running=false;
+ const timer=setInterval(async()=>{
+  if(running)return;
+  running=true;
+  try{await deliver(db)}catch{console.warn('Néva: сбой проверки напоминаний')}finally{running=false}
+ },60000);
+ timer.unref();
+ server.once('close',()=>clearInterval(timer));
+}

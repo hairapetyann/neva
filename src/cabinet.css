@@ -37,3 +37,8 @@ button:hover:not(:disabled){box-shadow:0 0 0 3px #ce88a544}
  #tabs button{flex:1 1 30%;padding-inline:6px}
  #customers summary span,.badge{display:block;width:fit-content;margin:8px 0 0}
 }
+.visit-tools{background:#fcf6f8;padding:12px 16px;margin:12px 0}
+.visit-tools summary{font-weight:600;color:#703452}
+.visit-tools small,.visit-tools strong{display:block;margin:10px 0}
+.visit-tools label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.visit-tools input{width:20px;height:20px;min-height:20px;flex:none;accent-color:#703452}

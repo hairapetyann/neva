@@ -174,3 +174,18 @@ CREATE TABLE IF NOT EXISTS pay_rules (
  author INTEGER NOT NULL REFERENCES accounts(id), recorded INTEGER NOT NULL, reason TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS monthly_rates ON pay_rules(employee,month,id);
+
+CREATE TABLE IF NOT EXISTS visit_reminders(
+ visit INTEGER NOT NULL REFERENCES visits(id), hours INTEGER NOT NULL CHECK(hours IN (2,24)),
+ enabled INTEGER NOT NULL DEFAULT 1, next_try INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
+ sent INTEGER, PRIMARY KEY(visit,hours)
+);
+CREATE INDEX IF NOT EXISTS reminders_due ON visit_reminders(next_try) WHERE enabled=1 AND sent IS NULL;
+CREATE TRIGGER IF NOT EXISTS transfer_reminders AFTER UPDATE OF status ON visits
+WHEN NEW.status='confirmed' AND OLD.status='pending'
+BEGIN
+ INSERT OR IGNORE INTO visit_reminders(visit,hours,next_try)
+ SELECT NEW.id,r.hours,o.starts-r.hours*3600000 FROM transfers t
+ JOIN visit_reminders r ON r.visit=t.original JOIN openings o ON o.id=NEW.opening
+ WHERE t.proposal=NEW.id AND r.enabled=1 AND o.starts-r.hours*3600000>unixepoch()*1000;
+END;
