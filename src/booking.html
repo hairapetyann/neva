@@ -7,7 +7,8 @@
 <p>Покажем свободное время у выбранных мастеров. Для бронирования отправьте заявку.</p>
 <form id="waitForm" hidden><label>Салон, мастер и услуга<select id="waitService" required></select></label><button>Добавить в ожидание</button></form>
 <div id="waitList"></div></details>
-<div id="jump"><a href="#appointments">Мои записи</a><a href="#available">Свободное время</a><a href="/profile">Профиль</a></div>
+<section id="basket" hidden><h2>Выбранные услуги</h2><p>До 12 услуг одного салона. Салон подтверждает каждую запись отдельно.</p><div id="lines"></div><button id="bulk"></button></section>
+<div id="jump"><a href="/operations?family=1">Семейные профили</a><a href="#appointments">Мои записи</a><a href="#available">Свободное время</a><a href="/profile">Профиль</a></div>
 <p id="manage" hidden><a href="/studio">Команда, услуги и клиенты</a></p><details id="studio" hidden><summary>Опубликовать свободное время</summary><form id="offer"><label>Салон<select name="salon"></select></label><label>Сохранённые услуги<select id="catalog"></select></label><label>Услуга<input name="service" required maxlength="100"></label><label>Мастер<input name="master" required maxlength="100"></label><label>Начало по Еревану<input name="date" type="datetime-local" required></label><label>Длительность, мин<input name="minutes" type="number" min="5" max="480" required></label><label>Цена, ֏<input name="price" type="number" min="0" required></label><label>Количество окон<input name="count" type="number" min="1" max="32" required value="1"></label><label>Перерыв между визитами, мин<input name="breakMinutes" type="number" min="0" max="180" required value="0"></label><output id="preview"></output><button>Опубликовать</button></form></details>
 <div id="filters"><label>Календарь по Еревану<input type="date" id="day"></label><label id="branchLabel" hidden>Салон<select id="branch"></select></label><label>Мастер<select id="staff"></select></label><button id="clear">Все даты</button></div>
 <section id="appointments"><h2>Мои записи</h2>
@@ -19,9 +20,9 @@
 <section id="slots"></section></div>
 <dialog id="quoteBox" aria-labelledby="qtitle"><h2 id="qtitle">Проверка записи</h2>
 <p id="serviceInfo"></p><p id="loyalty"></p>
-<label>Промокод, если есть<input id="promo" maxlength="32"></label><button id="applyCode">Проверить</button>
+<label id="who">Для кого<select id="person"></select></label><label>Промокод, если есть<input id="promo" maxlength="32"></label><button id="applyCode">Проверить</button>
 <p>Скидки не складываются. Выбираем наибольшую.</p>
-<p role="status" id="total"></p><button id="reserve" disabled>Отправить заявку</button><button id="dismiss">Назад</button></dialog>
+<p role="status" id="total"></p><button id="reserve" disabled>Отправить заявку</button><button id="more" disabled>Добавить к списку</button><button id="dismiss">Назад</button></dialog>
 <script>
 const el=id=>document.getElementById(id);
 const focusId=location.hash.slice(1);
@@ -34,7 +35,7 @@ const popup=el('quoteBox');
 let choice,revisionPrice=0;
 async function calculate(){
  const turn=++revisionPrice;
- el('reserve').disabled=true;
+ el('more').disabled=el('reserve').disabled=true;
  el('total').textContent='Проверяем стоимость…';
  try{
   const q=await api('discounts',{...choice,action:'quote',code:el('promo').value});
@@ -43,7 +44,7 @@ async function calculate(){
   el('serviceInfo').textContent=q.service+' · '+q.name+' · '+date(q.starts);
   el('total').textContent=(q.percent?q.base+' ֏ − '+q.percent+'% · ':'')+'К оплате в салоне '+q.price+' ֏';
   el('loyalty').textContent=q.threshold?'Визитов завершено: '+q.count+'. После '+q.threshold+' действует скидка '+q.loyalty+'%.':'';
-  el('reserve').disabled=false;
+  el('more').disabled=el('reserve').disabled=false;
  }catch(e){
   if(turn!==revisionPrice)return;
   el('total').textContent=e.message;
@@ -51,17 +52,53 @@ async function calculate(){
  }
 }
 function choose(data){
+ if(sending)return;
  choice={...data};
+ el('person').selectedIndex=0;
+ el('who').hidden=el('more').hidden=!!data.original;
  el('promo').value='';
  el('serviceInfo').textContent=el('loyalty').textContent='';
  popup.showModal();
  calculate();
 }
-el('promo').oninput=()=>{revisionPrice++;el('reserve').disabled=true;el('total').textContent='Нажмите «Проверить» для пересчёта'};
+el('promo').oninput=()=>{revisionPrice++;el('more').disabled=el('reserve').disabled=true;el('total').textContent='Нажмите «Проверить» для пересчёта'};
 el('applyCode').onclick=calculate;
 el('dismiss').onclick=()=>popup.close();
+let basket=[],sending=false;
+function requestItem(){
+ const id=Number(el('person').value);
+ return {...choice,code:el('promo').value,...(id&&!choice.original?{relative:id}:{})};
+}
+function draw(){
+ el('basket').hidden=!basket.length;
+ el('lines').replaceChildren();
+ basket.forEach(({item,title},index)=>{
+  const row=card(el('lines'),[title,item.expected+' ֏']);
+  const remove=document.createElement('button');
+  remove.textContent='Убрать';
+  remove.onclick=()=>{if(!sending){basket.splice(index,1);draw()}};
+  row.append(remove);
+ });
+ el('bulk').textContent='Отправить заявки · '+basket.reduce((a,x)=>a+x.item.expected,0)+' ֏';
+}
+el('more').onclick=()=>{
+ if(basket.length>=12||basket.some(x=>x.item.opening===choice.opening)){
+  el('total').textContent='Время уже выбрано или список заполнен';return;
+ }
+ basket.push({item:requestItem(),title:el('serviceInfo').textContent+' · '+el('person').selectedOptions[0].text});
+ popup.close();draw();el('basket').scrollIntoView();
+};
+el('bulk').onclick=async()=>{
+ sending=el('bulk').disabled=el('more').disabled=true;
+ try{
+  await api('visits',{items:basket.map(x=>x.item)});
+  basket=[];draw();visitScope='future';el('chosen').hidden=true;
+  el('msg').textContent='Заявки отправлены';
+ }catch(e){el('msg').textContent=e.message}
+ finally{sending=el('bulk').disabled=false;await refresh().catch(()=>{})}
+};
 el('reserve').onclick=async()=>{
- const data={...choice,code:el('promo').value};
+ const data=requestItem();
  for(const control of popup.querySelectorAll('button,input'))control.disabled=true;
  popup.oncancel=e=>e.preventDefault();
  try{
@@ -76,7 +113,7 @@ el('reserve').onclick=async()=>{
  finally{
   popup.oncancel=null;
   for(const control of popup.querySelectorAll('button,input'))control.disabled=false;
-  el('reserve').disabled=true;
+  el('more').disabled=el('reserve').disabled=true;
  }
 };
 function button(a,title,data,path="visits"){const b=document.createElement('button');b.textContent=title;b.onclick=async()=>{if(path==='visits'&&data.opening)return choose(data);if(data.status==='cancelled'&&visits.some(v=>v.original===data.id&&v.status==='pending')&&!confirm('Отменить исходный визит вместе с заявкой на перенос?'))return;
@@ -388,7 +425,7 @@ function render(){
  for(const tab of el('visitTabs').children)tab.setAttribute('aria-pressed',String(tab.dataset.scope===visitScope));
  el('visitTabs').firstElementChild.textContent='Предстоящие · '+future.length;
  for(const x of visitScope==='future'?future:visitScope==='history'?past:future.concat(past)){
-  const a=card(parent,[x.service+' · '+x.name,x.master+' · '+date(x.starts),x.price+' ֏ · '+labels[x.status]]);
+  const a=card(parent,[(x.person?x.person+' · ':'')+x.service+' · '+x.name,x.master+' · '+date(x.starts),x.price+' ֏ · '+labels[x.status]]);
   a.id='visit-'+x.id;
   a.dataset.status=x.status;
   if(!x.manual&&['confirmed','pending'].includes(x.status)){
@@ -418,8 +455,9 @@ function render(){
 async function refresh(){
  const current=++revision;
  const first=!initialized;
- const [o,v,s,schedule,market,queue,preferences]=await Promise.all([api('openings'),api('visits'),api('salons'),api('schedule'),api('market'),api('waiting'),api('reminders')]);
+ const [o,v,s,schedule,market,queue,preferences,family]=await Promise.all([api('openings'),api('visits'),api('salons'),api('schedule'),api('market'),api('waiting'),api('reminders'),api('operations',{action:'family'})]);
  if(current!==revision)return;
+ if(!popup.open)el('person').replaceChildren(new Option('Я',''),...family.people.map(p=>new Option(p.name,p.id)));
  alerts=preferences;
  waiting=queue;
  waitingList();

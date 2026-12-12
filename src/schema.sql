@@ -276,3 +276,61 @@ CREATE TABLE IF NOT EXISTS messages(
 );
 CREATE INDEX IF NOT EXISTS chat_by_visit ON messages(visit,id);
 CREATE INDEX IF NOT EXISTS chat_by_author ON messages(author,created);
+
+CREATE TABLE IF NOT EXISTS permissions(
+ employee INTEGER PRIMARY KEY REFERENCES employees(id),decision INTEGER NOT NULL,finish INTEGER NOT NULL,
+ identity INTEGER NOT NULL,stock INTEGER NOT NULL,stats INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS absences(
+ id INTEGER PRIMARY KEY, employee INTEGER NOT NULL REFERENCES employees(id),starts INTEGER NOT NULL,
+ ends INTEGER NOT NULL,kind TEXT NOT NULL, CHECK(ends>starts)
+);
+CREATE INDEX IF NOT EXISTS absence_range ON absences(employee,starts,ends);
+CREATE VIEW IF NOT EXISTS unavailable AS
+ SELECT opening FROM closed_openings UNION
+ SELECT o.id FROM absences a JOIN employees e ON e.id=a.employee JOIN openings o
+ ON o.salon=e.salon AND o.master=e.staff_key AND o.starts<a.ends AND o.ends>a.starts;
+CREATE TABLE IF NOT EXISTS materials(
+ id INTEGER PRIMARY KEY,salon INTEGER NOT NULL REFERENCES salons(id),name TEXT NOT NULL,unit TEXT NOT NULL,
+ minimum INTEGER NOT NULL, UNIQUE(salon,name)
+);
+CREATE TABLE IF NOT EXISTS recipes(
+ service INTEGER NOT NULL REFERENCES services(id), material INTEGER NOT NULL REFERENCES materials(id),
+ quantity INTEGER NOT NULL, PRIMARY KEY(service,material)
+);
+CREATE TABLE IF NOT EXISTS movements(
+ id INTEGER PRIMARY KEY, material INTEGER NOT NULL REFERENCES materials(id),delta INTEGER NOT NULL,
+ visit INTEGER REFERENCES visits(id),actor INTEGER REFERENCES accounts(id),reason TEXT NOT NULL,
+ recorded INTEGER NOT NULL,UNIQUE(material,visit)
+);
+CREATE INDEX IF NOT EXISTS material_history ON movements(material,id);
+CREATE TRIGGER IF NOT EXISTS consume_material AFTER INSERT ON outcomes WHEN NEW.result='completed'
+BEGIN
+ INSERT INTO movements(material,delta,visit,reason,recorded)
+ SELECT r.material,-r.quantity,NEW.visit,'visit',NEW.recorded FROM visits v JOIN openings o ON o.id=v.opening
+ JOIN employees e ON e.staff_key=o.master AND e.salon=o.salon JOIN services s ON s.employee=e.id AND s.title=o.service
+ JOIN recipes r ON r.service=s.id JOIN materials m ON m.id=r.material AND m.salon=o.salon
+ WHERE v.id=NEW.visit AND r.quantity>0;
+END;
+CREATE TABLE IF NOT EXISTS relatives(
+ id INTEGER PRIMARY KEY,owner INTEGER NOT NULL REFERENCES accounts(id),name TEXT NOT NULL,archived INTEGER DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS passengers(
+ visit INTEGER PRIMARY KEY REFERENCES visits(id),relative INTEGER NOT NULL REFERENCES relatives(id)
+);
+CREATE TABLE IF NOT EXISTS referrals(
+ invitee INTEGER PRIMARY KEY REFERENCES accounts(id),referrer INTEGER NOT NULL REFERENCES accounts(id),CHECK(invitee<>referrer)
+);
+CREATE TABLE IF NOT EXISTS referral_codes(
+ owner INTEGER PRIMARY KEY REFERENCES accounts(id),code TEXT NOT NULL UNIQUE
+);
+CREATE TRIGGER IF NOT EXISTS reset_permissions AFTER DELETE ON staff_access
+BEGIN
+ DELETE FROM permissions WHERE employee=OLD.employee;
+END;
+CREATE TRIGGER IF NOT EXISTS skip_absence BEFORE INSERT ON openings WHEN EXISTS(
+ SELECT 1 FROM absences a JOIN employees e ON e.id=a.employee WHERE e.salon=NEW.salon
+ AND e.staff_key=NEW.master AND a.starts<NEW.ends AND a.ends>NEW.starts)
+BEGIN
+ SELECT RAISE(IGNORE);
+END;

@@ -123,6 +123,7 @@ async function start(){
   tile('/studio','Команда и услуги','Мастера, цены и скидки');
   tile('/manage','Смены и портфолио','График и публикация салона');
   tile('/studio#clients','Клиенты','История визитов и заметки');
+  tile('/operations','Работа салона','Склад, права, отпуска и показатели');
   tile('/finance','Финансы','Оплаты, расходы и выплаты');
   tile('/studio#report','Аналитика','Результаты по датам');
   tile('/plans','Подписка','Тарифы и заявки');
@@ -141,6 +142,7 @@ async function start(){
   tile('/booking#notices','Уведомления','Ответы и изменения');
   tile('/profile','Профиль','Личные данные и безопасность');
  }
+ tile('/operations?family=1','Семья и приглашения','Профили и реферальная ссылка');
  if(enabled.includes('chat'))tile('/tools?tab=chat','Сообщения','Чаты по записям');
  document.querySelector('main').hidden=false;el('msg').textContent='';
 }

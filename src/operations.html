@@ -1,0 +1,165 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Néva</title><link rel="stylesheet" href="/cabinet.css">
+<style>
+body{margin:auto;font:16px/1.5 system-ui}
+button,summary{cursor:pointer}
+label:not(.tick){display:grid;gap:5px;margin:10px 0}
+.tick{display:flex;gap:8px;align-items:center}
+article,form,details{margin:14px 0}summary{font-weight:600;font-size:18px}
+#msg:not(:empty){position:sticky;top:0;padding:12px;background:#f9e2ea}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:10px}
+.grid article{margin:0}strong{font-size:22px;display:block}
+.low{background:#ffebe7;color:#8e2f31}
+small{color:#6a5260}
+</style>
+<nav><a href="/home">Главная</a><a href="/booking">Записи</a><a href="/profile">Профиль</a></nav>
+<p id="msg" role="status"></p>
+<main hidden>
+<section id="family" hidden>
+<h1>Семья и приглашения</h1>
+<p>Выбирайте получателя услуги перед отправкой заявки. Уведомления приходят на ваш аккаунт.</p>
+<form id="relative"><label>Имя<input name="name" required maxlength="80"></label><button>Добавить профиль</button></form>
+<div id="people"></div>
+<h2>Пригласить друзей</h2>
+<label>Ссылка для регистрации<input readonly id="link"></label>
+<button id="copy">Скопировать</button>
+<div class="grid" id="result"></div>
+</section>
+<section id="work" hidden>
+<h1>Работа салона</h1>
+<label>Салон<select id="salon"></select></label>
+<details id="access"><summary>Права сотрудников</summary>
+<p>Права на записи действуют для своего расписания. Склад и аналитика доступны по всему выбранному салону.</p>
+<div id="team"></div>
+</details>
+<details id="away"><summary>Перерывы, выходные и отпуска</summary>
+<form id="absence">
+<label>Мастер<select name="employee" required id="employee"></select></label>
+<label>Тип<select name="kind"><option value="break">Перерыв</option><option value="day">Выходной</option><option value="leave">Отпуск</option></select></label>
+<div class="row"><label>Начало по Еревану<input type="datetime-local" name="starts" required></label><label>Конец по Еревану<input type="datetime-local" name="ends" required></label></div>
+<button>Заблокировать время</button></form><div id="blocks"></div>
+</details>
+<details id="warehouse"><summary>Склад и материалы</summary>
+<div class="grid" id="items"></div>
+<form id="material"><label>Материал<input name="name" maxlength="80" required></label>
+<label>Единица измерения<input name="unit" maxlength="25" required placeholder="мл"></label>
+<label>Минимальный остаток<input type="number" min="0" name="minimum" value="0" required></label><button>Добавить материал</button></form>
+<form id="move"><label>Материал<select name="material" required></select></label>
+<label>Приход (+) или расход (−)<input type="number" required name="quantity"></label>
+<label>Причина<input name="reason" maxlength="80" required></label>
+<button>Записать движение</button></form>
+<form id="recipe"><h2>Автоматическое списание</h2>
+<label>Услуга<select id="service" name="service" required></select></label>
+<label>Материал<select name="material" required></select></label>
+<label>Количество на завершённый визит<input type="number" min="0" required name="quantity"></label>
+<small>Ноль отключает списание. При нехватке материала остаток станет отрицательным.</small><br>
+<button>Сохранить норму</button><div id="rates"></div></form>
+<details><summary>Последние 100 движений</summary><div id="moves"></div></details>
+</details>
+<details id="analytics" open><summary>Аналитика салона</summary>
+<label>Период<select id="days"><option value="7">7 дней</option><option value="30" selected>30 дней</option><option value="90">90 дней</option><option value="365">365 дней</option></select></label>
+<div id="stats" class="grid"></div>
+<p>Повторные клиенты уже завершали визит в этом салоне до одного из визитов периода. Загрузка показывает долю забронированного времени среди опубликованных окон. Стоимость учитывает скидки.</p>
+<h2>По мастерам</h2><div id="masters"></div>
+<h2>По услугам</h2><div id="services"></div>
+</details>
+</section></main>
+<script>
+const el=id=>document.getElementById(id);
+const family=new URLSearchParams(location.search).has('family');
+let busy=false;
+async function request(action,params={}){
+ const res=await fetch('/api/operations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,salon:Number(el('salon').value),days:Number(el('days').value),...params})});
+ const data=await res.json();
+ if(res.status===401)location.replace('/?login');
+ if(!res.ok)throw Error(data.error);
+ return data;
+}
+function add(box,tag,text){
+ const node=document.createElement(tag);node.textContent=text;box.append(node);return node;
+}
+function metric(id,label,value,sub=''){
+ const card=add(el(id),'article',label);add(card,'strong',value);add(card,'small',sub);return card;
+}
+function action(box,title,key,params){
+ const button=add(box,'button',title);
+ button.type='button';button.onclick=()=>{if(confirm(title+'?'))run(key,params)};
+}
+const date=n=>new Date(n).toLocaleString(document.documentElement.lang,{timeZone:'Asia/Yerevan'});
+const money=n=>n.toLocaleString(document.documentElement.lang)+' ֏';
+function render(data){
+ for(const id of ['team','blocks','items','rates','moves','stats','masters','services','people','result'])el(id).replaceChildren();
+ if(family){
+  el('link').value=location.origin+'/?ref='+data.code;
+  for(const p of data.people)action(add(el('people'),'article',p.name+' '),'В архив','archive',{id:p.id});
+  metric('result','Регистрации',data.joined);
+  metric('result','С завершённым визитом',data.active);
+  return;
+ }
+ el('access').hidden=el('away').hidden=el('recipe').hidden=!data.owner;
+ el('warehouse').hidden=!data.stock;el('analytics').hidden=!data.stats;
+ if(data.owner){
+  el('employee').replaceChildren(...data.team.map(e=>new Option(e.name,e.id)));
+  for(const e of data.team){
+   const form=add(el('team'),'form','');
+   add(form,'strong',e.name);
+   for(const [key,title,defaultValue] of [['decision','Подтверждать и отклонять',true],['finish','Отмечать визиты',true],['identity','Видеть контакт клиента',true],['stock','Вести склад',false],['stats','Смотреть аналитику',false]]){
+    const label=add(form,'label','');label.className='tick';
+    const check=add(label,'input','');check.name=key;check.type='checkbox';check.checked=e[key]??defaultValue;label.append(title);
+   }
+   add(form,'button','Сохранить права');
+   form.onsubmit=event=>{event.preventDefault();const fields={employee:e.id};for(const c of form.querySelectorAll('input'))fields[c.name]=c.checked;run('rights',fields)};
+  }
+  for(const a of data.absences)action(add(el('blocks'),'article',a.name+' · '+date(a.starts)+' — '+date(a.ends)+' '),'Снять блокировку','removeAbsence',{id:a.id});
+ }
+ if(data.stock){
+  for(const sel of document.querySelectorAll('select[name=material]'))sel.replaceChildren(...data.items.map(m=>new Option(m.name+' · '+m.unit,m.id)));
+  for(const m of data.items){
+   const low=m.balance<=m.minimum;
+   const box=metric('items',m.name,m.balance+' '+m.unit,low?'Нужно пополнить':'');
+   if(low)box.classList.add('low');
+  }
+  const service=s=>s.name+' · '+s.title;
+  el('service').replaceChildren(...data.services.map(s=>new Option(service(s),s.id)));
+  for(const r of data.recipes){
+   const s=data.services.find(s=>s.id===r.service),m=data.items.find(m=>m.id===r.material);
+   if(s&&m)add(el('rates'),'p',service(s)+' · '+m.name+' × '+r.quantity+' '+m.unit);
+  }
+  for(const m of data.moves)add(el('moves'),'p',date(m.recorded)+' · '+m.name+' · '+m.delta+' '+m.unit+' · '+(m.visit?'№'+m.visit:m.reason));
+ }
+ if(data.stats){
+  const a=data.analytics;
+  for(const [label,value] of [['Завершено',a.completed],['Неявки',a.absent],['Клиенты',a.clients],['Повторные клиенты',a.repeat+' · '+(a.clients?Math.round(100*a.repeat/a.clients):0)+'%'],['Стоимость услуг',money(a.total)],['Средний чек',money(a.average)]])metric('stats',label,value);
+  for(const key of ['masters','services'])for(const r of a[key])add(el(key),'p',r.name+' · '+r.completed+' · '+money(r.total)+' · '+r.occupancy+'%');
+ }
+}
+async function run(action,params){
+ if(busy)return;
+ busy=true;const main=document.querySelector('main');main.inert=true;
+ try{
+  if(action)await request(action,params);
+  const data=await request(family?'family':'overview');render(data);
+  main.hidden=false;
+  if(action&&el(action)?.reset)el(action).reset();
+  el('msg').textContent=action?'Сохранено':'';
+ }catch(e){if(!action)main.hidden=true;el('msg').textContent=e.message}finally{main.inert=false;busy=false}
+}
+for(const key of ['relative','absence','material','move','recipe'])el(key).onsubmit=e=>{
+ e.preventDefault();const b=Object.fromEntries(new FormData(e.target));
+ for(const f of ['employee','minimum','quantity','material','service'])if(f in b)b[f]=Number(b[f]);
+ for(const f of ['starts','ends'])if(f in b)b[f]=Date.parse(b[f]+':00+04:00');
+ run(key,b);
+};
+el('salon').onchange=el('days').onchange=()=>run();
+el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(el('link').value);el('msg').textContent='Скопировано'}catch{el('link').select()}};
+async function start(){
+ el(family?'family':'work').hidden=false;
+ if(!family){
+  const salons=await request('branches');
+  if(!salons.length)throw Error('Нет доступных салонов');
+  el('salon').replaceChildren(...salons.map(s=>new Option(s.name+' · '+s.address,s.id)));
+ }
+ await run();
+}
+start().catch(e=>el('msg').textContent=e.message);
+</script></html>

@@ -11,19 +11,19 @@ const assigned=` FROM staff_access a JOIN employees e ON e.id=a.employee
 export async function staff(db:DatabaseSync,user:number,method:string,b:any,origin:string){
  const now=Date.now();
  if(method==='GET'){
-  const profiles=db.prepare(`SELECT e.id,e.name,e.specialty,s.name salon,s.address
-   FROM staff_access a JOIN employees e ON a.employee=e.id JOIN salons s ON s.id=e.salon
+  const profiles=db.prepare(`SELECT e.id,e.name,e.specialty,s.name salon,coalesce(p.decision,1) decision,coalesce(p.finish,1) finish,s.address
+   FROM staff_access a JOIN employees e ON a.employee=e.id JOIN salons s ON s.id=e.salon LEFT JOIN permissions p ON p.employee=e.id
    WHERE a.account=?`).all(user);
   const rows=db.prepare(`SELECT e.id employee,o.id opening,o.service,o.starts,o.ends,COALESCE((SELECT price FROM visit_prices WHERE visit=v.id),o.price) price,
    v.id visit,COALESCE(r.result,v.status,'free') status,v.expires,
-   CASE WHEN v.status='confirmed' THEN coalesce((SELECT name FROM contacts WHERE account=v.client),c.email) END client,
+   CASE WHEN v.status='confirmed' AND coalesce((SELECT identity FROM permissions WHERE employee=e.id),1) THEN coalesce((SELECT r.name FROM passengers t JOIN relatives r ON r.id=t.relative WHERE t.visit=v.id),(SELECT name FROM contacts WHERE account=v.client),c.email) END client,
    (SELECT old.starts FROM transfers t JOIN visits orig ON orig.id=t.original
     JOIN openings old ON old.id=orig.opening WHERE t.proposal=v.id) previous
    ${assigned}
    LEFT JOIN visits v ON v.opening=o.id AND
     (v.status='confirmed' OR (v.status='pending' AND v.expires>?))
    LEFT JOIN outcomes r ON r.visit=v.id LEFT JOIN accounts c ON c.id=v.client
-   WHERE a.account=? AND o.id NOT IN (SELECT opening FROM closed_openings)
+   WHERE a.account=? AND o.id NOT IN (SELECT opening FROM unavailable)
     AND (o.starts>? OR v.id IS NOT NULL) ORDER BY o.starts`).all(now,user,now);
   return [200,{profiles,rows}];
  }
@@ -66,7 +66,7 @@ export async function staff(db:DatabaseSync,user:number,method:string,b:any,orig
  }
  if(!Number.isSafeInteger(b.visit))return denied;
  const permitted=`SELECT v.id ${assigned} JOIN visits v ON v.opening=o.id
-  WHERE a.account=? AND v.client<>? AND v.id=?`;
+  WHERE a.account=? AND v.client<>? AND v.id=? AND coalesce((SELECT ${['confirmed','declined'].includes(b.action)?'decision':'finish'} FROM permissions WHERE employee=e.id),1)`;
  if(['confirmed','declined'].includes(b.action)){
   const result=db.prepare(`UPDATE visits SET status=? WHERE status='pending' AND expires>?
     AND id IN (${permitted} AND o.starts>?) RETURNING id`).get(b.action,now,user,user,b.visit,now);

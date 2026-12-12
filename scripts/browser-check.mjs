@@ -259,6 +259,17 @@ try{
   const csv=salon.waitForEvent('download');
   await salon.click('#export');
   assert.match((await csv).suggestedFilename(),/\.csv$/);
+  await salon.goto(base+'/operations');
+  await salon.click('#warehouse > summary');
+  await salon.fill('#material [name=name]','Gel '+width);
+  await salon.fill('#material [name=unit]','ml');
+  await salon.click('#material button');
+  await salon.locator('#items').filter({hasText:'Gel '+width}).waitFor();
+  await page.goto(base+'/operations?family=1');
+  await page.fill('#relative input','Anna');
+  await page.click('#relative button');
+  await page.locator('#people').filter({hasText:'Anna'}).waitFor();
+  await fit();
   await salon.close();
   console.log('Staff, owner, finance, admin and support OK at',width);
   await page.close();

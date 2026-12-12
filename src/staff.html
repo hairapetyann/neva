@@ -13,7 +13,7 @@ button{background:#30232a;color:white;cursor:pointer;margin:4px 6px 4px 0}button
 #message:not(:empty){padding:12px;background:#f6dbe6;border-radius:12px}small{color:#66515b}
 </style>
 <link rel="stylesheet" href="/cabinet.css">
-<nav><a href="/">Мой аккаунт</a><a href="/booking">Услуги и записи</a></nav>
+<nav><a href="/operations">Доступные разделы</a><a href="/">Мой аккаунт</a><a href="/booking">Услуги и записи</a></nav>
 <h1>Кабинет мастера</h1>
 <p role="status" id="message"></p>
 <main hidden>
@@ -59,8 +59,10 @@ async function request(data){
  if(!r.ok)throw Error(result.error);
  return result;
 }
+let profiles=[];
 function render(){
  const profile=Number(el('profile').value);
+ const rights=profiles.find(p=>p.id===profile);
  const all=rows.filter(row=>row.employee===profile);
  const visible=all.filter(row=>(!el('day').value||dayOf(row.starts)===el('day').value)
   &&(!el('filter').value||row.status===el('filter').value));
@@ -75,11 +77,11 @@ function render(){
   if(row.client)add(card,'p',row.client);
   if(row.previous)add(card,'p','Перенос с '+date(row.previous));
   const actions=[];
-  if(row.status==='pending'){
+  if(row.status==='pending'&&rights?.decision){
    add(card,'p','Ответить до '+date(row.expires));
    actions.push(['confirmed','Подтвердить'],['declined','Отказать']);
   }
-  if(row.status==='confirmed'&&row.starts<=Date.now())actions.push(['completed','Завершить'],['absent','Неявка']);
+  if(rights?.finish&&row.status==='confirmed'&&row.starts<=Date.now())actions.push(['completed','Завершить'],['absent','Неявка']);
   for(const [action,title] of actions){
    add(card,'button',title).onclick=()=>{
     if(confirm(title+' · '+row.service+' · '+date(row.starts)+'?'))save({action,visit:row.visit});
@@ -92,7 +94,7 @@ async function reload(){
  try{
   const data=await request();
   if(seq!==version)return;
-  rows=data.rows;
+  profiles=data.profiles;rows=data.rows;
   const previous=el('profile').value;
   el('profile').replaceChildren(...data.profiles.map(x=>new Option(x.salon+' · '+x.address+' · '+x.name,x.id)));
   if(data.profiles.some(x=>x.id===Number(previous)))el('profile').value=previous;

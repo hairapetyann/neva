@@ -59,12 +59,12 @@ export function modules(db:DatabaseSync,user:number,b:any):Result{
   if(typeof b.day!=='string'||!/^\d{4}-\d\d-\d\d$/.test(b.day)||!Number.isFinite(Date.parse(b.day)))return bad;
   const start=Date.parse(b.day)-14400000;
   const rows=db.prepare(`SELECT o.id,o.master,o.service,o.starts,o.ends,coalesce(p.price,o.price) price,v.id visit,
-   coalesce(x.result,v.status,'free') status,c.name,c.phone,a.email,c.account guest
+   coalesce(x.result,v.status,'free') status,coalesce((SELECT r.name FROM passengers t JOIN relatives r ON r.id=t.relative WHERE t.visit=v.id),c.name) name,c.phone,a.email,c.account guest
    FROM openings o LEFT JOIN visits v ON v.opening=o.id AND ${busy}
    LEFT JOIN outcomes x ON x.visit=v.id LEFT JOIN visit_prices p ON p.visit=v.id
    LEFT JOIN contacts c ON c.account=v.client AND c.salon=o.salon
    LEFT JOIN accounts a ON a.id=v.client AND a.id>0 AND v.status='confirmed'
-   WHERE o.salon=? AND o.starts>=? AND o.starts<? AND o.id NOT IN (SELECT opening FROM closed_openings)
+   WHERE o.salon=? AND o.starts>=? AND o.starts<? AND o.id NOT IN (SELECT opening FROM unavailable)
    ORDER BY o.starts,o.master`).all(now,b.salon,start,start+86400000);
   const contacts=db.prepare('SELECT name,phone FROM contacts WHERE salon=? ORDER BY name').all(b.salon);
   return [200,{rows,contacts}];
@@ -80,7 +80,7 @@ export function modules(db:DatabaseSync,user:number,b:any):Result{
  db.exec('BEGIN IMMEDIATE');
  try{
   const slot=db.prepare(`SELECT o.* FROM openings o WHERE o.id=? AND o.salon=? AND o.starts>?
-   AND NOT EXISTS(SELECT 1 FROM closed_openings WHERE opening=o.id)
+   AND NOT EXISTS(SELECT 1 FROM unavailable WHERE opening=o.id)
    AND NOT EXISTS(SELECT 1 FROM visits v WHERE v.opening=o.id AND ${busy})`).get(b.opening,b.salon,now,now);
   if(!slot){db.exec('ROLLBACK');return conflict}
   let account=db.prepare('SELECT account FROM contacts WHERE salon=? AND phone=?').get(b.salon,phone)?.account;

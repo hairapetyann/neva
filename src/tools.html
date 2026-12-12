@@ -110,7 +110,7 @@ function draw(){
   const item=add(groups.get(x.master),'article','');item.dataset.state=x.status;
   add(item,'strong',clock(x.starts)+' – '+clock(x.ends));
   add(item,'small',labels[x.status]);add(item,'p',x.service+' · '+x.price+' ֏');
-  if(x.name||x.email)add(item,'p',x.name?x.name+' · '+x.phone:x.email);
+  if(x.name||x.email)add(item,'p',[x.name,x.phone||x.email].filter(Boolean).join(' · '));
   if(x.starts>Date.now()){
    if(x.status==='free')button(item,'Запись по телефону',()=>{
     selected=x.id;el('reserve').reset();el('problem').textContent='';

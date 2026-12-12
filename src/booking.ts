@@ -7,7 +7,7 @@ import {studio} from './studio.ts';
 import type {DatabaseSync} from 'node:sqlite';
 
 const active="(v.status='confirmed' OR (v.status='pending' AND v.expires>?))";
-export const available=` FROM openings o JOIN visible_salons s ON s.id=o.salon WHERE o.starts>? AND o.id NOT IN (SELECT opening FROM closed_openings) AND NOT EXISTS
+export const available=` FROM openings o JOIN visible_salons s ON s.id=o.salon WHERE o.starts>? AND o.id NOT IN (SELECT opening FROM unavailable) AND NOT EXISTS
  (SELECT 1 FROM visits v WHERE v.opening=o.id AND ${active}) AND NOT EXISTS
  (SELECT 1 FROM visits d JOIN openings old ON old.id=d.opening WHERE d.client=? AND d.status='declined'
  AND old.salon=o.salon AND old.master=o.master AND old.starts=o.starts)`;
@@ -35,7 +35,7 @@ export function booking(db:DatabaseSync, user:number, method:string, path:string
   return [200,db.prepare(`SELECT v.id,v.opening,v.expires,(SELECT original FROM transfers WHERE proposal=v.id) AS original,
    o.salon,o.service,o.master,COALESCE((SELECT price FROM visit_prices WHERE visit=v.id),o.price) price,o.starts,o.ends,s.name,s.address,
    CASE WHEN v.status='pending' AND v.expires<=? THEN 'expired' ELSE COALESCE((SELECT result FROM outcomes WHERE visit=v.id),v.status) END status,
-   v.client<0 AS manual,s.owner=? AS managing,v.client=? AS mine ${joins} WHERE v.client=? OR s.owner=? ORDER BY o.starts`).all(now,user,user,user,user)];
+   (SELECT r.name FROM passengers p JOIN relatives r ON r.id=p.relative WHERE p.visit=v.id) person,v.client<0 AS manual,s.owner=? AS managing,v.client=? AS mine ${joins} WHERE v.client=? OR s.owner=? ORDER BY o.starts`).all(now,user,user,user,user)];
  if(path==='/api/waiting'){
   if(method==='GET'){
    const list=db.prepare(`SELECT w.opening,o.salon,o.master,o.service,s.name
@@ -47,7 +47,7 @@ export function booking(db:DatabaseSync, user:number, method:string, path:string
     ORDER BY o.starts`).all(now,now,user,user);
    const services=db.prepare(`SELECT MIN(o.id) opening,o.salon,o.master,o.service,s.name
     FROM openings o JOIN visible_salons s ON s.id=o.salon WHERE s.owner<>? AND o.starts>?
-    AND o.id NOT IN (SELECT opening FROM closed_openings)
+    AND o.id NOT IN (SELECT opening FROM unavailable)
     GROUP BY o.salon,o.master,o.service ORDER BY s.name,o.master,o.service`).all(user,now);
    return [200,{list,matches,services}];
   }
@@ -59,7 +59,7 @@ export function booking(db:DatabaseSync, user:number, method:string, path:string
   }
   const source=db.prepare(`SELECT o.* FROM openings o JOIN visible_salons s ON s.id=o.salon
    WHERE o.id=? AND s.owner<>? AND (EXISTS(SELECT 1 FROM visits WHERE opening=o.id AND client=?)
-   OR (o.starts>? AND o.id NOT IN (SELECT opening FROM closed_openings)))`).get(body.opening,user,user,now);
+   OR (o.starts>? AND o.id NOT IN (SELECT opening FROM unavailable)))`).get(body.opening,user,user,now);
   if(!source)return [404,{error:'Услуга не найдена'}];
   db.prepare(`INSERT INTO waiting(account,opening) SELECT ?,? WHERE NOT EXISTS
    (SELECT 1 FROM waiting w JOIN openings o ON o.id=w.opening WHERE w.account=?
@@ -116,39 +116,50 @@ export function booking(db:DatabaseSync, user:number, method:string, path:string
    return [201,{id:ids[0],ids}];
   }catch(error){db.exec('ROLLBACK');throw error}
  }
- if(path==='/api/visits' && Number.isSafeInteger(body.opening)){
+ if(path==='/api/visits' && (Number.isSafeInteger(body.opening)||Array.isArray(body.items))){
+  const batch=Array.isArray(body.items);
+  const requests=batch?body.items:[body];
+  if(!requests.length||requests.length>12||requests.some((r:any)=>!Number.isSafeInteger(r?.opening)||
+    (batch&&(r.original!==undefined||!Number.isSafeInteger(r.expected)))))return [400,{error:'Проверьте список услуг'}];
   db.exec('BEGIN IMMEDIATE');
+  const fail=(error:string)=>{db.exec('ROLLBACK');return [409,{error}]};
   try{
-   let expires=now+1800000;
-   if(body.original!==undefined){
-    const original=Number.isSafeInteger(body.original) && db.prepare(`SELECT o.starts ${joins}
-     JOIN openings target ON target.id=? AND target.salon=o.salon AND target.service=o.service
-      AND target.master=o.master
-     WHERE v.id=? AND v.client=? AND v.status='confirmed' AND o.starts>?
-     AND NOT EXISTS(SELECT 1 FROM transfers t JOIN visits p ON p.id=t.proposal
-      WHERE t.original=v.id AND p.status='pending' AND p.expires>?)`)
-     .get(body.opening,body.original,user,now,now);
-    if(!original){
-     db.exec('ROLLBACK');
-     return [409,{error:'Перенос уже запрошен или запись недоступна'}];
+   const ids=[];
+   const intervals:any[]=[];
+   for(const item of requests){
+    let expires=now+1800000;
+    let person=item.relative;
+    if(item.original!==undefined){
+     const original=Number.isSafeInteger(item.original) && db.prepare(`SELECT o.starts,
+      (SELECT relative FROM passengers WHERE visit=v.id) relative ${joins}
+      JOIN openings target ON target.id=? AND target.salon=o.salon AND target.service=o.service AND target.master=o.master
+      WHERE v.id=? AND v.client=? AND v.status='confirmed' AND o.starts>?
+      AND NOT EXISTS(SELECT 1 FROM transfers t JOIN visits p ON p.id=t.proposal
+       WHERE t.original=v.id AND p.status='pending' AND p.expires>?)`)
+      .get(item.opening,item.original,user,now,now);
+     if(!original)return fail('Перенос уже запрошен или запись недоступна');
+     expires=Math.min(expires,Number(original.starts));
+     person=original.relative;
+    }else if(person!=null&&(!Number.isSafeInteger(person)||!db.prepare('SELECT 1 FROM relatives WHERE id=? AND owner=? AND archived=0').get(person,user))){
+     return fail('Выберите профиль заново');
     }
-    expires=Math.min(expires,Number(original.starts));
+    const slot=db.prepare('SELECT starts,ends,salon FROM openings WHERE id=?').get(item.opening);
+    if(!slot||intervals.some(r=>r.salon!==slot.salon||((person??0)===r.person&&r.starts<slot.ends&&r.ends>slot.starts)))
+     return fail('Выберите один салон и непересекающиеся услуги для каждого человека');
+    intervals.push({...slot,person:person??0});
+    const row=db.prepare(`INSERT INTO visits(opening,client,status,expires)
+     SELECT o.id,?,'pending',MIN(?,o.starts) ${available} AND o.id=? AND s.owner<>? RETURNING id`)
+     .get(user,expires,now,now,user,item.opening,user);
+    if(!row)return fail('Это время недоступно');
+    const price=quote(db,user,item);
+    if(!price||(item.expected!==undefined&&item.expected!==price.price))return fail('Цена или промокод изменились. Проверьте условия ещё раз.');
+    db.prepare('INSERT INTO visit_prices VALUES(?,?,?)').run(row.id,price.discount,price.price);
+    if(person!=null)db.prepare('INSERT INTO passengers VALUES(?,?)').run(row.id,person);
+    if(item.original!==undefined)db.prepare('INSERT INTO transfers VALUES(?,?)').run(row.id,item.original);
+    ids.push(row.id);
    }
-   const row=db.prepare(`INSERT INTO visits(opening,client,status,expires)
-    SELECT o.id,?,'pending',MIN(?,o.starts) ${available} AND o.id=? AND s.owner<>? RETURNING id`)
-    .get(user,expires,now,now,user,body.opening,user);
-   if(!row){
-    db.exec('ROLLBACK');
-    return [409,{error:'Это время недоступно'}];
-   }
-   const price=quote(db,user,body);
-   if(!price||(body.expected!==undefined&&body.expected!==price.price)){
-    db.exec('ROLLBACK');return [409,{error:'Цена или промокод изменились. Проверьте условия ещё раз.'}];
-   }
-   db.prepare('INSERT INTO visit_prices VALUES(?,?,?)').run(row.id,price.discount,price.price);
-   if(body.original!==undefined)db.prepare('INSERT INTO transfers VALUES(?,?)').run(row.id,body.original);
    db.exec('COMMIT');
-   return [201,row];
+   return [201,batch?{ids}:{id:ids[0]}];
   }catch(error){db.exec('ROLLBACK');throw error}
  }
  if(path==='/api/visits' && Number.isSafeInteger(body.id) && ['confirmed','declined','cancelled'].includes(body.status)){

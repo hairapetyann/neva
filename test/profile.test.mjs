@@ -80,6 +80,10 @@ test('HTTP profile and tickets with an isolated server and database',async t=>{
  const user={email:'one@example.test',password:'a-long-test-password'};
  const cookie=r=>r.headers.get('set-cookie').split(';')[0];
  const a=cookie(await post('/register',user)),b=cookie(await post('/login',user));
+ const family=async()=> (await post('/api/operations',{action:'family'},b)).json();
+ const ref=(await family()).code;
+ cookie(await post('/register',{...user,email:'friend@example.test',ref}));
+ assert.equal((await family()).joined,1);
  assert.equal((await post('/api/profile',{action:'get'},a,'https://example.org')).status,403);
  assert.equal((await post('/api/profile',{action:'logoutOthers'},b)).status,200);
  assert.equal((await post('/api/profile',{action:'get'},a)).status,401);
