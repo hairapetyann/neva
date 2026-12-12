@@ -90,6 +90,11 @@ try{
   await fit();
   await page.click('#submit');
   await page.locator('#chosen button').first().click();
+  await page.click('#more');
+  await page.locator('#lines article').waitFor();
+  await page.click('#lines button');
+  await page.locator('#basket').waitFor({state:'hidden'});
+  await page.locator('#chosen button').first().click();
   await page.fill('#promo','TEST');
   await page.click('#applyCode');
   await page.locator('#total').filter({hasText:'4500'}).waitFor();

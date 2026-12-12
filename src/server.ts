@@ -1,6 +1,6 @@
 import {scheduleBackups} from './automatic.mjs';
 import {operations} from './operations.ts';
-import {localize} from './locale.ts';
+import {localize,translateError} from './locale.ts';
 import {features,modules} from './modules.ts';
 import {isIP} from 'node:net';
 import {plans} from "./plans.ts";
@@ -34,7 +34,7 @@ setInterval(()=>{for(const [key,v] of rate) if(v.end<=Date.now()) rate.delete(ke
 
 export const server = createServer(async(req,res)=>{
  const path=req.url?.split('?')[0];
- const reply=(status:number,value:object)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(value))};
+ const reply=(status:number,value:object)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(status>=400&&'error' in value&&typeof value.error==='string'?{...value,error:translateError(value.error,req.headers.cookie)}:value))};
  res.setHeader('Cache-Control','no-store');
  const token=req.headers.cookie?.match(/(?:^|; )neva_session=([a-f0-9]{64})(?:;|$)/)?.[1] || '';
  const cookie=(v:string,age:number)=>'neva_session='+v+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+age+(origin.startsWith('https:')?'; Secure':'');

@@ -100,3 +100,14 @@ test('Daily snapshot is readable, runs once and keeps manual copies',async t=>{
  const restored=new DatabaseSync(join(folder,'daily-2026-01-15.sqlite'));
  assert.equal(restored.prepare('SELECT value FROM test').get().value,42);restored.close();
 });
+test('English and Armenian labels preserve search terms and option values across all pages',()=>{
+ for(const file of readdirSync('src').filter(f=>f.endsWith('.html'))){
+  const source=readFileSync('src/'+file,'utf8');
+  for(const lang of ['en','hy']){
+   const page=localize(source,'neva_lang='+lang);
+   assert.deepEqual(page.match(/ value="[^"]*"/g),source.match(/ value="[^"]*"/g),file);
+   const labels=page.replace(/const synonyms=.*$/m,'').replace(/ value="[^"]*"/g,'');
+   assert.doesNotMatch(labels,/[а-яё]/i,file);
+  }
+ }
+});
