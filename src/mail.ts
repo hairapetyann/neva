@@ -1,3 +1,4 @@
+import {recoveryEmail} from './recovery-email.ts';
 import nodemailer from 'nodemailer';
 
 export function mailProvider(env = process.env) {
@@ -16,20 +17,19 @@ export function gmailTransport(user = process.env.GMAIL_ADDRESS!.trim(), passwor
 }
 
 export async function sendRecoveryEmail(to: string, link: string) {
- const subject = 'Néva · Восстановление пароля';
- const text = 'Чтобы изменить пароль, откройте ссылку в течение 15 минут:\n' + link;
+ const message = recoveryEmail(link);
  const provider = mailProvider();
  if (provider === 'gmail') {
   const user = process.env.GMAIL_ADDRESS!.trim();
   const transport = gmailTransport();
-  await transport.sendMail({from:{name:'Néva',address:user},to:{name:'',address:to},subject,text});
+  await transport.sendMail({from:{name:'Néva',address:user},to:{name:'',address:to},...message});
   return;
  }
  if (provider !== 'resend') throw Error('Mail configuration missing');
  const response = await fetch('https://api.resend.com/emails',{
   method:'POST',signal:AbortSignal.timeout(10000),
   headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json'},
-  body:JSON.stringify({from:process.env.MAIL_FROM,to:[to],subject,text})
+  body:JSON.stringify({from:process.env.MAIL_FROM,to:[to],...message})
  });
  if(!response.ok)throw Error('Mail delivery failed');
 }

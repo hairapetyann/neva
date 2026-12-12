@@ -19,7 +19,9 @@ test('Mailed reset link changes credentials once and revokes existing sessions',
  t.mock.method(globalThis,'fetch',async(url,options)=>{mail=JSON.parse(options.body);return new Response('{}')});
  const origin='https://neva.example';
  assert.equal((await recover(db,'/forgot',{email:'client@example.test'},origin))[0],200);
- const token=mail.text.split('#')[1];
+ const button=mail.html.match(/href="([^"]+)"/)[1];
+ assert.ok(mail.text.includes(button));
+ const token=new URL(button).hash.slice(1);
  const input={token,password:'new-password-test'};
  assert.equal((await recover(db,'/reset',input,origin))[0],200);
  assert.equal((await recover(db,'/reset',input,origin))[0],400);

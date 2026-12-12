@@ -21,4 +21,7 @@ test('Gmail sends a reset email from the configured account over TLS',async t=>{
  assert.equal(envelope.from.address,process.env.GMAIL_ADDRESS);
  assert.equal(envelope.to.address,'client@example.test');
  assert.ok(envelope.text.includes(link));
+ assert.equal(envelope.html.split('href="'+link+'"').length-1,2);
+ assert.match(envelope.html,/Изменить пароль/);
+ assert.match(envelope.html,/15 минут/);
 });
