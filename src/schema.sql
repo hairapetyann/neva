@@ -253,3 +253,9 @@ CREATE TABLE IF NOT EXISTS plan_requests(
  decided INTEGER,external_id TEXT UNIQUE REFERENCES plan_events(external_id)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS one_pending_plan ON plan_requests(salon) WHERE state='pending';
+
+CREATE TABLE IF NOT EXISTS checkout_links(
+ request INTEGER PRIMARY KEY REFERENCES plan_requests(id),
+ url TEXT NOT NULL UNIQUE, issuer INTEGER NOT NULL REFERENCES accounts(id),
+ created INTEGER NOT NULL, revoked INTEGER
+);

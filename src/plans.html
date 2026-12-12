@@ -55,13 +55,26 @@ async function load(change){
    add(card,'p',r.title+' · '+r.amount+' ֏ · '+r.days+' дн.\n'+r.terms);
    if(r.valid_from)add(card,'strong',r.valid_from+' — '+r.valid_until);
    if(r.state!=='pending')continue;
-   if(data.id===r.owner)add(card,'button','Отменить заявку').onclick=()=>load({action:'cancel',id:r.id});
+   if(data.id===r.owner){
+    if(r.url){
+     const link=add(card,'a','Перейти к оплате · '+new URL(r.url).hostname);
+     link.href=r.url;link.rel='noreferrer noopener';link.target='_blank';
+     add(card,'p','Сверьте сумму и получателя на странице оплаты. Если уже оплатили, дождитесь подтверждения. Для отмены обратитесь в поддержку.');
+    }else add(card,'button','Отменить заявку').onclick=()=>load({action:'cancel',id:r.id});
+   }
    else if(data.admin){
+    if(r.url)add(card,'button','Отозвать ссылку').onclick=()=>{
+     if(confirm('Сначала отключите счёт в платёжной системе и проверьте отсутствие оплаты. Счёт закрыт?'))load({action:'revoke',id:r.id});
+    };
+    else if(data.checkout&&r.amount>0)add(card,'button','Прикрепить счёт').onclick=()=>{
+     const url=prompt('Одноразовая ссылка на счёт №'+r.id+' для салона №'+r.salon+' на '+r.amount+' ֏');
+     if(url)load({action:'invoice',id:r.id,url:url.trim()});
+    };
     add(card,'button','Подтвердить оплату').onclick=()=>{
      const reference=prompt('Сверьте сумму '+r.amount+' ֏ и салон №'+r.salon+'. Введите уникальный номер подтверждённого платежа.');
      if(reference)load({action:'confirm',id:r.id,reference:reference.trim()});
     };
-    add(card,'button','Отклонить').onclick=()=>{if(confirm('Отклонить заявку №'+r.id+'?'))load({action:'reject',id:r.id})};
+    if(!r.url)add(card,'button','Отклонить').onclick=()=>{if(confirm('Отклонить заявку №'+r.id+'?'))load({action:'reject',id:r.id})};
    }
   }
   if(!data.requests.length)orders.textContent='Заявок пока нет.';

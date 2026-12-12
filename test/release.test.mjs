@@ -112,3 +112,21 @@ test('Plan consent, separation of roles, unique payments and contiguous renewals
  assert.equal(call(2,'archive')[0],200);
  assert.equal(call(1,'apply',apply)[0],409);
 });
+test('Checkout links are private, provider-bound and never activate a subscription',t=>{
+ const {db}=fixture(t);
+ process.env.CHECKOUT_ORIGIN='https://pay.example.test';
+ db.exec("INSERT INTO admins VALUES(2); INSERT INTO accounts VALUES(3,'other','a','b')");
+ const act=(user,action,args={})=>plans(db,user,{id:1,action,...args});
+ act(2,'publish',{title:'Test',days:30,amount:100,terms:'Test'});
+ act(1,'apply',{salon:1,accepted:true});
+ const url='https://pay.example.test/invoices/abc';
+ assert.equal(act(1,'invoice',{url})[0],403);
+ assert.equal(act(2,'invoice',{url:'https://pay.example.test.other.org/abc'})[0],400);
+ assert.equal(act(2,'invoice',{url})[0],201);
+ assert.equal(act(1,'list')[1].requests[0].url,url);
+ assert.equal(act(3,'list')[1].requests.length,0);
+ assert.equal(act(1,'cancel')[0],409);
+ assert.equal(db.prepare('SELECT count(*) n FROM plan_events').get().n,0);
+ assert.equal(act(2,'revoke')[0],200);
+ assert.equal(act(1,'cancel')[0],200);
+});
