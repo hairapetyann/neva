@@ -74,6 +74,12 @@ const dictionary=new Map<string,string[]>(`Главная|Գլխավոր|Home
 Визиты|Այցեր|Visits
 Скидки|Զեղչեր|Discounts
 Сегодня|Այսօր|Today
+Волосы|Մազեր|Hair
+Ногти|Եղունգներ|Nails
+Лицо|Դեմք|Face
+Массаж|Մերսում|Massage
+Время|Ժամ|Time
+Расписание на сегодня|Այսօրվա գրաֆիկը|Today’s schedule
 Завтра|Վաղը|Tomorrow
 Заявки|Հայտեր|Requests
 Завершено сегодня|Ավարտված այսօր|Completed today

@@ -23,3 +23,11 @@ button,.pill,select,a.slot{min-height:var(--tap)}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 /*neva-theme:end*/
+
+:root{
+ --milk:#fbf5f2;--powder:#f3dcd4;--rose:#e9c3b6;--sand:#c9a591;--cocoa:#6b4a3c;--graphite:#2d2423;
+ --lilac:#cfc2ee;--peach:#f6ae94;--mint:#b9dcc3;--mint-ink:#24634a;--amber:#fbe6bd;--amber-ink:#80561a;
+ --ink:var(--graphite);--muted:#7d6a63;--glass:#ffffffa8;--line:#f0dfd9;
+ --r-s:14px;--r-m:22px;--r-l:32px;--pad:18px;--tap:44px;
+ --stage:#ece3df;--font:Manrope,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+}

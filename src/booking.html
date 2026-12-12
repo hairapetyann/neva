@@ -1,4 +1,18 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Запись · Néva</title><style>body{background:#fbf5f2;color:#2d2423;font:16px/1.5 system-ui;margin:auto;max-width:900px;padding:24px}article,form{background:white;border:1px solid #e5cdc3;border-radius:16px;padding:16px;margin:10px 0}label{display:grid;margin:8px 0}button,input,select{font:inherit;padding:8px;border-radius:9px;border:1px solid #c9a591}button{background:#2d2423;color:white;cursor:pointer;margin:4px}h1,h2{font-weight:500}a{color:#6b4a3c}input,select{min-width:0;max-width:100%;box-sizing:border-box}summary{cursor:pointer}article{overflow-wrap:anywhere}#filters{display:flex;flex-wrap:wrap;align-items:center;gap:12px}#msg:not(:empty){position:sticky;top:0;background:#fbf5f2;padding:12px}textarea{font:inherit;min-width:0;border-radius:10px;padding:10px}#notices strong{display:block;margin:12px 0}summary{padding:8px 0}article>div{margin:6px 0}
+#chosen{max-width:560px;margin:16px auto 36px}
+#chosen article{padding-left:82px;position:relative}
+#chosen article:before{content:'✂';position:absolute;left:14px;top:18px;padding:14px 18px;border-radius:18px;background:linear-gradient(140deg,var(--lilac),var(--peach))}
+#chosen h2{font-size:18px;margin:16px 0 8px}
+.dates{position:relative;display:flex;overflow:auto;gap:8px}.dates button{flex:0 0 76px}
+.hours{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#chosen button,#quoteBox button{margin:0;min-height:46px;border-radius:18px}
+#chosen button:not(#checkSlot){background:white;border:1px solid var(--line);color:var(--graphite)}
+#chosen button[aria-pressed=true],#chosen #checkSlot{background:var(--graphite);color:white}
+#chosen>button{width:100%;margin-top:14px;border-radius:28px}
+#quoteBox{border:0;border-radius:30px;background:var(--milk);color:var(--graphite);width:min(94vw,460px);padding:22px;max-height:90svh}
+#quoteBox::backdrop{background:#2d242366;backdrop-filter:blur(6px)}
+#quoteBox input,#quoteBox select,#total{background:white;padding:12px;border-radius:22px}
+#quoteBox button{width:100%;margin-top:6px}#quoteBox #dismiss{background:transparent;color:var(--cocoa)}
 </style><link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/cabinet.css">
 <nav><a href="/discover">Каталог</a><a href="/">Мой аккаунт</a></nav><section id="chosen" hidden></section><h1>Услуги и записи</h1><p role="status" id="msg"></p>
@@ -453,6 +467,36 @@ function render(){
   if(visitScope==='future')add(box,'a','Выбрать услугу').href='/discover';
  }
 }
+function selectSlot(selected){
+ const box=el('chosen');
+ box.replaceChildren();box.hidden=false;box.dataset.id=selected.id;
+ add(box,'h1','Запись');
+ const summary=card(box,[selected.service,selected.name+' · '+selected.master,selected.address,
+  (selected.ends-selected.starts)/60000+' мин · '+selected.price+' ֏']);
+ const choices=openings.filter(x=>x.published&&x.salon===selected.salon&&x.master===selected.master&&x.service===selected.service);
+ const dayOf=x=>new Date(x.starts+14400000).toISOString().slice(0,10);
+ const fmt=opts=>new Intl.DateTimeFormat(document.documentElement.lang,{timeZone:'Asia/Yerevan',...opts});
+ add(box,'h2','Дата');
+ const days=add(box,'div','');days.className='dates';
+ add(box,'h2','Время');
+ const hours=add(box,'div','');hours.className='hours';
+ function option(parent,x,label,active){
+  const b=add(parent,'button',label);b.setAttribute('aria-pressed',String(active));
+  b.onclick=()=>{selectSlot(x);box.querySelector('.'+parent.className+' [aria-pressed=true]').focus({preventScroll:true})};
+ }
+ const unique=new Set();
+ for(const x of choices){
+  const key=dayOf(x),active=key===dayOf(selected);
+  if(!unique.has(key)){
+   unique.add(key);option(days,x,fmt({weekday:'short',day:'numeric',month:'short'}).format(x.starts),active);
+  }
+  if(active)option(hours,x,fmt({hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(x.starts),x.id===selected.id);
+ }
+ days.scrollLeft=Math.max(0,(days.querySelector('[aria-pressed=true]')?.offsetLeft||0)-60);
+ const submit=add(box,'button','Проверить стоимость');submit.id='checkSlot';
+ submit.onclick=()=>choose({opening:selected.id});
+ add(box,'button','Выбрать другое время').onclick=()=>{box.hidden=true;el('available').scrollIntoView()};
+}
 async function refresh(){
  const current=++revision;
  const first=!initialized;
@@ -467,6 +511,10 @@ async function refresh(){
  notifications().catch(error=>el('msg').textContent=error.message);
  if(initialized&&!el('chosen').hidden&&!o.some(row=>row.id===Number(el('chosen').dataset.id)))el('chosen').hidden=true;
  openings=o;visits=v;catalog=schedule.catalog;
+ if(initialized&&!el('chosen').hidden){
+  const currentSlot=o.find(x=>x.id===Number(el('chosen').dataset.id)&&x.published);
+  if(currentSlot)selectSlot(currentSlot);else el('chosen').hidden=true;
+ }
  mine=new Set(s.salons.map(x=>x.id));
  el('manage').hidden=el('studio').hidden=!mine.size;
  el('branchLabel').hidden=false;
@@ -493,15 +541,7 @@ async function refresh(){
    const selected=o.find(row=>row.id===Number(params.get('opening'))&&row.published&&
      row.salon===Number(params.get('salon'))&&row.master===params.get('master')&&row.service===params.get('service'));
    if(selected&&!mine.has(selected.salon)){
-    const box=el('chosen');
-    box.dataset.id=selected.id;
-    box.hidden=false;
-    const summary=card(box,['Выбранный визит',selected.name+' · '+selected.address,
-     selected.service+' · '+selected.master,date(selected.starts),
-     (selected.ends-selected.starts)/60000+' мин · '+selected.price+' ֏']);
-    const submit=add(summary,'button','Проверить стоимость');
-    submit.onclick=()=>choose({opening:selected.id});
-    add(summary,'button','Выбрать другое время').onclick=()=>{box.hidden=true};
+    selectSlot(selected);
    }else el('msg').textContent='Выбранное время недоступно. Проверьте другие окна.';
    history.replaceState(null,'','/booking');
   }

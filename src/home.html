@@ -36,12 +36,33 @@ details{margin:16px 0}#msg:not(:empty){padding:12px;color:#7b5646}
 #extras{margin-top:22px;display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:590px){header strong{font-size:30px}header button,header a.pill{padding:10px;font-size:13px}.grid{gap:8px}.tile{padding:14px}.tile strong{font-size:16px}.tile strong:after{display:none}.tile small{font-size:13px}#metrics a{padding:12px;font-size:12px}#metrics strong{font-size:25px}#search button{padding:12px 16px}}
 
+.hero{border-radius:var(--r-l);padding:22px;background:radial-gradient(circle at 85% 90%,var(--peach) 0,transparent 55%),linear-gradient(150deg,var(--lilac),var(--powder));display:flex;flex-direction:column;gap:12px}
+.hero{position:relative;overflow:hidden}.hero:before{content:"";position:absolute;inset:auto 0 0 0;height:55%;background:url(/landscape.webp) center bottom/cover;opacity:.45;pointer-events:none}
+.hero>*{position:relative}.hero>.blob{position:absolute}
+.blob{width:150px;height:150px;border-radius:50%;right:-40px;top:-40px;background:radial-gradient(circle at 60% 30%,#fff,var(--peach) 55%,transparent 72%);opacity:.7;transform:translateY(calc(var(--sy,0)*.3px))}
+.stories{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--pad)*-1);padding:2px var(--pad)}
+.story{flex:none;width:68px;text-align:center;font-size:12px;font-weight:600;color:var(--cocoa);min-height:var(--tap)}
+.story i{display:block;width:64px;height:64px;border-radius:50%;padding:3px;margin-bottom:4px;background:conic-gradient(var(--peach),var(--lilac),var(--rose),var(--peach));transition:transform .2s}
+.story i svg{border-radius:50%;border:3px solid var(--milk);width:100%;height:100%}
+.works{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 calc(var(--pad)*-1);padding:2px var(--pad) 8px;scrollbar-width:none}
+.work{flex:none;width:158px;height:206px;border-radius:26px;overflow:hidden;position:relative;scroll-snap-align:start;box-shadow:0 14px 24px -16px #6b4a3c88;transition:transform .25s}
+.work span{position:absolute;left:10px;right:10px;bottom:10px;padding:8px 10px;border-radius:16px;background:#ffffffb8;backdrop-filter:blur(10px);font-size:12px;font-weight:600}
+.hero{min-height:auto;color:var(--graphite);padding:22px}
+.hero h1{font-size:clamp(28px,5vw,44px);font-weight:350}
+.hero #nextTitle{margin:0;font-size:16px}
+.hero #next article{border-radius:24px;background:#ffffffaa;backdrop-filter:blur(18px);border:1px solid white}
+#explore{margin:22px 0;min-width:0}.work img{width:100%;height:100%;object-fit:cover}.stories,.works{margin:0;padding:4px 0}.story i{margin:auto}.story span{display:block;margin-top:6px}
+.owner .hero{background:none;padding:0}.owner .hero:before,.owner .blob{display:none}
+#metrics a:first-child{background:var(--graphite)}#metrics a{min-width:0;overflow-wrap:anywhere;padding:12px}#metrics strong{font-weight:300}
+#next article button{padding:10px 14px;border-radius:24px;background:var(--graphite);color:white}
+#next article button+button{background:white;color:var(--cocoa);border:1px solid var(--line)}
+#scheduleToday article{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px;background:white;margin-bottom:8px;border-radius:18px}
 </style><link rel="stylesheet" href="/theme.css"></head>
 <body>
 <header><strong>Néva</strong><button hidden id="switch"></button><button id="logout">Выйти</button></header>
 <p id="msg" role="status">Загружаем…</p>
 <main hidden>
-<section class="hero">
+<section class="hero"><div class="blob"></div>
 <small id="caption"></small><h1 id="title"></h1>
 <form id="search" action="/discover"><input aria-label="Поиск услуг" name="q" placeholder="Услуга или салон" maxlength="100"><button>Найти</button></form>
 <a class="pill primary" id="agenda" href="/booking" hidden>Открыть расписание</a>
@@ -54,7 +75,7 @@ details{margin:16px 0}#msg:not(:empty){padding:12px;color:#7b5646}
 </details>
 </section>
 <h2 id="nextTitle">Ближайшая запись</h2><div id="next"></div>
-<h2 id="toolsTitle">Мои разделы</h2><div id="tiles" class="grid"></div>
+<section id="scheduleToday" hidden><h2>Расписание на сегодня</h2></section><section id="explore" hidden><div class="stories"></div><h2>Работы мастеров</h2><div class="works"></div></section><h2 id="toolsTitle">Мои разделы</h2><div id="tiles" class="grid"></div>
 <div id="extras"><a class="pill" href="/staff">Кабинет мастера</a><a class="pill" href="/profile#help">Поддержка</a><a class="pill" id="admin" href="/admin" hidden>Администрирование</a>
 <button id="connect" hidden>Подключить бизнес-профиль</button></div>
 </main>
@@ -81,10 +102,48 @@ function link(parent,href,text){
 }
 function showVisit(row,business){
  const box=add(el('next'),'article',''),info=add(box,'div','');
+ if(business&&row.status==='pending'){
+  const actions=add(box,'div','');
+  for(const [status,label] of [['confirmed','Подтвердить'],['declined','Отклонить']]){
+   const b=add(actions,'button',label);
+   b.onclick=async()=>{
+    if(!confirm(label+' · '+row.service+' · '+time(row.starts)+'?'))return;
+    actions.inert=true;
+    try{await request('/api/visits',{id:row.id,status});location.reload()}
+    catch(e){actions.inert=false;add(actions,'small',e.message)}
+   };
+  }
+ }
  add(info,'strong',row.service+' · '+row.price.toLocaleString('ru')+' ֏');
  add(info,'small',time(row.starts)+' · '+row.name+' · '+row.master);
  add(info,'small',row.status==='confirmed'?'Подтверждено':(business?'Ответьте до ':'Ожидаем ответ до ')+time(row.expires));
  link(box,'/booking#visit-'+row.id,business&&row.status==='pending'?'Рассмотреть':'Подробнее');
+}
+const P={hair:["#cfc2ee","#f6ae94"],nails:["#e9c3b6","#c9a591"],face:["#b9dcc3","#cfc2ee"],spa:["#f3dcd4","#f6ae94"]};
+const SH={
+hair:'<g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".85"><path d="M40 -5c40 25-40 45 0 65s-30 45 0 90"/><path d="M85 -5c40 25-40 45 0 65s-30 45 0 90"/><path d="M130 -5c40 25-40 45 0 65s-30 40 0 90"/></g><circle cx="165" cy="35" r="14" fill="#fff" opacity=".6"/>',
+nails:'<g fill="#fff" opacity=".92">'+[28,62,96,130].map((x,i)=>`<rect x="${x}" y="${[48,28,22,44][i]}" width="28" height="110" rx="14"/>`).join("")+'</g><g fill="#c6475f" opacity=".85">'+[28,62,96,130].map((x,i)=>`<rect x="${x+4}" y="${[52,32,26,48][i]}" width="20" height="26" rx="9"/>`).join("")+'</g>',
+face:'<ellipse cx="100" cy="72" rx="44" ry="58" fill="#fff" opacity=".85"/><path d="M78 62q8-8 16 0M106 62q8-8 16 0M88 94q12 10 24 0" stroke="#6b4a3c" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="40" cy="30" rx="22" ry="9" fill="#fff" opacity=".6" transform="rotate(-30 40 30)"/><ellipse cx="164" cy="112" rx="22" ry="9" fill="#fff" opacity=".6" transform="rotate(-30 164 112)"/>',
+spa:'<g fill="#fff"><ellipse cx="100" cy="112" rx="46" ry="14" opacity=".9"/><ellipse cx="100" cy="86" rx="34" ry="11" opacity=".8"/><ellipse cx="100" cy="64" rx="22" ry="9" opacity=".7"/></g><path d="M30 120c20-20 20-50 0-70M170 120c-20-20-20-50 0-70" stroke="#fff" stroke-width="5" fill="none" opacity=".6" stroke-linecap="round"/>'};
+let _a=0;function art(k){const[a,b]=P[k],id="g"+(++_a);return `<svg class="illustration" viewBox="0 0 200 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="200" height="140" fill="url(#${id})"/>${SH[k]}</svg>`}
+
+async function explore(){
+ const box=el('explore'),stories=box.querySelector('.stories'),works=box.querySelector('.works');
+ for(const [kind,title] of [['hair','Волосы'],['nails','Ногти'],['face','Лицо'],['spa','Массаж']]){
+  const a=link(stories,'/discover?kind='+kind,'');a.className='story';
+  add(a,'i','').innerHTML=art(kind);add(a,'span',title);
+ }
+ box.hidden=false;box.querySelector('h2').hidden=true;
+ const {services}=await request('/api/directory');
+ const seen=new Set();
+ for(const item of services){
+  if(!item.photo||seen.has(item.photo))continue;
+  seen.add(item.photo);
+  const a=link(works,'/discover?'+new URLSearchParams({salon:item.salon,master:item.staff_key,service:item.service}),'');a.className='work';
+  const img=add(a,'img','');img.src='/photo/'+item.photo;img.alt=item.master;img.loading='lazy';
+  add(a,'span',item.service);if(seen.size===12)break;
+ }
+ box.querySelector('h2').hidden=!seen.size;
 }
 async function start(){
  const user=await request('/api/me');
@@ -102,6 +161,7 @@ async function start(){
  el('agenda').hidden=!business||!info.salons?.length;
  el('caption').textContent=(business?'Бизнес':'Клиент')+' · '+new Intl.DateTimeFormat('ru',{weekday:'long',day:'numeric',month:'long',timeZone:'Asia/Yerevan'}).format(now);
  if(business){
+  document.body.classList.add('owner');
   const salons=info.salons;
   el('title').textContent=salons.length===1?salons[0].name:salons.length?'Мои салоны':'Добавьте первый салон';
   el('branchTitle').textContent=salons.length?'Салоны и адреса · '+salons.length:'Создать салон';
@@ -111,6 +171,13 @@ async function start(){
   const today=rows.filter(v=>day(v.starts)===day(now));
   for(const [title,n,url] of [['Заявки',pending.length,'/booking#appointments'],['Сегодня',today.filter(v=>v.status==='confirmed').length,'/booking?today=1#appointments'],['Завершено сегодня',today.filter(v=>v.status==='completed').length,'/studio#today']]){
    const a=link(el('metrics'),url,title);add(a,'strong',n);
+  }
+  for(const r of today.filter(x=>x.status==='confirmed')){
+   const section=el('scheduleToday');section.hidden=false;
+   const line=add(section,'article','');
+   add(line,'strong',time(r.starts)+' · '+r.service);
+   add(line,'small',r.name+' · '+r.master);
+   link(line,'/booking#visit-'+r.id,'Подробнее');
   }
   el('nextTitle').textContent=pending.length?'Ждут ответа':'Ближайшие визиты';
   for(const row of (pending.length?pending:upcoming).slice(0,3))showVisit(row,true);
@@ -130,7 +197,8 @@ async function start(){
   tile('/plans','Подписка','Тарифы и заявки');
  }else{
   el('title').textContent=info.name?'Здравствуйте, '+info.name+'!':'Что планируем сегодня?';
-  if(upcoming.length)showVisit(upcoming[0],false);
+  explore().catch(()=>{});
+  if(upcoming.length){showVisit(upcoming[0],false);document.querySelector('.hero').append(el('nextTitle'),el('next'));}
   else{
    const box=add(el('next'),'article','Пока нет предстоящих визитов.');
    link(box,'/discover','Выбрать услугу');

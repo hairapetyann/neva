@@ -65,6 +65,11 @@ summary{padding:9px 0}
  .content{padding:16px}
 }
 
+.categories{display:flex;overflow:auto;gap:8px;min-width:0;scrollbar-width:none}
+.categories button{background:white;color:var(--cocoa);border:1px solid var(--line);border-radius:24px;padding:0 16px}
+.categories [aria-pressed=true]{background:var(--graphite);color:white}
+#filters #query{border-radius:28px;background:white;min-height:52px}
+#results .art:has(svg):after{display:none}.illustration{width:100%;height:100%;display:block}
 </style><link rel="stylesheet" href="/theme.css">
 </head>
 <body>
@@ -72,7 +77,7 @@ summary{padding:9px 0}
 <form id="filters">
 <h1>Выберите услугу</h1>
 <input id="query" type="search" placeholder="Услуга, салон, мастер или адрес" aria-label="Поиск">
-<div id="quick"><button type="button" data-days="">Все даты</button><button type="button" data-days="0">Сегодня</button><button type="button" data-days="1">Завтра</button></div>
+<div class="categories"><button type="button" data-kind="">Все</button><button type="button" data-kind="hair">Волосы</button><button type="button" data-kind="nails">Ногти</button><button type="button" data-kind="face">Лицо</button><button type="button" data-kind="spa">Массаж</button></div><div id="quick"><button type="button" data-days="">Все даты</button><button type="button" data-days="0">Сегодня</button><button type="button" data-days="1">Завтра</button></div>
 <div class="filters">
 <label>Дата по Еревану<input type="date" id="day"></label>
 <label>Цена до, ֏<input type="number" min="0" id="limit" placeholder="Любая"></label>
@@ -101,7 +106,14 @@ function makeSlot(parent,item,slot){
  link.className='slot';
  link.href=(signedIn?'/booking?':'/?')+query;
 }
-const artKind=service=>(/manicur|pedicur|nail|մատնահարդ|ոտնահարդ|маник|педик|ногт/i.test(service)?'nails':/face|facial|դեմք|դեմքի|лиц|космет|чистк/i.test(service)?'face':/massage|spa|մերս|սպա|масс|спа/i.test(service)?'spa':'hair');
+const P={hair:["#cfc2ee","#f6ae94"],nails:["#e9c3b6","#c9a591"],face:["#b9dcc3","#cfc2ee"],spa:["#f3dcd4","#f6ae94"]};
+const SH={
+hair:'<g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".85"><path d="M40 -5c40 25-40 45 0 65s-30 45 0 90"/><path d="M85 -5c40 25-40 45 0 65s-30 45 0 90"/><path d="M130 -5c40 25-40 45 0 65s-30 40 0 90"/></g><circle cx="165" cy="35" r="14" fill="#fff" opacity=".6"/>',
+nails:'<g fill="#fff" opacity=".92">'+[28,62,96,130].map((x,i)=>`<rect x="${x}" y="${[48,28,22,44][i]}" width="28" height="110" rx="14"/>`).join("")+'</g><g fill="#c6475f" opacity=".85">'+[28,62,96,130].map((x,i)=>`<rect x="${x+4}" y="${[52,32,26,48][i]}" width="20" height="26" rx="9"/>`).join("")+'</g>',
+face:'<ellipse cx="100" cy="72" rx="44" ry="58" fill="#fff" opacity=".85"/><path d="M78 62q8-8 16 0M106 62q8-8 16 0M88 94q12 10 24 0" stroke="#6b4a3c" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="40" cy="30" rx="22" ry="9" fill="#fff" opacity=".6" transform="rotate(-30 40 30)"/><ellipse cx="164" cy="112" rx="22" ry="9" fill="#fff" opacity=".6" transform="rotate(-30 164 112)"/>',
+spa:'<g fill="#fff"><ellipse cx="100" cy="112" rx="46" ry="14" opacity=".9"/><ellipse cx="100" cy="86" rx="34" ry="11" opacity=".8"/><ellipse cx="100" cy="64" rx="22" ry="9" opacity=".7"/></g><path d="M30 120c20-20 20-50 0-70M170 120c-20-20-20-50 0-70" stroke="#fff" stroke-width="5" fill="none" opacity=".6" stroke-linecap="round"/>'};
+let _a=0;function illustrate(k){const[a,b]=P[k],id="g"+(++_a);return `<svg class="illustration" viewBox="0 0 200 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="200" height="140" fill="url(#${id})"/>${SH[k]}</svg>`}
+const artKind=service=>(/manicur|pedicur|nail|մատնահարդ|ոտնահարդ|маник|педик|ногт/i.test(service)?'nails':/face|facial|դեմք|դեմքի|лиц|космет|чистк/i.test(service)?'face':/massage|spa|մերս|սպա|масс|спа/i.test(service)?'spa':/hair|coloring|մազ|սանրվածք|волос|стриж|окраш|уклад/i.test(service)?'hair':'other');
 function show(item){
  const article=node(el('results'),'article','');
  if(item.photo){
@@ -110,7 +122,7 @@ function show(item){
   photo.loading='lazy';
   photo.src='/photo/'+item.photo;
  }
- if(!item.photo){const art=node(article,'div','');art.className='art art-'+artKind(item.service);art.setAttribute('aria-hidden','true')}
+ if(!item.photo){const art=node(article,'div','');art.className='art art-'+artKind(item.service);if(artKind(item.service)!=='other')art.innerHTML=illustrate(artKind(item.service));art.setAttribute('aria-hidden','true')}
  const box=node(article,'div','');
  box.className='content';
  const top=node(box,'div','');
@@ -133,7 +145,12 @@ function show(item){
   };
  }
 }
+let kind=params.get('kind')||'';
+const chips=Array.from(document.querySelectorAll('[data-kind]'));
+if(!chips.some(c=>c.dataset.kind===kind))kind='';
+for(const c of chips)c.onclick=()=>{kind=c.dataset.kind;draw()};
 function draw(){
+ for(const c of chips)c.setAttribute('aria-pressed',String(c.dataset.kind===kind));
  const query=el('query').value.toLowerCase().trim();
  const terms=synonyms.find(group=>group.includes(query))||[query];
  const day=el('day').value;
@@ -141,6 +158,7 @@ function draw(){
  const max=el('limit').value===''?Infinity:Number(el('limit').value);
  const rows=[];
  for(const item of services){
+  if(kind&&artKind(item.service)!==kind)continue;
   if(params.has('salon')&&String(item.salon)!==params.get('salon'))continue;
   if(params.has('master')&&item.staff_key!==params.get('master'))continue;
   const haystack=[item.name,item.master,item.specialty,item.address,item.service].join(' ').toLowerCase();

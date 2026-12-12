@@ -38,6 +38,7 @@ try{
    await business.selectOption('#nevaLanguage',code);
    await business.locator('#title').filter({hasText:label}).waitFor();
   }
+  await business.locator('#s-account .orb').waitFor();
   await business.check('[value=business]');
   await business.fill('[name=email]','business'+width+'@example.test');
   await business.fill('[name=password]','example-test-password');
@@ -89,12 +90,12 @@ try{
   await page.fill('[name=password]','example-test-password');
   await fit();
   await page.click('#submit');
-  await page.locator('#chosen button').first().click();
+  await page.click('#checkSlot');
   await page.click('#more');
   await page.locator('#lines article').waitFor();
   await page.click('#lines button');
   await page.locator('#basket').waitFor({state:'hidden'});
-  await page.locator('#chosen button').first().click();
+  await page.click('#checkSlot');
   await page.fill('#promo','TEST');
   await page.click('#applyCode');
   await page.locator('#total').filter({hasText:'4500'}).waitFor();
