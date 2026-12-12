@@ -57,6 +57,25 @@ try{
   await business.click('#nevaDock [href="/home"]');
   await business.click('#switch');
   await business.locator('#search').waitFor();
+  if(width===1280){
+   await business.selectOption('#nevaLanguage','hy');
+   await business.locator('html[lang=hy] #search').waitFor();
+   await business.locator('#caption').filter({hasText:/[ա-ֆ]+, [0-9]+ [ա-ֆ]+/}).waitFor();
+   for(const w of [1024,1280,1773,1920,2560]){
+    await business.setViewportSize({width:w,height:1000});
+    const layout=await business.evaluate(()=>{
+     const box=q=>document.querySelector(q).getBoundingClientRect();
+     const b=document.querySelector('#search button'),range=document.createRange();
+     range.selectNodeContents(b);
+     return [box('.overview').right<box('.sections').left,box('.sections').right>innerWidth*.94,
+      document.documentElement.scrollWidth<=innerWidth+1,range.getClientRects().length===1];
+    });
+    assert.deepEqual(layout,[true,true,true,true],'Dashboard width '+w);
+   }
+   await business.setViewportSize({width,height:850});
+   await business.selectOption('#nevaLanguage','ru');
+   await business.locator('html[lang=ru] #search').waitFor();
+  }
   await business.fill('#search input','Маникюр');
   await business.click('#search button');
   await business.locator('#query').waitFor();

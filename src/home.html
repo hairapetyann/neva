@@ -4,7 +4,7 @@
 <title>Главная · Néva</title>
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:auto;padding:20px clamp(15px,4vw,40px) 120px;max-width:1000px;color:#2d2423;background:linear-gradient(#f0dfd9,transparent 410px),#fbf5f2;font:16px/1.5 system-ui;overflow-wrap:anywhere}
+body{margin:auto;padding:20px clamp(15px,4vw,40px) 120px;width:100%;max-width:none;color:#2d2423;background:linear-gradient(#f0dfd9,transparent 410px),#fbf5f2;font:16px/1.5 system-ui;overflow-wrap:anywhere}
 header,.line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 header strong{font:36px Georgia;letter-spacing:-2px;margin-right:auto}
 button,a,input{font:inherit;color:inherit}
@@ -57,6 +57,38 @@ details{margin:16px 0}#msg:not(:empty){padding:12px;color:#7b5646}
 #next article button{padding:10px 14px;border-radius:24px;background:var(--graphite);color:white}
 #next article button+button{background:white;color:var(--cocoa);border:1px solid var(--line)}
 #scheduleToday article{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px;background:white;margin-bottom:8px;border-radius:18px}
+
+#search input{flex:1 1 0;width:0;min-width:0}
+#search button{flex:none;white-space:nowrap;overflow-wrap:normal}
+.overview,.sections{min-width:0}
+@media(min-width:1024px){
+ body{padding-inline:clamp(28px,3.5vw,94px)}
+ main{display:grid;grid-template-columns:minmax(0, 40fr) minmax(0,60fr);column-gap:clamp(24px,2.5vw,66px);row-gap:26px;align-items:start}
+ body main .hero,body.owner main .hero{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) minmax(320px,40%);grid-template-rows:auto auto;column-gap:24px;row-gap:4px;text-align:left;align-items:center;padding:26px 0 16px}
+ .hero .portrait{grid-area:1/1/3/2;width:92px;height:92px;margin:0 0 0 8px}
+ .hero #caption{grid-area:1/2;align-self:end}
+ body main .hero #title{grid-area:2/2;align-self:start;text-align:left;margin:0;font-size:clamp(26px,2.1vw,44px);text-wrap:balance;letter-spacing:-.03em}
+ body main .hero #search,.hero #agenda{grid-area:1/3/3/4;justify-self:end;margin:0;max-width:none}
+ body.owner main .hero{grid-template-columns:auto 1fr auto}
+ #shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;overflow:visible;padding:9px;gap:7px}
+ #shortcuts a{flex-direction:column;align-items:start;min-width:0;padding:10px;font-size:clamp(13px,.94vw,17px)}
+ .owner #shortcuts{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:18px}
+ .owner #shortcuts a{flex-direction:row;align-items:center}
+ #shortcuts .miniArt{width:clamp(48px,4vw,70px)}
+ #toolsTitle{margin:0 0 14px}
+ main #tiles.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,1vw,24px)}
+ main #tiles .tile{padding:clamp(16px,1.35vw,32px)}
+ main #tiles .tile strong{font-size:clamp(16px,1.05vw,21px)}
+ main #tiles .tile:before{width:56px;height:56px}
+ #explore .stories{justify-content:space-between;padding:14px;border-radius:24px;background:#ffffff8c}
+ #explore .story{flex:1;min-width:0}
+ #explore .story i{width:clamp(56px,4vw,78px);height:auto;aspect-ratio:1}
+ #explore .story svg{display:block}
+ #explore .work{flex-basis:42%}
+ #next article:not(.visitFocus){display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+}
+@media(min-width:1360px){main #tiles.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:2050px){main #tiles.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style><link rel="stylesheet" href="/theme.css"></head>
 <body>
 <header><strong>Néva</strong><button hidden id="switch"></button><button id="logout">Выйти</button></header>
@@ -67,7 +99,7 @@ details{margin:16px 0}#msg:not(:empty){padding:12px;color:#7b5646}
 <form id="search" action="/discover"><input aria-label="Поиск услуг" name="q" placeholder="Услуга или салон" maxlength="100"><button>Найти</button></form>
 <a class="pill primary" id="agenda" href="/booking" hidden>Открыть расписание</a>
 </section>
-<div class="quickStrip" id="shortcuts"></div>
+<section class="overview"><div class="quickStrip" id="shortcuts"></div>
 <section id="business" hidden>
 <div id="metrics"></div>
 <details id="branches"><summary id="branchTitle">Добавить салон</summary>
@@ -76,10 +108,10 @@ details{margin:16px 0}#msg:not(:empty){padding:12px;color:#7b5646}
 </details>
 </section>
 <h2 id="nextTitle">Ближайшая запись</h2><div id="next"></div>
-<section id="scheduleToday" hidden><h2>Расписание на сегодня</h2></section><section id="explore" hidden><div class="stories"></div><h2>Работы мастеров</h2><div class="works"></div></section><h2 id="toolsTitle">Мои разделы</h2><div id="tiles" class="grid"></div>
+<section id="scheduleToday" hidden><h2>Расписание на сегодня</h2></section><section id="explore" hidden><div class="stories"></div><h2>Работы мастеров</h2><div class="works"></div></section></section><section class="sections"><h2 id="toolsTitle">Мои разделы</h2><div id="tiles" class="grid"></div>
 <div id="extras"><a class="pill" href="/staff">Кабинет мастера</a><a class="pill" href="/profile#help">Поддержка</a><a class="pill" id="admin" href="/admin" hidden>Администрирование</a>
 <button id="connect" hidden>Подключить бизнес-профиль</button></div>
-</main>
+</section></main>
 <script>
 const el=id=>document.getElementById(id);
 const day=ms=>new Date(ms+14400000).toISOString().slice(0,10);
@@ -148,6 +180,16 @@ async function explore(){
  }
  box.querySelector('h2').hidden=!seen.size;
 }
+function headingDate(ms){
+ const lang=document.documentElement.lang;
+ if(lang==='hy'){
+  const d=new Date(day(ms));
+  const week=['կիրակի','երկուշաբթի','երեքշաբթի','չորեքշաբթի','հինգշաբթի','ուրբաթ','շաբաթ'];
+  const months=['հունվարի','փետրվարի','մարտի','ապրիլի','մայիսի','հունիսի','հուլիսի','օգոստոսի','սեպտեմբերի','հոկտեմբերի','նոյեմբերի','դեկտեմբերի'];
+  return week[d.getUTCDay()]+', '+d.getUTCDate()+' '+months[d.getUTCMonth()];
+ }
+ return new Intl.DateTimeFormat(lang,{weekday:'long',day:'numeric',month:'long',timeZone:'Asia/Yerevan'}).format(ms);
+}
 async function start(){
  const user=await request('/api/me');
  const {enabled}=await request('/api/modules');
@@ -166,7 +208,7 @@ async function start(){
  el('connect').hidden=owner;el('admin').hidden=!user.roles.includes('admin');
  el('business').hidden=!business;el('search').hidden=business;
  el('agenda').hidden=!business||!info.salons?.length;
- el('caption').textContent=(business?'Бизнес':'Клиент')+' · '+new Intl.DateTimeFormat('ru',{weekday:'long',day:'numeric',month:'long',timeZone:'Asia/Yerevan'}).format(now);
+ el('caption').textContent=(business?'Бизнес':'Клиент')+' · '+headingDate(now);
  if(business){
   document.body.classList.add('owner');
   const salons=info.salons;
