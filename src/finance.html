@@ -151,23 +151,26 @@ function render(){
 async function request(body){
  const response=await fetch('/api/finance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,salon:Number(el('salon').value),month:el('month').value})});
  const result=await response.json();
- if(!response.ok)throw Error(result.error);
+ if(!response.ok)throw Object.assign(Error(result.error),{status:response.status});
  return result;
 }
 async function run(change){
  if(busy)return;
  busy=true;
+ let saved=false;
  el('salon').disabled=el('month').disabled=true;
  try{
-  if(change)await request({...change,request:crypto.randomUUID()});
+  if(change){await request({...change,request:crypto.randomUUID()});saved=true}
   data=await request({action:'report'});
   for(const key of ['amount','note','reason','base','percent'])el(key).value='';
   render();
   document.querySelector('main').hidden=false;
   el('msg').textContent=change?'Сохранено':'';
  }catch(error){
-  el('msg').textContent=error.message;
-  document.querySelector('main').hidden=true;
+  const rejected=change&&!saved&&[400,409].includes(error.status);
+  el('msg').textContent=saved?'Операция сохранена. Обновите отчёт.':change&&!error.status?
+   'Нет подтверждения. Обновите отчёт и проверьте журнал перед повтором.':error.message;
+  if(!rejected)document.querySelector('main').hidden=true;
  }finally{busy=false;el('salon').disabled=el('month').disabled=false}
 }
 el('kind').onchange=toggle;
