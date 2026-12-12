@@ -1,0 +1,39 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{max-width:1080px;padding:clamp(14px,4vw,32px);background:linear-gradient(#f9e3e9,transparent 390px) no-repeat,#fcf9fa;color:#30232a;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+nav{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:6px}
+nav a{background:#ffffffc9;text-decoration:none;border-radius:24px;padding:10px 14px;font-size:14px;color:#673247}
+nav a:hover{text-decoration:underline}
+nav:before{content:"Néva";font:500 30px Georgia,serif;letter-spacing:-1px;margin-right:auto}
+h1{font-size:clamp(28px,5vw,40px);letter-spacing:-.04em;margin:22px 0 14px}
+h2{letter-spacing:-.025em}
+article,form,details{border:1px solid #efdee5;border-radius:20px;background:white;padding:clamp(14px,3vw,22px);box-shadow:0 6px 18px #54213307}
+article p,details p{color:#64505c}
+label{min-width:0;font-size:14px;font-weight:550;gap:6px}
+input,select,textarea,button{font:400 16px/1.4 system-ui;min-width:0;max-width:100%;min-height:44px}
+input,select,textarea{padding:10px;background:#fcf9fa;color:#30232a;border:1px solid #d5bec9;border-radius:11px}
+textarea{resize:vertical;min-height:88px}
+button{font-size:15px;padding:10px 16px;border-radius:24px;border:1px solid transparent;margin:4px 5px 4px 0;background:#362530}
+button:hover:not(:disabled){box-shadow:0 0 0 3px #ce88a544}
+:focus-visible{outline:3px solid #b6386e;outline-offset:2px}
+#message,#msg{z-index:3;border-radius:14px}
+#tabs{gap:4px;margin:18px 0}
+#tabs button{flex:1 1 auto;margin:0}
+#tabs button[aria-pressed=false],#today button:not(article button),#employee button[type=button],#service button[type=button]{background:white;border-color:#e9d4dd;color:#673247}
+#stats{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:10px;background:none;padding:0}
+#stats article{margin:0;font-size:14px;color:#665460;padding:16px}
+#stats strong{display:block;font-size:24px;margin-top:6px}
+#stats article:last-child{background:#422338;color:white}
+#customers summary span,.badge{display:inline-block;font-size:13px;font-weight:500;background:#f7e8ed;color:#703452;padding:5px 10px;border-radius:18px;margin-left:8px}
+.badge.completed{background:#daf4e8;color:#165442}
+.badge.absent{background:#ffe4df;color:#972b24}
+#visits article button+button{background:white;border-color:#ebc4c9;color:#872e44}
+@media(max-width:680px){
+ nav:before{width:100%}
+ nav a{padding:9px 11px}
+ #stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #stats article:last-child{grid-column:1/-1}
+ .row>label,#filters>label{flex:1 1 100%}
+ #tabs button{flex:1 1 30%;padding-inline:6px}
+ #customers summary span,.badge{display:block;width:fit-content;margin:8px 0 0}
+}

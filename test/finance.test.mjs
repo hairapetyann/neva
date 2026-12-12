@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {booking} from '../src/booking.ts';
+
+test('Owner finance, corrections, payroll, closed periods and later refunds',t=>{
+ const db=new DatabaseSync(':memory:');
+ t.after(()=>db.close());
+ db.exec(readFileSync('src/schema.sql','utf8'));
+ db.exec(`INSERT INTO accounts VALUES(1,'owner','a','b'),(2,'customer','c','d');
+ INSERT INTO salons VALUES(1,1,'Studio','Yerevan');
+ INSERT INTO employees VALUES(1,1,'anna','Anna','Hair');
+ INSERT INTO openings VALUES(1,1,'Haircut','anna',1739145600000,1739149200000,5000);
+ INSERT INTO visits VALUES(1,1,2,'confirmed',0);
+ INSERT INTO outcomes VALUES(1,'completed',0);`);
+ const call=(params,user=1)=>booking(db,user,'POST','/api/finance',{salon:1,month:'2025-02',day:'2025-02-10',action:'record',request:crypto.randomUUID(),note:'test',employee:1,visit:1,amount:5000,kind:'payment',...params});
+ const report=()=>call({action:'report'})[1];
+ assert.equal(call({action:'report'},2)[0],403);
+ assert.equal(call({},2)[0],403);
+ const request=crypto.randomUUID();
+ assert.equal(call({request})[0],201);
+ assert.equal(call({request,kind:'expense'})[0],409);
+ assert.equal(call({amount:1})[0],409);
+ assert.equal(call({kind:'refund',amount:5001})[0],409);
+ assert.equal(call({kind:'refund',amount:500})[0],201);
+ assert.equal(call({action:'reverse',id:1})[0],409);
+ assert.equal(call({action:'rate',base:1000,percent:20})[0],200);
+ assert.equal(call({kind:'payout',amount:800})[0],201);
+ assert.equal(report().payroll[0].accrued,1900);
+ assert.equal(report().payroll[0].paid,800);
+ const expense=call({kind:'expense'})[1];
+ assert.equal(call({action:'reverse',id:expense.id})[0],201);
+ assert.equal(call({action:'reverse',id:expense.id})[0],409);
+ assert.equal(call({action:'close'})[0],200);
+ assert.equal(call({kind:'expense'})[0],409);
+ assert.equal(call({month:'2025-03',day:'2025-03-05',kind:'refund',amount:500})[0],201);
+ assert.equal(report().visits[0].refunded,500);
+ assert.equal(call({action:'report',month:'2025-03'})[1].eligible[0].refunded,1000);
+ assert.equal(call({action:'reopen',note:''})[0],400);
+ assert.equal(call({action:'reopen'})[0],200);
+ assert.equal(report().periods.length,2);
+});
+
+import {importPlan} from '../src/record-plan.mjs';
+test('Subscription import rejects conflicting duplicates and malformed dates',t=>{
+ const db=new DatabaseSync(':memory:');
+ t.after(()=>db.close());
+ db.exec(readFileSync('src/schema.sql','utf8'));
+ db.exec("INSERT INTO accounts VALUES(1,'owner','a','b'); INSERT INTO salons VALUES(1,1,'Studio','Yerevan')");
+ const event={external_id:'test',salon:1,plan:'Test',amount:100,valid_from:'2025-01-01',valid_until:'2025-01-31',terms:'test'};
+ importPlan(db,event);
+ importPlan(db,event);
+ assert.throws(()=>importPlan(db,{...event,amount:200}));
+ assert.throws(()=>importPlan(db,{...event,external_id:'next',valid_until:'2025-02-30'}));
+ assert.equal(db.prepare('SELECT COUNT(*) n FROM plan_events').get().n,1);
+});

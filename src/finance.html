@@ -1,0 +1,212 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Néva · Финансы</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.5 system-ui;color:#30232a;background:#fff8fa;margin:auto;padding:20px;max-width:980px}
+a{color:#703450}nav,.row{display:flex;flex-wrap:wrap;gap:14px;align-items:center}label{display:grid;min-width:0;margin:10px 0;gap:5px}
+input,select,button{font:inherit;min-width:0;max-width:100%;border:1px solid #d5bec9;padding:10px;border-radius:10px}
+button{background:#30232a;color:white;cursor:pointer;margin:4px}button:disabled{opacity:.5}
+article,details,form{padding:16px;background:white;border:1px solid #eadde2;border-radius:16px;margin:12px 0;overflow-wrap:anywhere}
+summary{cursor:pointer;font-weight:600}h1,h2{font-weight:500}#summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+#summary article{margin:0;background:#f6dfe6}strong{display:block;font-size:21px}
+#msg:not(:empty){position:sticky;top:0;background:#f7dfe7;padding:12px;border-radius:12px}
+[hidden]{display:none!important}
+
+body{background:linear-gradient(#f9e3e9,transparent 380px),#fcf9fa;padding:clamp(14px,4vw,32px);max-width:1080px;font-variant-numeric:tabular-nums}
+nav{gap:6px}nav a{padding:9px 13px;background:#ffffffac;border-radius:24px;text-decoration:none;font-size:14px}
+nav a:first-child{margin-right:auto;background:transparent;padding-left:0}
+nav a:hover{text-decoration:underline}
+h1{font-size:clamp(29px,5vw,40px);letter-spacing:-.04em;margin:22px 0 12px}
+h2{margin:36px 0 8px;letter-spacing:-.025em;scroll-margin-top:16px}
+p,#plans,article div{color:#665460;font-size:15px}
+#controls,form,details,article{background:white;border:1px solid #efdee5;border-radius:20px;padding:20px;box-shadow:0 5px 16px #54213306}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
+#controls .row{grid-template-columns:minmax(0,2fr) minmax(180px,1fr) auto}
+#controls label,.row label{margin:0}
+label{font-size:14px;font-weight:550;margin:14px 0}
+input,select{width:100%;height:46px;color:#30232a;background:#fcf9fa;font-weight:400}
+button{margin:0;min-height:46px;padding:10px 18px;border:0;border-radius:24px;font-size:15px}
+button:hover{filter:brightness(1.25)}
+:focus-visible{outline:3px solid #b6386e;outline-offset:2px}
+#state{width:fit-content;border-radius:20px;padding:6px 12px;background:#dcf4eb;color:#185644;font-size:14px}
+#state.closed{background:#efe6dc;color:#704022}
+#summary{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+#summary article{background:white;font-size:14px;padding:15px;color:#64505c}
+#summary strong{margin-top:6px;color:#30232a;font-size:clamp(18px,2.1vw,23px)}
+#summary article:first-child strong{color:#16644f}
+#summary article:last-child,#summary article:last-child strong{color:white;background:#422338}
+form h2{font-size:21px;margin:0 0 10px}
+#entries button,#lock,#export{color:#81324e;background:#fae6ed;min-height:42px;margin-top:10px}
+#entries button{font-size:14px;background:#fff;border:1px solid #e7bdcc}
+#entries:empty:after,#audit:empty:after{display:block;padding:16px 0;content:"За этот месяц записей пока нет.";color:#665460}
+#msg:not(:empty){z-index:2;border-radius:14px;color:#61213f}
+@media(max-width:900px){
+ #summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #summary article:last-child{grid-column:1/-1}
+}
+@media(max-width:650px){
+ #controls .row,.row{grid-template-columns:minmax(0,1fr)}
+ nav a:first-child{width:100%}
+ button{width:100%}
+ form,details,article,#controls{padding:15px}
+ #summary article{padding:12px}
+ #summary article:last-child{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+ #summary strong{margin:0}
+}
+</style>
+<nav><a href="/studio">Управление салоном</a><a href="#salary">Мастера</a><a href="#journal">Журнал</a><a href="#plans">Подписка</a></nav>
+<h1>Финансы салона</h1>
+<p id="msg" role="status"></p>
+<div id="controls" hidden>
+<div class="row"><label>Салон<select id="salon"></select></label><label>Месяц<input type="month" id="month" required></label><button id="refresh">Обновить</button></div>
+</div><main hidden><p id="state"></p><div id="summary"></div>
+<p>Итог = оплаты − возвраты − расходы − выплаты мастерам. Оплаты, возвраты и выплаты проводятся вне Néva.</p>
+<form id="entry"><h2>Новая операция</h2>
+<label>Операция<select id="kind"><option value="payment">Оплата визита</option><option value="refund">Возврат клиенту</option><option value="expense">Расход</option><option value="payout">Выплата мастеру</option></select></label>
+<label id="visitLabel">Завершённый визит<select id="visit"></select></label>
+<label id="workerLabel">Мастер<select id="worker"></select></label>
+<div class="row"><label>Дата операции<input type="date" required id="date"></label><label>Сумма, ֏<input type="number" required min="1" max="1000000000" id="amount"></label></div>
+<label>Категория или комментарий<input id="note" maxlength="250" required placeholder="Например, наличные или аренда"></label>
+<button>Сохранить операцию</button>
+</form>
+<details><summary>Сверка завершённых визитов</summary><div id="check"></div></details>
+<h2 id="salary">Расчёт по мастерам</h2>
+<p>Для каждого месяца задайте оклад и процент от оплат за вычетом возвратов. Процент округляется до целого драма. В расчёт входят операции выбранного месяца.</p>
+<div id="staff"></div>
+<form id="rate"><h2>Условия оплаты мастера</h2>
+<label>Мастер<select id="employee" required></select></label>
+<div class="row"><label>Оклад, ֏<input id="base" required type="number" min="0" max="1000000000"></label><label>Процент<input id="percent" type="number" required min="0" max="100"></label></div>
+<label>Основание<input id="reason" required maxlength="250"></label><button>Сохранить условия месяца</button>
+</form>
+<h2 id="journal">Журнал операций</h2>
+<button id="export">Скачать CSV</button><div id="entries"></div>
+<details><summary>История изменений условий и закрытия месяца</summary><div id="audit"></div></details>
+<button id="lock"></button>
+<h2>Подписка Néva</h2><div id="plans"></div>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const today=new Date(Date.now()+14400000).toISOString().slice(0,10);
+const money=n=>n.toLocaleString('ru')+' ֏';
+const types={payment:'Оплата',refund:'Возврат',expense:'Расход',payout:'Выплата'};
+let data,closed,busy=false;
+function add(parent,tag,text){
+ const node=document.createElement(tag);
+ node.textContent=text;
+ parent.append(node);
+ return node;
+}
+function toggle(){
+ const kind=el('kind').value;
+ el('visitLabel').hidden=!['payment','refund'].includes(kind);
+ el('workerLabel').hidden=kind!=='payout';
+ el('visit').required=!el('visitLabel').hidden;
+ el('worker').required=!el('workerLabel').hidden;
+}
+function render(){
+ const month=el('month').value;
+ closed=!!data.periods[0]?.closed;
+ el('state').classList.toggle('closed',closed);
+ el('state').textContent=closed?'Месяц закрыт для изменений':'Месяц открыт';
+ el('lock').textContent=closed?'Открыть месяц повторно':'Закрыть месяц';
+ el('entry').hidden=closed;
+ el('rate').hidden=closed||!data.payroll.length;
+ el('date').min=month+'-01';
+ const end=new Date(Date.parse(month+'-01')+32*86400000);
+ end.setUTCDate(0);
+ el('date').max=[today,end.toISOString().slice(0,10)].sort()[0];
+ el('date').value=el('date').max;
+ for(const key of ['summary','check','entries','audit','staff','plans','visit','worker','employee'])el(key).replaceChildren();
+ const totals={payment:0,refund:0,expense:0,payout:0};
+ for(const e of data.entries){
+  const active=!e.reversed&&!e.reversal;
+  if(active)totals[e.kind]+=e.amount;
+  const card=add(el('entries'),'article','#'+e.id+' · '+e.day+' · '+types[e.kind]+' · '+money(e.amount));
+  add(card,'div',[e.employeeName,e.note,e.reversed?'Аннулировано':'',e.reversal?'Отмена №'+e.reversal:''].filter(Boolean).join(' · '));
+  if(active&&!closed)add(card,'button','Аннулировать').onclick=()=>{
+   const note=prompt('Причина отмены операции №'+e.id);
+   if(note)run({action:'reverse',id:e.id,note});
+  };
+ }
+ const net=totals.payment-totals.refund;
+ for(const [title,value] of [['Оплаты',totals.payment],['Возвраты',totals.refund],['Расходы',totals.expense],['Выплаты',totals.payout],['Итог за месяц',net-totals.expense-totals.payout]]){
+  add(add(el('summary'),'article',title),'strong',money(value));
+ }
+ for(const v of data.eligible){
+  const label=new Date(v.starts).toLocaleString('ru',{timeZone:'Asia/Yerevan'})+' · '+v.master+' · '+v.service+' · №'+v.id;
+  el('visit').add(new Option(label,v.id));
+  if(new Date(v.starts+14400000).toISOString().slice(0,7)===month)add(el('check'),'p',label+' · Цена '+money(v.price)+' · Получено '+money(v.paid)+' · Возвращено '+money(v.refunded)+' · Разница '+money(v.price-v.paid+v.refunded));
+ }
+ if(!data.visits.length)el('check').textContent='Нет завершённых визитов за этот месяц.';
+ for(const p of data.payroll){
+  for(const id of ['worker','employee'])el(id).add(new Option(p.name,p.id));
+  const box=add(el('staff'),'article',p.name+' · Оплаты за вычетом возвратов '+money(p.net)+' · Выплачено '+money(p.paid));
+  add(box,'div',p.accrued===null?'Условия не заданы':money(p.base)+' + '+p.percent+'% · Начислено '+money(p.accrued)+' · Разница '+money(p.accrued-p.paid));
+ }
+ for(const r of data.rules)add(el('audit'),'p',new Date(r.recorded).toLocaleString('ru')+' · '+data.payroll.find(p=>p.id===r.employee)?.name+' · '+money(r.base)+' + '+r.percent+'% · '+r.reason);
+ for(const p of data.periods)add(el('audit'),'p',new Date(p.recorded).toLocaleString('ru')+' · '+(p.closed?'Закрытие':'Открытие')+' · '+p.reason);
+ for(const p of data.plans)add(el('plans'),'article',p.plan+' · '+p.valid_from+' — '+p.valid_until+' · '+money(p.amount)+' · '+p.terms);
+ if(!data.plans.length)el('plans').textContent='Для этого салона нет зарегистрированных периодов подписки.';
+ toggle();
+}
+async function request(body){
+ const response=await fetch('/api/finance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,salon:Number(el('salon').value),month:el('month').value})});
+ const result=await response.json();
+ if(!response.ok)throw Error(result.error);
+ return result;
+}
+async function run(change){
+ if(busy)return;
+ busy=true;
+ el('salon').disabled=el('month').disabled=true;
+ try{
+  if(change)await request({...change,request:crypto.randomUUID()});
+  data=await request({action:'report'});
+  for(const key of ['amount','note','reason','base','percent'])el(key).value='';
+  render();
+  document.querySelector('main').hidden=false;
+  el('msg').textContent=change?'Сохранено':'';
+ }catch(error){
+  el('msg').textContent=error.message;
+  document.querySelector('main').hidden=true;
+ }finally{busy=false;el('salon').disabled=el('month').disabled=false}
+}
+el('kind').onchange=toggle;
+el('entry').onsubmit=e=>{
+ e.preventDefault();
+ run({action:'record',kind:el('kind').value,day:el('date').value,amount:Number(el('amount').value),note:el('note').value,visit:Number(el('visit').value),employee:Number(el('worker').value)});
+};
+el('rate').onsubmit=e=>{
+ e.preventDefault();
+ run({action:'rate',employee:Number(el('employee').value),base:Number(el('base').value),percent:Number(el('percent').value),note:el('reason').value});
+};
+el('lock').onclick=()=>{
+ const note=prompt(closed?'Укажите причину повторного открытия':'Подтвердите сверку месяца комментарием');
+ if(note)run({action:closed?'reopen':'close',note});
+};
+el('export').onclick=()=>{
+ const rows=[['Номер','Дата','Тип','Визит','Мастер','Сумма AMD','Комментарий','Статус','Автор','Время UTC']];
+ for(const e of data.entries)rows.push([e.id,e.day,types[e.kind],e.visit,e.employeeName,e.amount,e.note,e.reversal?'Отмена №'+e.reversal:e.reversed?'Аннулировано':'Учтено',e.author,new Date(e.recorded).toISOString()]);
+ function escape(value){
+  const text=String(value??'').replaceAll('"','""');
+  return '"'+(/^\s*[=+@-]/.test(text)?"'":'')+text+'"';
+ }
+ const csv=rows.map(row=>row.map(escape).join(';')).join('\r\n');
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));
+ link.download='neva-'+el('salon').value+'-'+el('month').value+'.csv';
+ link.click();
+ setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+el('month').value=el('month').max=today.slice(0,7);
+el('refresh').onclick=el('salon').onchange=el('month').onchange=()=>run();
+async function start(){
+ const r=await fetch('/api/salons');
+ if(!r.ok)throw Error('Войдите в аккаунт владельца');
+ const {salons}=await r.json();
+ if(!salons.length)throw Error('Сначала создайте салон');
+ el('salon').replaceChildren(...salons.map(s=>new Option(s.name+' · '+s.address,s.id)));
+ el('controls').hidden=false;
+ await run();
+}
+start().catch(error=>el('msg').textContent=error.message);
+</script></html>

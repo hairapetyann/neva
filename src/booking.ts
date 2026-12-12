@@ -1,3 +1,4 @@
+import {finance} from './finance.ts';
 import {manage} from './salon.ts';
 import {market,inbox} from './market.ts';
 import {studio} from './studio.ts';
@@ -10,6 +11,7 @@ export const available=` FROM openings o JOIN salons s ON s.id=o.salon WHERE o.s
  AND old.salon=o.salon AND old.master=o.master AND old.starts=o.starts)`;
 
 export function booking(db:DatabaseSync, user:number, method:string, path:string, body:any) {
+ if(path==='/api/finance'&&method==='POST')return finance(db,user,body);
  if(path==='/api/manage')return manage(db,user,method,body);
  if(path==='/api/market')return market(db,user,method,body);
  if(path==='/api/inbox')return inbox(db,user,method,body);

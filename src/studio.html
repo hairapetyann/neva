@@ -12,12 +12,13 @@ button,summary{cursor:pointer}button{background:#362530;color:white}button:disab
 #message:not(:empty){position:sticky;top:0;background:#f6dbe6;padding:12px;border-radius:12px}
 #stats{background:#f7dfe7;padding:16px;border-radius:16px}small{color:#664d59}summary{font-weight:600}
 </style>
-<nav><a href="/manage">Портфолио и смены</a><a href="/">Мой аккаунт</a><a href="/booking">Расписание и заявки</a></nav>
+<link rel="stylesheet" href="/cabinet.css">
+<nav><a href="/finance">Финансы и подписка</a><a href="/manage">Портфолио и смены</a><a href="/">Мой аккаунт</a><a href="/booking">Расписание и заявки</a></nav>
 <h1>Управление салоном</h1>
 <p id="message" role="status"></p>
 <main hidden>
 <label>Салон<select id="salon"></select></label>
-<p id="stats"></p>
+<small>За всё время</small><div id="stats"></div>
 <div class="row" id="tabs">
 <button data-pane="team">Мастера</button><button data-pane="services">Услуги</button><button data-pane="clients">Клиенты</button><button data-pane="today">Визиты</button><button data-pane="report">Аналитика</button>
 </div>
@@ -48,7 +49,8 @@ button,summary{cursor:pointer}button{background:#362530;color:white}button:disab
 </section>
 <section id="today" hidden>
 <label>Дата по Еревану<input id="day" type="date"></label>
-<button id="all">Все даты</button>
+<label>Статус визита<select id="visitFilter"><option value="">Все статусы</option><option value="confirmed">Подтверждён</option><option value="completed">Завершён</option><option value="absent">Неявка</option></select></label>
+<button id="currentDay">Сегодня</button><button id="all">Все даты</button>
 <div id="visits"></div>
 </section>
 </main>
@@ -148,22 +150,25 @@ function clients(){
  for(const rows of grouped.values()){
   const person=rows[0];
   const detail=add(list,'details','');
-  add(detail,'summary',person.email);
+  const done=rows.filter(v=>v.status==='completed');
+  add(add(detail,'summary',person.email),'span','Завершено: '+done.length+' · Услуги на '+money(done.reduce((sum,v)=>sum+v.price,0)));
   for(const row of rows)add(detail,'p',visitText(row));
   const note=add(add(detail,'label','Заметка салона'),'textarea','');
   note.value=person.note||'';
   note.maxLength=500;
   action(detail,'Сохранить заметку',()=>save({action:'note',client:person.client,note:note.value}));
  }
- if(!list.children.length)list.textContent='Клиенты появляются после подтверждения записи.';
+ if(!list.children.length)list.textContent=el('search').value.trim()?'По этому адресу клиентов не найдено.':'Клиенты появляются после подтверждения записи.';
 }
 function visits(){
  const list=el('visits');
  list.replaceChildren();
  for(const v of historyRows){
   if(el('day').value&&el('day').value!==dayOf(v.starts))continue;
+  if(el('visitFilter').value&&v.status!==el('visitFilter').value)continue;
   const card=add(list,'article',v.email);
-  add(card,'p',visitText(v));
+  add(card,'span',statusNames[v.status]).className='badge '+v.status;
+  add(card,'p',[date(v.starts),v.master,v.service,money(v.price)].join(' · '));
   if(v.status==='confirmed'&&v.starts<=Date.now()){
    for(const result of ['completed','absent']){
     const title=result==='completed'?'Завершить визит':'Отметить неявку';
@@ -171,7 +176,7 @@ function visits(){
    }
   }
  }
- if(!list.children.length)list.textContent='Визитов за этот период нет.';
+ if(!list.children.length)list.textContent='По выбранным условиям визитов нет.';
 }
 function report(){
  const list=el('metrics');
@@ -207,8 +212,11 @@ function render(){
  const team=data.team.filter(x=>x.salon===branch());
  historyRows=data.history.filter(x=>x.salon===branch());
  const completed=historyRows.filter(x=>x.status==='completed');
- el('stats').textContent='За всё время · Клиентов: '+new Set(historyRows.map(v=>v.client)).size+
-  ' · Завершено: '+completed.length+' · Стоимость оказанных услуг: '+money(completed.reduce((sum,x)=>sum+x.price,0));
+ const stats=el('stats');
+ stats.replaceChildren();
+ for(const [title,value] of [['Клиенты',new Set(historyRows.map(v=>v.client)).size],['Завершено визитов',completed.length],['Стоимость оказанных услуг',money(completed.reduce((sum,x)=>sum+x.price,0))]]){
+  add(add(stats,'article',title),'strong',String(value));
+ }
  const employee=el('employee'),service=el('service');
  employee.reset();service.reset();
  employee.elements.name.readOnly=false;
@@ -257,6 +265,8 @@ for(const id of ['employee','service']){
 el('search').oninput=clients;
 el('salon').onchange=render;
 el('day').value=dayOf(Date.now());
+el('visitFilter').onchange=visits;
+el('currentDay').onclick=()=>{el('day').value=dayOf(Date.now());visits()};
 el('day').onchange=visits;
 el('all').onclick=()=>{el('day').value='';visits()};
 async function init(){

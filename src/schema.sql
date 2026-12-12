@@ -146,3 +146,31 @@ CREATE TABLE IF NOT EXISTS staff_access (
  CHECK ((account IS NULL) <> (digest IS NULL))
 );
 CREATE INDEX IF NOT EXISTS staff_by_account ON staff_access(account);
+
+CREATE TABLE IF NOT EXISTS ledger (
+ id INTEGER PRIMARY KEY, salon INTEGER NOT NULL REFERENCES salons(id),
+ author INTEGER NOT NULL REFERENCES accounts(id), recorded INTEGER NOT NULL,
+ request TEXT NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL,
+ amount INTEGER NOT NULL CHECK(amount>0), visit INTEGER REFERENCES visits(id),
+ employee INTEGER REFERENCES employees(id), note TEXT NOT NULL, source TEXT NOT NULL DEFAULT 'manual',
+ reversal INTEGER UNIQUE REFERENCES ledger(id), UNIQUE(salon,request)
+);
+CREATE INDEX IF NOT EXISTS ledger_month ON ledger(salon,day);
+CREATE INDEX IF NOT EXISTS ledger_visit ON ledger(visit);
+CREATE TABLE IF NOT EXISTS period_events (
+ id INTEGER PRIMARY KEY, salon INTEGER NOT NULL REFERENCES salons(id),
+ author INTEGER NOT NULL REFERENCES accounts(id), recorded INTEGER NOT NULL,
+ month TEXT NOT NULL, closed INTEGER NOT NULL, reason TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS period_history ON period_events(salon,month,id);
+CREATE TABLE IF NOT EXISTS plan_events (
+ external_id TEXT PRIMARY KEY, salon INTEGER NOT NULL REFERENCES salons(id),
+ plan TEXT NOT NULL, amount INTEGER NOT NULL, valid_from TEXT NOT NULL, valid_until TEXT NOT NULL,
+ terms TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS pay_rules (
+ id INTEGER PRIMARY KEY, employee INTEGER NOT NULL REFERENCES employees(id),
+ month TEXT NOT NULL, base INTEGER NOT NULL, percent INTEGER NOT NULL,
+ author INTEGER NOT NULL REFERENCES accounts(id), recorded INTEGER NOT NULL, reason TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS monthly_rates ON pay_rules(employee,month,id);
