@@ -53,3 +53,43 @@ INSERT OR IGNORE INTO services(employee,title,price,minutes)
  SELECT e.id,o.service,o.price,(o.ends-o.starts)/60000
  FROM openings o JOIN employees e ON e.salon=o.salon AND e.staff_key=o.master
  WHERE o.id IN (SELECT MAX(id) FROM openings GROUP BY salon,master,service);
+
+CREATE TABLE IF NOT EXISTS favorites (
+ account INTEGER NOT NULL REFERENCES accounts(id),
+ salon INTEGER NOT NULL REFERENCES salons(id),
+ PRIMARY KEY(account,salon)
+);
+CREATE TABLE IF NOT EXISTS reviews (
+ visit INTEGER PRIMARY KEY REFERENCES visits(id),
+ stars INTEGER NOT NULL CHECK(stars BETWEEN 1 AND 5),
+ comment TEXT NOT NULL CHECK(length(comment)<=600),
+ created INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS notices (
+ id INTEGER PRIMARY KEY, recipient INTEGER NOT NULL REFERENCES accounts(id),
+ visit INTEGER NOT NULL REFERENCES visits(id), event TEXT NOT NULL,
+ seen INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS notices_inbox ON notices(recipient,id);
+CREATE TRIGGER IF NOT EXISTS request_notice AFTER INSERT ON visits
+BEGIN
+ INSERT INTO notices(recipient,visit,event)
+ SELECT s.owner,NEW.id,'requested' FROM salons s JOIN openings o ON o.salon=s.id WHERE o.id=NEW.opening;
+END;
+CREATE TRIGGER IF NOT EXISTS decision_notice AFTER UPDATE OF status ON visits
+WHEN OLD.status<>NEW.status
+BEGIN
+ INSERT INTO notices(recipient,visit,event)
+ SELECT CASE WHEN NEW.status='cancelled' THEN s.owner ELSE NEW.client END,NEW.id,NEW.status
+ FROM salons s JOIN openings o ON o.salon=s.id WHERE o.id=NEW.opening;
+END;
+CREATE TRIGGER IF NOT EXISTS outcome_notice AFTER INSERT ON outcomes
+BEGIN
+ INSERT INTO notices(recipient,visit,event) SELECT client,id,NEW.result FROM visits WHERE id=NEW.visit;
+END;
+CREATE TRIGGER IF NOT EXISTS review_notice AFTER INSERT ON reviews
+BEGIN
+ INSERT INTO notices(recipient,visit,event)
+ SELECT s.owner,v.id,'review' FROM visits v JOIN openings o ON o.id=v.opening
+ JOIN salons s ON s.id=o.salon WHERE v.id=NEW.visit;
+END;

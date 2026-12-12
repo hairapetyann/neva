@@ -1,7 +1,10 @@
+import {market,inbox} from './market.ts';
 import {studio} from './studio.ts';
 import type {DatabaseSync} from 'node:sqlite';
 
 export function booking(db:DatabaseSync, user:number, method:string, path:string, body:any) {
+ if(path==='/api/market')return market(db,user,method,body);
+ if(path==='/api/inbox')return inbox(db,user,method,body);
  if(path==='/api/studio')return studio(db,user,method,body);
  const now=Date.now();
  const joins=' FROM visits v JOIN openings o ON o.id=v.opening JOIN salons s ON s.id=o.salon ';

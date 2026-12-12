@@ -19,8 +19,13 @@ button,summary{cursor:pointer}button{background:#362530;color:white}button:disab
 <label>Салон<select id="salon"></select></label>
 <p id="stats"></p>
 <div class="row" id="tabs">
-<button data-pane="team">Мастера</button><button data-pane="services">Услуги</button><button data-pane="clients">Клиенты</button><button data-pane="today">Визиты</button>
+<button data-pane="team">Мастера</button><button data-pane="services">Услуги</button><button data-pane="clients">Клиенты</button><button data-pane="today">Визиты</button><button data-pane="report">Аналитика</button>
 </div>
+<section id="report" hidden>
+<h2>Результаты по датам визитов</h2>
+<div class="row"><label>С<input id="from" type="date"></label><label>По<input id="until" type="date"></label><button id="month">Текущий месяц</button><button id="period">Всё время</button></div>
+<div id="metrics"></div>
+</section>
 <section id="team">
 <form id="employee"><label>Имя и фамилия мастера<input name="name" maxlength="100" required></label>
 <label>Специализация<input name="specialty" maxlength="100"></label><button>Сохранить мастера</button></form>
@@ -133,6 +138,36 @@ function visits(){
  }
  if(!list.children.length)list.textContent='Визитов за этот период нет.';
 }
+function report(){
+ const list=el('metrics');
+ list.replaceChildren();
+ const from=el('from').value,until=el('until').value;
+ if(from&&until&&from>until){list.textContent='Дата начала позже даты окончания';return}
+ const selected=historyRows.filter(v=>(!from||dayOf(v.starts)>=from)&&(!until||dayOf(v.starts)<=until));
+ if(!selected.length){list.textContent='За этот период нет подтверждённых визитов.';return}
+ function summary(title,rows){
+  const box=add(list,'article','');
+  add(box,'strong',title);
+  const done=rows.filter(v=>v.status==='completed');
+  const absent=rows.filter(v=>v.status==='absent').length;
+  const total=done.reduce((sum,v)=>sum+v.price,0);
+  const customers=new Map();
+  for(const visit of done)customers.set(visit.client,(customers.get(visit.client)||0)+1);
+  const repeats=[...customers.values()].filter(n=>n>1).length;
+  add(box,'p','Завершено: '+done.length+' · Неявки: '+absent+' · Без отметки: '+(rows.length-done.length-absent));
+  add(box,'p','Стоимость оказанных услуг: '+money(total)+' · Средняя стоимость визита: '+(done.length?money(Math.round(total/done.length)):'—'));
+  add(box,'p','Обслужено клиентов: '+customers.size+' · Из них приходили несколько раз за период: '+repeats);
+ }
+ summary('Весь салон',selected);
+ for(const name of new Set(selected.map(v=>v.master)))summary(name,selected.filter(v=>v.master===name));
+}
+el('from').onchange=el('until').onchange=report;
+el('month').onclick=()=>{
+ el('from').value=dayOf(Date.now()).slice(0,8)+'01';
+ el('until').value=dayOf(Date.now());
+ report();
+};
+el('period').onclick=()=>{el('from').value=el('until').value='';report()};
 function render(){
  const team=data.team.filter(x=>x.salon===branch());
  historyRows=data.history.filter(x=>x.salon===branch());
@@ -171,7 +206,7 @@ function render(){
   });
   action(controls,x.archived?'Вернуть из архива':'В архив',()=>save({action:'archive',id:x.id,archived:!x.archived}));
  }
- clients();visits();
+ clients();visits();report();
 }
 for(const id of ['employee','service']){
  const form=el(id);

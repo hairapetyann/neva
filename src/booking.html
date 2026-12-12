@@ -1,8 +1,14 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Запись · Néva</title><style>body{background:#fff8fa;color:#30232a;font:16px/1.5 system-ui;margin:auto;max-width:900px;padding:24px}article,form{background:white;border:1px solid #dbced4;border-radius:16px;padding:16px;margin:10px 0}label{display:grid;margin:8px 0}button,input,select{font:inherit;padding:8px;border-radius:9px;border:1px solid #ccbfc4}button{background:#352831;color:white;cursor:pointer;margin:4px}h1,h2{font-weight:500}a{color:#63354b}input,select{min-width:0;max-width:100%;box-sizing:border-box}summary{cursor:pointer}article{overflow-wrap:anywhere}#filters{display:flex;flex-wrap:wrap;align-items:center;gap:12px}#msg:not(:empty){position:sticky;top:0;background:#fff1f4;padding:12px}</style>
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Запись · Néva</title><style>body{background:#fff8fa;color:#30232a;font:16px/1.5 system-ui;margin:auto;max-width:900px;padding:24px}article,form{background:white;border:1px solid #dbced4;border-radius:16px;padding:16px;margin:10px 0}label{display:grid;margin:8px 0}button,input,select{font:inherit;padding:8px;border-radius:9px;border:1px solid #ccbfc4}button{background:#352831;color:white;cursor:pointer;margin:4px}h1,h2{font-weight:500}a{color:#63354b}input,select{min-width:0;max-width:100%;box-sizing:border-box}summary{cursor:pointer}article{overflow-wrap:anywhere}#filters{display:flex;flex-wrap:wrap;align-items:center;gap:12px}#msg:not(:empty){position:sticky;top:0;background:#fff1f4;padding:12px}textarea{font:inherit;min-width:0;border-radius:10px;padding:10px}#notices strong{display:block;margin:12px 0}summary{padding:8px 0}article>div{margin:6px 0}</style>
 <a href="/">Мой аккаунт</a><h1>Услуги и записи</h1><p role="status" id="msg"></p>
+<details><summary id="noticeTitle">Уведомления</summary><div id="notices"></div></details>
+<details><summary>Избранные салоны</summary><div id="saved"></div></details>
+<a href="#visits">К моим записям</a>
 <p id="manage" hidden><a href="/studio">Команда, услуги и клиенты</a></p><details id="studio" hidden><summary>Опубликовать свободное время</summary><form id="offer"><label>Салон<select name="salon"></select></label><label>Сохранённые услуги<select id="catalog"></select></label><label>Услуга<input name="service" required maxlength="100"></label><label>Мастер<input name="master" required maxlength="100"></label><label>Начало по Еревану<input name="date" type="datetime-local" required></label><label>Длительность, мин<input name="minutes" type="number" min="5" max="480" required></label><label>Цена, ֏<input name="price" type="number" min="0" required></label><label>Количество окон<input name="count" type="number" min="1" max="32" required value="1"></label><label>Перерыв между визитами, мин<input name="breakMinutes" type="number" min="0" max="180" required value="0"></label><output id="preview"></output><button>Опубликовать</button></form></details>
 <div id="filters"><label>Календарь по Еревану<input type="date" id="day"></label><label id="branchLabel" hidden>Салон<select id="branch"></select></label><label>Мастер<select id="staff"></select></label><button id="clear">Все даты</button></div>
-<h2>Свободное время</h2><label>Поиск услуги, мастера или салона<input type="search" id="query"></label><section id="slots"></section><h2>Записи</h2><section id="visits"></section>
+<h2>Свободное время</h2><label>Поиск услуги, мастера или салона<input type="search" id="query"></label><label>Порядок предложений<select id="order"><option value="time">Ближайшее время</option><option value="price">Сначала дешевле</option><option value="rating">По рейтингу салона</option></select></label>
+<label>Цена до, ֏<input id="budget" type="number" min="0"></label>
+<label style="display:block"><input type="checkbox" id="savedOnly"> Только избранные салоны</label>
+<section id="slots"></section><h2>Записи</h2><section id="visits"></section>
 <script>
 const el=id=>document.getElementById(id);
 let openings=[],mine=new Set();
@@ -10,7 +16,120 @@ const date=v=>new Intl.DateTimeFormat('ru',{dateStyle:'short',timeStyle:'short',
 async function api(path,data){const r=await fetch('/api/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{});const v=await r.json();if(!r.ok)throw Error(v.error);return v}
 function card(parent,lines){const a=document.createElement('article');for(const line of lines){const p=document.createElement('div');p.textContent=line;a.append(p)}parent.append(a);return a}
 function button(a,title,data,path="visits"){const b=document.createElement('button');b.textContent=title;b.onclick=async()=>{b.disabled=true;try{await api(path,data);el('msg').textContent='Изменения сохранены';await refresh()}catch(e){await refresh().catch(()=>{});el('msg').textContent=e.message}finally{b.disabled=false}};a.append(b)}
-function draw(){const parent=el('slots');parent.replaceChildren();const q=el('query').value.trim().toLowerCase();for(const o of openings.filter(matches).filter(o=>[o.service,o.master,o.name,o.address].join(' ').toLowerCase().includes(q))){const a=card(parent,[o.service+' · '+o.price+' ֏',o.name+' · '+o.address,o.master+' · '+date(o.starts)+' · '+(o.ends-o.starts)/60000+' мин']);if(mine.has(o.salon))button(a,'Закрыть окно',{close:o.id},'schedule');else button(a,'Отправить заявку',{opening:o.id})}if(!parent.children.length)parent.textContent='Свободных окон не найдено.'}
+let directory={ratings:[],reviewed:[],favorites:[]};
+function add(parent,tag,text){
+ const node=document.createElement(tag);
+ node.textContent=text;
+ parent.append(node);
+ return node;
+}
+function rating(id){return directory.ratings.find(item=>item.salon===id)}
+function salonInfo(parent,id){
+ const score=rating(id);
+ const saved=directory.favorites.some(x=>x.id===id);
+ button(parent,saved?'Убрать из избранного':'В избранное',{action:'favorite',salon:id,enabled:!saved},'market');
+ if(!score)return;
+ const details=add(parent,'details','');
+ add(details,'summary','★ '+score.score+' · Отзывов: '+score.total);
+ details.ontoggle=async()=>{
+  if(!details.open||details.children.length>1)return;
+  try{
+   const comments=await api('market',{action:'comments',salon:id});
+   for(const item of comments){
+    add(details,'p','★ '+item.stars+' · '+item.service+' · '+item.master);
+    if(item.comment)add(details,'div',item.comment);
+   }
+  }catch(error){el('msg').textContent=error.message}
+ };
+}
+function draw(){
+ const parent=el('slots');
+ parent.replaceChildren();
+ const q=el('query').value.trim().toLowerCase();
+ const sort=el('order').value;
+ const limit=el('budget').value;
+ const rows=openings.filter(matches).filter(o=>
+  [o.service,o.master,o.name,o.address].join(' ').toLowerCase().includes(q)
+  && (!limit||o.price<=Number(limit))
+  && (!el('savedOnly').checked||directory.favorites.some(f=>f.id===o.salon)));
+ if(sort==='price')rows.sort((a,b)=>a.price-b.price);
+ if(sort==='rating')rows.sort((a,b)=>(rating(b.salon)?.score||0)-(rating(a.salon)?.score||0));
+ const groups=new Map();
+ for(const o of rows){
+  const key=JSON.stringify([o.salon,o.service,o.master,o.price,o.ends-o.starts]);
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(o);
+ }
+ for(const group of groups.values()){
+  const o=group[0];
+  const a=card(parent,[o.service+' · '+o.price+' ֏',o.name+' · '+o.address,o.master+' · '+(o.ends-o.starts)/60000+' мин']);
+  salonInfo(a,o.salon);
+  for(const slot of group){
+   const line=add(a,'div',date(slot.starts)+' ');
+   if(mine.has(o.salon))button(line,'Закрыть окно',{close:slot.id},'schedule');
+   else button(line,'Отправить заявку',{opening:slot.id});
+  }
+ }
+ if(!rows.length)parent.textContent='Свободных окон по этим фильтрам нет.';
+}
+function review(parent,visit){
+ const prior=directory.reviewed.find(item=>item.visit===visit.id);
+ if(prior){add(parent,'p','Ваша оценка: '+prior.stars+' из 5');return}
+ const form=add(parent,'form','');
+ const stars=add(add(form,'label','Оценка'),'select','');
+ stars.add(new Option('Выберите оценку',''));
+ stars.required=true;
+ for(let n=5;n>0;n--)stars.add(new Option(n+' из 5',n));
+ const comment=add(add(form,'label','Публичный отзыв о визите'),'textarea','');
+ comment.maxLength=600;
+ const submit=add(form,'button','Опубликовать отзыв');
+ form.onsubmit=async event=>{
+  event.preventDefault();
+  submit.disabled=true;
+  try{
+   await api('market',{action:'review',visit:visit.id,stars:Number(stars.value),comment:comment.value});
+   el('msg').textContent='Отзыв опубликован';
+   await refresh();
+  }catch(error){el('msg').textContent=error.message;submit.disabled=false}
+ };
+}
+function favorites(){
+ const list=el('saved');
+ list.replaceChildren();
+ for(const item of directory.favorites){
+  const a=card(list,[item.name+' · '+item.address]);
+  salonInfo(a,item.id);
+  const show=add(a,'button','Свободное время');
+  show.onclick=()=>{
+   for(const id of ['query','day','staff','budget'])el(id).value='';
+   el('branch').value=item.id;
+   el('savedOnly').checked=false;
+   render();
+   el('slots').scrollIntoView();
+  };
+ }
+ if(!list.children.length)list.textContent='Здесь появятся сохранённые салоны.';
+}
+const events={requested:'Новая заявка',confirmed:'Запись подтверждена',declined:'Салон отказал',cancelled:'Клиент отменил запись',completed:'Можно оставить отзыв',absent:'Отмечена неявка',review:'Новый отзыв'};
+let inboxVersion=0;
+async function notifications(){
+ const version=++inboxVersion;
+ const {items,unread}=await api('inbox');
+ if(version!==inboxVersion)return;
+ el('noticeTitle').textContent='Уведомления'+(unread?' · '+unread+' новых':'');
+ const list=el('notices');
+ list.replaceChildren();
+ if(!items.length)list.textContent='Уведомлений пока нет.';
+ if(unread){
+  const read=add(list,'button','Отметить все прочитанными');
+  read.onclick=async()=>{
+   try{await api('inbox',{through:items[0].id});await notifications()}
+   catch(error){el('msg').textContent=error.message}
+  };
+ }
+ for(const item of items)add(list,item.seen?'p':'strong',events[item.event]+' · '+item.name+' · '+item.service+' · '+date(item.starts));
+}
+setInterval(()=>{if(!document.hidden)notifications().catch(()=>{})},30000);
 const labels={completed:'Визит завершён',absent:'Неявка',pending:'На подтверждении',confirmed:'Подтверждено',declined:'Салон отказал',cancelled:'Отменено',expired:'Время ожидания истекло'};
 
 const form=el('offer');
@@ -56,6 +175,8 @@ function render(){
  parent.replaceChildren();
  for(const x of visits.filter(matches)){
   const a=card(parent,[x.service+' · '+x.name,x.master+' · '+date(x.starts),x.price+' ֏ · '+labels[x.status]]);
+  salonInfo(a,x.salon);
+  if(x.mine&&x.status==='completed')review(a,x);
   if(x.starts<=Date.now())continue;
   if(x.managing&&x.status==='pending'){
    button(a,'Подтвердить',{id:x.id,status:'confirmed'});
@@ -67,14 +188,20 @@ function render(){
 }
 async function refresh(){
  const current=++revision;
- const [o,v,s,schedule]=await Promise.all([api('openings'),api('visits'),api('salons'),api('schedule')]);
+ const [o,v,s,schedule,market]=await Promise.all([api('openings'),api('visits'),api('salons'),api('schedule'),api('market')]);
  if(current!==revision)return;
+ directory=market;
+ favorites();
+ notifications().catch(error=>el('msg').textContent=error.message);
  openings=o;visits=v;catalog=schedule.catalog;
  mine=new Set(s.salons.map(x=>x.id));
- el('manage').hidden=el('studio').hidden=el('branchLabel').hidden=!mine.size;
+ el('manage').hidden=el('studio').hidden=!mine.size;
+ el('branchLabel').hidden=false;
  const branches=()=>s.salons.map(x=>new Option(x.name+' · '+x.address,x.id));
  options(form.elements.salon,branches());
- options(el('branch'),[new Option('Все салоны',''),...branches()]);
+ const locations=new Map([...s.salons,...directory.favorites].map(x=>[x.id,x.name+' · '+x.address]));
+ for(const x of [...o,...v])locations.set(x.salon,x.name+' · '+x.address);
+ options(el('branch'),[new Option('Все салоны',''),...Array.from(locations,([id,title])=>new Option(title,id))]);
  const masters=[...new Set([...o,...v].map(x=>x.master))].sort();
  options(el('staff'),[new Option('Все мастера',''),...masters.map(m=>new Option(m,m))]);
  fillCatalog();
@@ -82,7 +209,7 @@ async function refresh(){
 }
 for(const key of ['day','branch','staff'])el(key).onchange=render;
 el('clear').onclick=()=>{el('day').value='';render()};
-el('query').oninput=draw;
+for(const key of ['query','order','budget','savedOnly'])el(key).oninput=draw;
 form.onsubmit=async e=>{
  e.preventDefault();
  const d=Object.fromEntries(new FormData(form));
@@ -92,7 +219,8 @@ form.onsubmit=async e=>{
   const result=await api('openings',{...d,salon:+d.salon,minutes:+d.minutes,price:+d.price,count:+d.count,breakMinutes:+d.breakMinutes,starts:Date.parse(d.date+':00+04:00')});
   el('day').value=d.date.slice(0,10);
   el('branch').value=d.salon;
-  el('staff').value=el('query').value='';
+  el('staff').value=el('query').value=el('budget').value='';
+  el('savedOnly').checked=false;
   form.elements.date.value='';
   preview();
   el('msg').textContent='Опубликовано окон: '+result.ids.length;
@@ -102,5 +230,5 @@ form.onsubmit=async e=>{
 };
 function reload(){refresh().catch(e=>el('msg').textContent=e.message)}
 reload();
-window.onfocus=reload;
+window.onfocus=()=>{if(!document.querySelector('#visits textarea'))reload();else notifications().catch(()=>{})};
 </script></html>
