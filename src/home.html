@@ -99,6 +99,7 @@ details{margin:16px 0}#msg:not(:empty){padding:12px;color:#7b5646}
 <form id="search" action="/discover"><input aria-label="Поиск услуг" name="q" placeholder="Услуга или салон" maxlength="100"><button>Найти</button></form>
 <a class="pill primary" id="agenda" href="/booking" hidden>Открыть расписание</a>
 </section>
+<section id="features" hidden><div class="sectionHead"><h2>Направления</h2><a href="/discover">Каталог услуг</a></div><div class="photoGrid"></div></section>
 <section class="overview"><div class="quickStrip" id="shortcuts"></div>
 <section id="business" hidden>
 <div id="metrics"></div>
@@ -108,10 +109,11 @@ details{margin:16px 0}#msg:not(:empty){padding:12px;color:#7b5646}
 </details>
 </section>
 <h2 id="nextTitle">Ближайшая запись</h2><div id="next"></div>
-<section id="scheduleToday" hidden><h2>Расписание на сегодня</h2></section><section id="explore" hidden><div class="stories"></div><h2>Работы мастеров</h2><div class="works"></div></section></section><section class="sections"><h2 id="toolsTitle">Мои разделы</h2><div id="tiles" class="grid"></div>
+<section id="scheduleToday" hidden><h2>Расписание на сегодня</h2></section><section id="explore" hidden><h2>Работы мастеров</h2><div class="works"></div></section></section><section class="sections"><h2 id="toolsTitle">Мои разделы</h2><div id="tiles" class="grid"></div>
 <div id="extras"><a class="pill" href="/staff">Кабинет мастера</a><a class="pill" href="/profile#help">Поддержка</a><a class="pill" id="admin" href="/admin" hidden>Администрирование</a>
 <button id="connect" hidden>Подключить бизнес-профиль</button></div>
 </section></main>
+<dialog id="picker" aria-labelledby="pickTitle"><div class="sectionHead"><h2 id="pickTitle"></h2><button id="exitPick" aria-label="Закрыть">×</button></div><div id="options" aria-live="polite"></div><a class="pill" id="allOffers" href="/discover">Каталог услуг</a></dialog>
 <script>
 const el=id=>document.getElementById(id);
 const day=ms=>new Date(ms+14400000).toISOString().slice(0,10);
@@ -154,21 +156,50 @@ function showVisit(row,business){
  add(info,'small',row.status==='confirmed'?'Подтверждено':(business?'Ответьте до ':'Ожидаем ответ до ')+time(row.expires));
  link(box,'/booking#visit-'+row.id,business&&row.status==='pending'?'Рассмотреть':'Подробнее');
 }
-const P={hair:["#cfc2ee","#f6ae94"],nails:["#e9c3b6","#c9a591"],face:["#b9dcc3","#cfc2ee"],spa:["#f3dcd4","#f6ae94"]};
-const SH={
-hair:'<g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".85"><path d="M40 -5c40 25-40 45 0 65s-30 45 0 90"/><path d="M85 -5c40 25-40 45 0 65s-30 45 0 90"/><path d="M130 -5c40 25-40 45 0 65s-30 40 0 90"/></g><circle cx="165" cy="35" r="14" fill="#fff" opacity=".6"/>',
-nails:'<g fill="#fff" opacity=".92">'+[28,62,96,130].map((x,i)=>`<rect x="${x}" y="${[48,28,22,44][i]}" width="28" height="110" rx="14"/>`).join("")+'</g><g fill="#c6475f" opacity=".85">'+[28,62,96,130].map((x,i)=>`<rect x="${x+4}" y="${[52,32,26,48][i]}" width="20" height="26" rx="9"/>`).join("")+'</g>',
-face:'<ellipse cx="100" cy="72" rx="44" ry="58" fill="#fff" opacity=".85"/><path d="M78 62q8-8 16 0M106 62q8-8 16 0M88 94q12 10 24 0" stroke="#6b4a3c" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="40" cy="30" rx="22" ry="9" fill="#fff" opacity=".6" transform="rotate(-30 40 30)"/><ellipse cx="164" cy="112" rx="22" ry="9" fill="#fff" opacity=".6" transform="rotate(-30 164 112)"/>',
-spa:'<g fill="#fff"><ellipse cx="100" cy="112" rx="46" ry="14" opacity=".9"/><ellipse cx="100" cy="86" rx="34" ry="11" opacity=".8"/><ellipse cx="100" cy="64" rx="22" ry="9" opacity=".7"/></g><path d="M30 120c20-20 20-50 0-70M170 120c-20-20-20-50 0-70" stroke="#fff" stroke-width="5" fill="none" opacity=".6" stroke-linecap="round"/>'};
-let _a=0;function art(k){const[a,b]=P[k],id="g"+(++_a);return `<svg class="illustration" viewBox="0 0 200 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="200" height="140" fill="url(#${id})"/>${SH[k]}</svg>`}
-
+const artKind=service=>(/manic|pedic|nail|մատնահարդ|ոտնահարդ|մանիկյուր|պեդիկյուր|маник|педик|ногт/i.test(service)?'nails':/face|facial|դեմք|դեմքի|лиц|космет|чистк/i.test(service)?'face':/massage|spa|մերս|սպա|масс|спа/i.test(service)?'spa':/hair|coloring|մազ|սանրվածք|ներկում|волос|стриж|окраш|уклад/i.test(service)?'hair':'other');
+let selection=0;
+el('exitPick').onclick=()=>el('picker').close();
+async function pick(kind,title){
+ const token=++selection, list=el('options');
+ el('pickTitle').textContent=title;
+ el('allOffers').href='/discover?kind='+kind;
+ list.textContent='Загружаем…';
+ el('picker').showModal();el('picker').scrollTop=0;
+ try{
+  const {services,slots}=await request('/api/directory');
+  if(token!==selection)return;
+  list.replaceChildren();
+  const times=new Map();
+  for(const slot of slots){
+   if(!times.has(slot.serviceId))times.set(slot.serviceId,[]);
+   times.get(slot.serviceId).push(slot);
+  }
+  const matching=services.filter(x=>artKind(x.service)===kind);
+  matching.sort((a,b)=>Number(times.has(b.serviceId))-Number(times.has(a.serviceId)));
+  const fmt=new Intl.DateTimeFormat(document.documentElement.lang,{timeZone:'Asia/Yerevan',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  for(const x of matching){
+   const card=add(list,'article','');
+   if(x.photo){const img=add(card,'img','');img.src='/photo/'+x.photo;img.alt=x.master;img.loading='lazy'}
+   add(card,'strong',x.service);
+   add(card,'small',[x.name,x.master,x.minutes+' мин'].join(' · '));
+   const free=times.get(x.serviceId)||[];
+   if(!free.length){add(card,'p',x.price.toLocaleString()+' ֏');add(card,'small','Свободное время появится после публикации расписания.')}
+   for(const slot of free.slice(0,3)){
+    const q=new URLSearchParams({salon:x.salon,service:x.service,master:x.staff_key,opening:slot.id});
+    link(card,'/booking?'+q,fmt.format(slot.starts)+' · '+slot.price.toLocaleString()+' ֏');
+   }
+   link(card,'/discover?'+new URLSearchParams({salon:x.salon,service:x.service,master:x.staff_key}),'Подробнее');
+  }
+  if(!matching.length)list.textContent='Пока нет опубликованных услуг.';
+ }catch(e){list.textContent=e.message}
+}
 async function explore(){
- const box=el('explore'),stories=box.querySelector('.stories'),works=box.querySelector('.works');
+ const box=el('explore'),stories=document.querySelector('.photoGrid'),works=box.querySelector('.works');
  for(const [kind,title] of [['hair','Волосы'],['nails','Ногти'],['face','Лицо'],['spa','Массаж']]){
-  const a=link(stories,'/discover?kind='+kind,'');a.className='story';
-  add(a,'i','').innerHTML=art(kind);add(a,'span',title);
+  const a=add(stories,'button','');a.className='photoCard '+kind;a.onclick=()=>pick(kind,title);
+  add(a,'i','');add(a,'span',title);
  }
- box.hidden=false;box.querySelector('h2').hidden=true;
+ el('features').hidden=false;
  const {services}=await request('/api/directory');
  const seen=new Set();
  for(const item of services){
@@ -178,7 +209,7 @@ async function explore(){
   const img=add(a,'img','');img.src='/photo/'+item.photo;img.alt=item.master;img.loading='lazy';
   add(a,'span',item.service);if(seen.size===12)break;
  }
- box.querySelector('h2').hidden=!seen.size;
+ box.hidden=!seen.size;
 }
 function headingDate(ms){
  const lang=document.documentElement.lang;
@@ -253,9 +284,6 @@ async function start(){
    link(box,'/discover','Выбрать услугу');
   }
   if(enabled.includes('nearby'))tile('/tools?tab=nearby','Рядом со мной','Карта и расстояние');
-  tile('/discover','Каталог услуг','Салоны, цены и время');
-  tile('/booking#appointments','Мои записи','Предстоящие визиты и история');
-  tile('/booking#saved','Избранное','Сохранённые салоны');
   tile('/booking#waitList','Лист ожидания','Освободившееся время');
   tile('/booking#notices','Уведомления','Ответы и изменения');
   tile('/profile','Профиль','Личные данные и безопасность');

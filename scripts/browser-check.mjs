@@ -121,6 +121,20 @@ try{
   await page.fill('[name=password]','example-test-password');
   await fit();
   await page.click('#submit');
+  await page.locator('#checkSlot').waitFor();
+  await page.goto(base+'/home');
+  await page.locator('.photoCard.hair').waitFor();
+  await fit();
+  assert.ok(await page.evaluate(async()=>{
+   const cards=[...document.querySelectorAll('.photoCard')].map(e=>e.getBoundingClientRect());
+   const bounds=s=>document.querySelector(s).getBoundingClientRect();
+   const close=(a,b)=>Math.abs(a-b)<1;
+   const img=new Image();img.src='/beauty.webp';await img.decode();
+   return cards.length===4&&close(cards[0].left,bounds('.overview').left)&&close(cards[3].right,bounds('.sections').right)
+    &&(innerWidth<760?close(cards[0].left,cards[2].left):close(cards[2].left,bounds('.sections').left));
+  }));
+  await page.click('.photoCard.hair');
+  await page.locator('#options article').filter({hasText:name}).locator('a[href^="/booking?"]').first().click();
   await page.click('#checkSlot');
   await page.click('#more');
   await page.locator('#lines article').waitFor();

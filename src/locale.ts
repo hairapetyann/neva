@@ -74,6 +74,9 @@ const dictionary=new Map<string,string[]>(`Главная|Գլխավոր|Home
 Визиты|Այցեր|Visits
 Скидки|Զեղչեր|Discounts
 Сегодня|Այսօր|Today
+Закрыть|Փակել|Close
+Направления|Ուղղություններ|Categories
+Свободное время появится после публикации расписания.|Ազատ ժամերը կհայտնվեն գրաֆիկը հրապարակելուց հետո։|Times will appear when the schedule is published.
 Фото профиля|Պրոֆիլի նկար|Profile photo
 Удалить фото|Ջնջել նկարը|Remove photo
 Задачи смены|Հերթափոխի առաջադրանքներ|Shift checklist
