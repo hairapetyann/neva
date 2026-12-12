@@ -28,7 +28,7 @@ let browser;
 try{
  browser=await chromium.launch({channel:'chrome'});
  const errors=[];
- for(const width of [360,1280]){
+ for(const width of [360,390,1280]){
   const business=await browser.newPage({viewport:{width,height:850}});
   business.setDefaultTimeout(10000);
   business.on('pageerror',error=>{errors.push(error.message);console.error(error.message)});

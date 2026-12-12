@@ -6,21 +6,22 @@ button,summary{cursor:pointer}button:disabled{opacity:.5}
 label{display:grid;margin:10px 0;gap:5px}article,form,details{margin:14px 0}
 #week,#filters{display:flex;overflow:auto;gap:5px}
 #week button{min-width:0;flex:1;margin:0;padding:10px 1px;font-size:13px;white-space:pre-line;border-radius:16px}
-button[aria-pressed=false]{color:#482332;background:white}
+button[aria-pressed=false]{color:#6b4a3c;background:white}
 #board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px}
 #board article{border-left:4px solid #789485;padding:14px}
 #board article[data-state=pending]{border-color:#d59f40}
-#board article[data-state=confirmed]{border-color:#b55882;background:#fff1f6}
-#board h2{font-size:20px}small{display:block;color:#714d60}
+#board article[data-state=confirmed]{border-color:#7b5646;background:#fbf5f2}
+#board h2{font-size:20px}small{display:block;color:#7b5646}
 dialog{max-width:min(92%,430px);width:100%;border:0;border-radius:24px;padding:20px}
-dialog::backdrop{background:#35223066}
+dialog::backdrop{background:#2d242366}
 #messages{max-height:46vh;overflow:auto}
 #messages article{max-width:86%;width:fit-content;white-space:pre-wrap;padding:14px}
-#messages .mine{background:#f6dce6;margin-left:auto}
+#messages .mine{background:#f0dfd9;margin-left:auto}
 iframe{border:0;width:100%;height:330px;border-radius:20px}
-#msg{position:sticky;top:0;background:#fff4f7;color:#812449}
+#msg{position:sticky;top:0;background:#fbf5f2;color:#6b4a3c}
 #msg:not(:empty){padding:12px}
-</style>
+
+</style><link rel="stylesheet" href="/theme.css">
 <nav><a href="/home">Главная</a><a href="/booking">Записи</a><a href="/profile">Профиль</a></nav>
 <h1 id="heading"></h1><p role="status" id="msg"></p>
 <label hidden id="branch">Салон<select id="salon"></select></label>

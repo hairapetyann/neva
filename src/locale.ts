@@ -166,6 +166,7 @@ const dictionary=new Map<string,string[]>(`Главная|Գլխավոր|Home
 Месяц|Ամիս|Month
 Журнал операций|Գործարքների մատյան|Transaction log
 Сохранено|Պահպանված է|Saved
+Салон подтверждает каждый визит отдельно.|Սրահը հաստատում է յուրաքանչյուր այցն առանձին։|The salon confirms each visit separately.
 За этот месяц записей пока нет.|Այս ամիս գրառումներ չկան։|No entries this month.
 Семья и приглашения|Ընտանիք և հրավերներ|Family and invitations
 Выбирайте получателя услуги перед отправкой заявки. Уведомления приходят на ваш аккаунт.|Նշեք այցելուին նախքան հայտը ուղարկելը։ Ծանուցումները կստանաք ձեր հաշվում։|Choose the visitor before submitting. Notifications go to your account.

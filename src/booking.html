@@ -1,4 +1,5 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Запись · Néva</title><style>body{background:#fff8fa;color:#30232a;font:16px/1.5 system-ui;margin:auto;max-width:900px;padding:24px}article,form{background:white;border:1px solid #dbced4;border-radius:16px;padding:16px;margin:10px 0}label{display:grid;margin:8px 0}button,input,select{font:inherit;padding:8px;border-radius:9px;border:1px solid #ccbfc4}button{background:#352831;color:white;cursor:pointer;margin:4px}h1,h2{font-weight:500}a{color:#63354b}input,select{min-width:0;max-width:100%;box-sizing:border-box}summary{cursor:pointer}article{overflow-wrap:anywhere}#filters{display:flex;flex-wrap:wrap;align-items:center;gap:12px}#msg:not(:empty){position:sticky;top:0;background:#fff1f4;padding:12px}textarea{font:inherit;min-width:0;border-radius:10px;padding:10px}#notices strong{display:block;margin:12px 0}summary{padding:8px 0}article>div{margin:6px 0}</style>
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Запись · Néva</title><style>body{background:#fbf5f2;color:#2d2423;font:16px/1.5 system-ui;margin:auto;max-width:900px;padding:24px}article,form{background:white;border:1px solid #e5cdc3;border-radius:16px;padding:16px;margin:10px 0}label{display:grid;margin:8px 0}button,input,select{font:inherit;padding:8px;border-radius:9px;border:1px solid #c9a591}button{background:#2d2423;color:white;cursor:pointer;margin:4px}h1,h2{font-weight:500}a{color:#6b4a3c}input,select{min-width:0;max-width:100%;box-sizing:border-box}summary{cursor:pointer}article{overflow-wrap:anywhere}#filters{display:flex;flex-wrap:wrap;align-items:center;gap:12px}#msg:not(:empty){position:sticky;top:0;background:#fbf5f2;padding:12px}textarea{font:inherit;min-width:0;border-radius:10px;padding:10px}#notices strong{display:block;margin:12px 0}summary{padding:8px 0}article>div{margin:6px 0}
+</style><link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/cabinet.css">
 <nav><a href="/discover">Каталог</a><a href="/">Мой аккаунт</a></nav><section id="chosen" hidden></section><h1>Услуги и записи</h1><p role="status" id="msg"></p>
 <details><summary id="noticeTitle">Уведомления</summary><div id="notices"></div></details>
@@ -22,7 +23,7 @@
 <p id="serviceInfo"></p><p id="loyalty"></p>
 <label id="who">Для кого<select id="person"></select></label><label>Промокод, если есть<input id="promo" maxlength="32"></label><button id="applyCode">Проверить</button>
 <p>Скидки не складываются. Выбираем наибольшую.</p>
-<p role="status" id="total"></p><button id="reserve" disabled>Отправить заявку</button><button id="more" disabled>Добавить к списку</button><button id="dismiss">Назад</button></dialog>
+<p role="status" id="total"></p><p class="nv-note">Салон подтверждает каждый визит отдельно.</p><button id="reserve" disabled>Отправить заявку</button><button id="more" disabled>Добавить к списку</button><button id="dismiss">Назад</button></dialog>
 <script>
 const el=id=>document.getElementById(id);
 const focusId=location.hash.slice(1);

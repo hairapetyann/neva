@@ -106,7 +106,7 @@ test('English and Armenian labels preserve search terms and option values across
   for(const lang of ['en','hy']){
    const page=localize(source,'neva_lang='+lang);
    assert.deepEqual(page.match(/ value="[^"]*"/g),source.match(/ value="[^"]*"/g),file);
-   const labels=page.replace(/const synonyms=.*$/m,'').replace(/ value="[^"]*"/g,'');
+   const labels=page.replace(/const (?:synonyms|artKind)=.*$/gm,'').replace(/ value="[^"]*"/g,'');
    assert.doesNotMatch(labels,/[а-яё]/i,file);
   }
  }

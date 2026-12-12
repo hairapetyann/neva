@@ -58,9 +58,9 @@ export const server = createServer(async(req,res)=>{
    res.writeHead(200,{'Content-Type':'application/javascript;charset=utf-8'});
    res.end(readFileSync(new URL('./navigation.js',import.meta.url)));return;
   }
-  if(req.method==='GET' && path==='/cabinet.css'){
+  if(req.method==='GET' && (path==='/cabinet.css'||path==='/theme.css')){
    res.writeHead(200,{'Content-Type':'text/css;charset=utf-8'});
-   res.end(readFileSync(new URL('./cabinet.css',import.meta.url)));return;
+   res.end(readFileSync(new URL('.'+path,import.meta.url)));return;
   }
   if(req.method==='GET' && (path==='/sw.js'||path==='/manifest.webmanifest')){
    res.writeHead(200,{'Content-Type':path==='/sw.js'?'application/javascript':'application/manifest+json'});

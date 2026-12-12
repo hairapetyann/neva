@@ -1,0 +1,25 @@
+/*neva-theme:start*/
+:root{--milk:#fbf5f2;--powder:#f3dcd4;--rose:#e9c3b6;--sand:#c9a591;--cocoa:#6b4a3c;--graphite:#2d2423;--lilac:#cfc2ee;--peach:#f6ae94;--line:#f0dfd9;--r-s:14px;--r-m:22px;--r-l:32px;--tap:44px}
+h1{font-weight:300;letter-spacing:-.04em}
+button,.pill,select,a.slot{min-height:var(--tap)}
+:focus-visible{outline:3px solid var(--cocoa);outline-offset:3px}
+@keyframes nvRise{from{opacity:0;transform:translateY(14px)}}
+@keyframes nvShim{to{background-position:-300% 0}}
+@keyframes nvFloat{50%{transform:translate(-14px,18px) scale(1.05)}}
+#results:empty{min-height:220px;border-radius:var(--r-m);background:linear-gradient(100deg,#f3e6e1 30%,#fff 50%,#f3e6e1 70%) 0 0/300% 100%}
+#results>article img{width:100%;height:160px;object-fit:cover;display:block}
+.art{height:130px;position:relative;overflow:hidden;background:linear-gradient(135deg,var(--lilac),var(--peach))}
+.art:after{content:"";position:absolute;width:120px;height:120px;border-radius:50%;right:-20px;top:-30px;background:radial-gradient(circle at 60% 30%,#fff,transparent 70%);opacity:.7}
+.art-nails{background:linear-gradient(135deg,var(--rose),var(--sand))}.art-face{background:linear-gradient(135deg,#b9dcc3,var(--lilac))}.art-spa{background:linear-gradient(135deg,var(--powder),var(--peach))}
+#reserve{width:100%;border-radius:28px;background:var(--graphite);color:#fff}
+#more{width:100%;border-radius:28px;background:#fff;color:var(--cocoa);border:1px solid var(--line)}
+.nv-note{margin:10px 0;padding:12px;border-radius:var(--r-s);background:var(--powder);color:var(--cocoa);font-size:13px}
+@media(prefers-reduced-motion:no-preference){
+#results:empty{animation:nvShim 1.2s linear infinite}
+#results>article,#next>article,#tiles>a,#visits>article,#metrics>a{animation:nvRise .5s both}
+#results>article:nth-child(2),#tiles>a:nth-child(2){animation-delay:.07s}#results>article:nth-child(3),#tiles>a:nth-child(3){animation-delay:.14s}#results>article:nth-child(n+4),#tiles>a:nth-child(n+4){animation-delay:.21s}
+#results>article,#tiles>a,.pill,button{transition:transform .2s,box-shadow .2s}
+#results>article:hover,#tiles>a:hover{transform:translateY(-3px)}button:active{transform:scale(.97)}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+/*neva-theme:end*/
