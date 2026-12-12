@@ -1,3 +1,4 @@
+import {publicSalon} from './salon.ts';
 import {booking} from './booking.ts';
 import {recover} from './recovery.ts';
 import {createServer} from 'node:http';
@@ -33,10 +34,25 @@ export const server = createServer(async(req,res)=>{
    res.end(Buffer.from(readFileSync(new URL('.'+path.replace('.png','.b64'),import.meta.url),'utf8'),'base64'));return;
   }
   if(req.method==='GET' && path==='/'){res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});res.end(html);return}
-  if(req.method==='GET' && (path==='/studio'||path==='/booking'||path==='/recovery')){
+  if(req.method==='GET' && (path==='/salon'||path==='/manage'||path==='/studio'||path==='/booking'||path==='/recovery')){
    res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});res.end(readFileSync(new URL('.'+path+'.html',import.meta.url)));return;
   }
-  const bookingRoute=path==='/api/waiting'||path==='/api/market'||path==='/api/inbox'||path==='/api/studio'||path==='/api/schedule'||path==='/api/openings'||path==='/api/visits';
+  const profile=path?.match(/^\/api\/public\/(\d+)$/);
+  if(req.method==='GET' && profile){
+   const data=publicSalon(db,Number(profile[1]));
+   return data?reply(200,data):reply(404,{error:'Страница салона недоступна'});
+  }
+  const photo=path?.match(/^\/photo\/(\d+)$/);
+  if(req.method==='GET' && photo){
+   const row=db.prepare(`SELECT p.image FROM portfolio p JOIN employees e ON e.id=p.employee
+    JOIN salons s ON s.id=e.salon LEFT JOIN showcases c ON c.salon=s.id
+    WHERE p.id=? AND (c.published=1 OR s.owner IN
+    (SELECT account FROM sessions WHERE token=? AND expires>?))`).get(photo[1],digest(token),Date.now());
+   if(!row)return reply(404,{error:'Фото недоступно'});
+   res.writeHead(200,{'Content-Type':'image/jpeg','X-Content-Type-Options':'nosniff'});
+   res.end(row.image as Uint8Array);return;
+  }
+  const bookingRoute=path==='/api/manage'||path==='/api/waiting'||path==='/api/market'||path==='/api/inbox'||path==='/api/studio'||path==='/api/schedule'||path==='/api/openings'||path==='/api/visits';
   const salonRoute = path?.match(/^\/api\/salons(?:\/([1-9]\d*))?$/);
   if(path === '/api/me' || path === '/api/business-profile' || salonRoute || bookingRoute){
    const user = db.prepare(`SELECT a.id, a.email FROM accounts a JOIN sessions s
@@ -47,7 +63,7 @@ export const server = createServer(async(req,res)=>{
     if(req.method==='POST'){
      if(req.headers.origin!==origin)return reply(403,{error:'Недопустимый источник запроса'});
      const parts=[];let size=0;
-     for await(const chunk of req){size+=chunk.length;if(size>4096)return reply(413,{error:'Слишком большой запрос'});parts.push(chunk)}
+     for await(const chunk of req){size+=chunk.length;if(size>(path==='/api/manage'?2000000:4096))return reply(413,{error:'Слишком большой запрос'});parts.push(chunk)}
      try{body=JSON.parse(Buffer.concat(parts).toString())||{}}catch{return reply(400,{error:'Некорректный запрос'})}
     }
     const [status,result]=booking(db,Number(user.id),req.method,path,body) as [number,object];

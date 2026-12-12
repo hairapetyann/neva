@@ -33,6 +33,11 @@ async function request(path, body){
 }
 async function loadAccount(){
  const user=await request('/api/me');
+ const selection=new URLSearchParams(location.search);
+ if(selection.has('salon')&&selection.has('service')){
+  location.replace('/booking?'+selection.toString());
+  return;
+ }
  render(user.email);
  if(user.accountType==='business'){
   el('title').textContent='Кабинет бизнеса';

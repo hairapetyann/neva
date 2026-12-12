@@ -1,8 +1,10 @@
+import {manage} from './salon.ts';
 import {market,inbox} from './market.ts';
 import {studio} from './studio.ts';
 import type {DatabaseSync} from 'node:sqlite';
 
 export function booking(db:DatabaseSync, user:number, method:string, path:string, body:any) {
+ if(path==='/api/manage')return manage(db,user,method,body);
  if(path==='/api/market')return market(db,user,method,body);
  if(path==='/api/inbox')return inbox(db,user,method,body);
  if(path==='/api/studio')return studio(db,user,method,body);
@@ -14,7 +16,7 @@ export function booking(db:DatabaseSync, user:number, method:string, path:string
  (SELECT 1 FROM visits d JOIN openings old ON old.id=d.opening WHERE d.client=? AND d.status='declined'
  AND old.salon=o.salon AND old.master=o.master AND old.starts=o.starts)`;
  if(method==='GET' && path==='/api/openings')
-  return [200,db.prepare('SELECT o.*,s.name,s.address'+available+' ORDER BY o.starts').all(now,now,user)];
+  return [200,db.prepare('SELECT o.*,s.name,s.address,(SELECT published FROM showcases WHERE salon=s.id) published'+available+' ORDER BY o.starts').all(now,now,user)];
  if(method==='GET' && path==='/api/visits')
   return [200,db.prepare(`SELECT v.id,v.opening,(SELECT original FROM transfers WHERE proposal=v.id) AS original,
    o.salon,o.service,o.master,o.price,o.starts,s.name,s.address,

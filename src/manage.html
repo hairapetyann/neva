@@ -1,0 +1,173 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Néva · Портфолио и смены</title>
+<style>
+*{box-sizing:border-box}body{max-width:860px;margin:auto;padding:22px;background:#fff8fa;font:16px/1.5 system-ui;color:#30232a}
+a{color:#713750}nav,.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+form,article{background:white;padding:18px;border-radius:18px;border:1px solid #ebdce3;margin:16px 0}
+label{display:grid;gap:5px;margin:12px 0}input,textarea,select,button{font:inherit;border-radius:10px;padding:9px;border:1px solid #d5bec9;min-width:0;max-width:100%}
+button{background:#30232a;color:white;cursor:pointer}button:disabled{opacity:.55}h1,h2{font-weight:500}#message:not(:empty){position:sticky;top:0;padding:12px;background:#f5dce4}#gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:8px}img{width:100%;height:175px;object-fit:cover;border-radius:10px}
+</style>
+<nav><a href="/studio">Управление салоном</a><a href="/booking">Расписание</a></nav>
+<h1>Портфолио и смены</h1>
+<p id="message" role="status"></p>
+<main hidden>
+<label>Салон<select id="salon"></select></label>
+<form id="profile">
+<h2>Страница салона</h2>
+<label>Описание<textarea id="description" maxlength="1000" rows="4"></textarea></label>
+<label style="display:block"><input type="checkbox" id="published"> Открыть всем название, адрес, описание, профили мастеров, услуги, цены и фотографии</label>
+<div class="row"><button>Сохранить</button><a id="link" hidden>Открыть страницу</a></div>
+</form>
+<form id="photo">
+<h2>Работы мастеров</h2>
+<label>Мастер<select id="person" required></select></label>
+<label>Фотография<input id="file" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+<label>Описание работы<input id="caption" maxlength="120" required></label>
+<button>Добавить фотографию</button>
+</form>
+<div id="gallery"></div>
+<h2>График работы</h2>
+<p id="empty" hidden>Добавьте мастера и услугу в кабинете салона.</p>
+<form id="shift">
+<label>Мастер и услуга<select id="service" required></select></label>
+<div class="row">
+<label>С<input type="date" id="first" required></label>
+<label>По включительно<input type="date" id="last" required></label>
+</div>
+<small>До 31 дня. Время по Еревану.</small>
+<div class="row" id="week"></div>
+<div class="row">
+<label>Начало<input type="time" id="start" value="10:00" required></label>
+<label>Конец<input type="time" id="finish" value="18:00" required></label>
+<label>Перерыв, мин<input type="number" id="pause" value="0" min="0" max="180" required></label>
+</div>
+<div class="row"><label>Дополнительный выходной<input type="date" id="exception"></label><button type="button" id="exclude">Исключить дату</button></div>
+<div class="row" id="off"></div>
+<p>Существующие и закрытые окна пропускаются. Выходные относятся только к новой серии.</p>
+<button>Сформировать и опубликовать окна</button>
+</form>
+<div id="history"></div>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const branch=()=>Number(el('salon').value);
+const days=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
+const off=new Set();
+let info,studio;
+function add(parent,tag,text){
+ const node=document.createElement(tag);
+ node.textContent=text;
+ parent.append(node);
+ return node;
+}
+async function api(path,body){
+ const options=body?{method:'POST',body:JSON.stringify(body),headers:{'Content-Type':'application/json'}}:{};
+ const r=await fetch('/api/'+path,options);
+ const result=await r.json();
+ if(!r.ok)throw Error(result.error);
+ return result;
+}
+function exceptions(){
+ el('off').replaceChildren();
+ for(const date of off){
+  const b=add(el('off'),'button',date+' ×');
+  b.type='button';
+  b.onclick=()=>{off.delete(date);exceptions()};
+ }
+}
+el('exclude').onclick=()=>{
+ if(el('exception').value)off.add(el('exception').value);
+ el('exception').value='';
+ exceptions();
+};
+for(const n of [1,2,3,4,5,6,0]){
+ const input=add(add(el('week'),'label',days[n]),'input','');
+ input.type='checkbox';
+ input.value=n;
+ input.defaultChecked=n>0&&n<6;
+}
+function render(){
+ const id=branch();
+ const profile=info.profiles.find(x=>x.salon===id);
+ el('description').value=profile?.description||'';
+ el('published').checked=!!profile?.published;
+ el('link').hidden=!profile?.published;
+ el('link').href='/salon?id='+id;
+ const team=studio.team.filter(x=>x.salon===id);
+ el('photo').hidden=!team.length;
+ el('person').replaceChildren(...team.map(x=>new Option(x.name,x.id)));
+ el('gallery').replaceChildren();
+ for(const item of info.photos.filter(x=>x.salon===id)){
+  const card=add(el('gallery'),'article','');
+  const img=add(card,'img','');
+  img.src='/photo/'+item.id;
+  img.alt=item.caption;
+  img.loading='lazy';
+  add(card,'p',item.name+' · '+item.caption);
+  add(card,'button','Удалить').onclick=()=>{if(confirm('Удалить фотографию?'))save({action:'remove',id:item.id})};
+ }
+ const services=studio.services.filter(x=>x.salon===id&&!x.archived);
+ el('empty').hidden=!!services.length;
+ el('shift').hidden=!services.length;
+ el('service').replaceChildren(...services.map(x=>new Option(x.name+' · '+x.title+' · '+x.minutes+' мин · '+x.price+' ֏',x.id)));
+ el('history').replaceChildren();
+ for(const item of info.shifts.filter(x=>x.salon===id)){
+  const card=add(el('history'),'article',item.name+' · '+item.title);
+  add(card,'p',item.first_day+' — '+item.last_day+' · '+item.start_time+'–'+item.finish_time);
+  add(card,'div',item.weekdays.split(',').map(n=>days[n]).join(', ')+' · перерыв '+item.pause+' мин');
+  if(item.exceptions)add(card,'div','Выходные: '+item.exceptions);
+ }
+}
+async function save(fields){
+ const id=branch();
+ const buttons=document.querySelectorAll('button,#salon');
+ buttons.forEach(b=>b.disabled=true);
+ try{
+  const result=await api('manage',{salon:id,...fields});
+  el('message').textContent=fields.action==='generate'?'Добавлено окон: '+result.created+'. Пересечений пропущено: '+result.skipped:'Сохранено';
+  if(fields.action==='photo')el('photo').reset();
+  const service=el('service').value;
+  info=await api('manage');
+  render();
+  el('service').value=service;
+ }catch(e){el('message').textContent=e.message}
+ finally{buttons.forEach(b=>b.disabled=false)}
+}
+el('profile').onsubmit=e=>{
+ e.preventDefault();
+ save({action:'profile',description:el('description').value,published:el('published').checked});
+};
+el('photo').onsubmit=async e=>{
+ e.preventDefault();
+ const file=el('file').files[0],employee=Number(el('person').value),caption=el('caption').value;
+ const id=branch();
+ try{
+  if(file.size>16000000)throw Error('Выберите файл до 16 МБ');
+  const bitmap=await createImageBitmap(file);
+  const canvas=document.createElement('canvas');
+  const scale=Math.min(1,1200/Math.max(bitmap.width,bitmap.height));
+  canvas.width=Math.round(bitmap.width*scale);
+  canvas.height=Math.round(bitmap.height*scale);
+  canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+  bitmap.close();
+  const image=canvas.toDataURL('image/jpeg',0.82).split(',')[1];
+  if(id===branch())await save({action:'photo',employee,caption,image});
+ }catch(err){el('message').textContent=err.message}
+};
+el('shift').onsubmit=e=>{
+ e.preventDefault();
+ const selected=Array.from(document.querySelectorAll('#week input:checked'),x=>Number(x.value));
+ save({action:'generate',service:Number(el('service').value),first:el('first').value,last:el('last').value,start:el('start').value,finish:el('finish').value,pause:Number(el('pause').value),days:selected,off:[...off]});
+};
+el('salon').onchange=()=>{el('photo').reset();el('shift').reset();off.clear();exceptions();render()};
+async function init(){
+ const [salons,team,details]=await Promise.all([api('salons'),api('studio'),api('manage')]);
+ if(!salons.salons.length)throw Error('Сначала создайте салон в аккаунте');
+ info=details;studio=team;
+ el('salon').replaceChildren(...salons.salons.map(x=>new Option(x.name+' · '+x.address,x.id)));
+ el('first').min=el('last').min=new Date(Date.now()+14400000).toISOString().slice(0,10);
+ document.querySelector('main').hidden=false;
+ render();
+}
+init().catch(e=>el('message').textContent=e.message);
+</script></html>

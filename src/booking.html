@@ -15,7 +15,7 @@
 <section id="slots"></section><h2>Записи</h2><section id="visits"></section>
 <script>
 const el=id=>document.getElementById(id);
-let openings=[],mine=new Set();
+let initialized=false,openings=[],mine=new Set();
 const date=v=>new Intl.DateTimeFormat('ru',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Yerevan'}).format(v)+' (Ереван)';
 async function api(path,data){const r=await fetch('/api/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{});const v=await r.json();if(!r.ok)throw Error(v.error);return v}
 function card(parent,lines){const a=document.createElement('article');for(const line of lines){const p=document.createElement('div');p.textContent=line;a.append(p)}parent.append(a);return a}
@@ -123,6 +123,7 @@ function draw(){
  for(const group of groups.values()){
   const o=group[0];
   const a=card(parent,[o.service+' · '+o.price+' ֏',o.name+' · '+o.address,o.master+' · '+(o.ends-o.starts)/60000+' мин']);
+  if(o.published)add(a,'a','Страница салона').href='/salon?id='+o.salon;
   salonInfo(a,o.salon);
   if(!mine.has(o.salon))watch(a,o);
   for(const slot of group){
@@ -282,6 +283,19 @@ async function refresh(){
  options(el('branch'),[new Option('Все салоны',''),...Array.from(locations,([id,title])=>new Option(title,id))]);
  const masters=[...new Set([...o,...v].map(x=>x.master))].sort();
  options(el('staff'),[new Option('Все мастера',''),...masters.map(m=>new Option(m,m))]);
+ if(!initialized){
+  const params=new URLSearchParams(location.search);
+  if(params.has('salon')){
+   if(!locations.has(Number(params.get('salon'))))el('branch').add(new Option('Выбранный салон',params.get('salon')));
+   el('branch').value=params.get('salon');
+  }
+  if(params.has('service'))el('query').value=params.get('service');
+  if(params.has('master')){
+   if(!masters.includes(params.get('master')))el('staff').add(new Option(params.get('master'),params.get('master')));
+   el('staff').value=params.get('master');
+  }
+  initialized=true;
+ }
  fillCatalog();
  render();
 }

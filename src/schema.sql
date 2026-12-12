@@ -117,3 +117,21 @@ CREATE TABLE IF NOT EXISTS waiting (
  opening INTEGER NOT NULL REFERENCES openings(id),
  PRIMARY KEY(account,opening)
 );
+
+CREATE TABLE IF NOT EXISTS showcases(
+ salon INTEGER PRIMARY KEY REFERENCES salons(id), description TEXT NOT NULL,
+ published INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS portfolio(
+ id INTEGER PRIMARY KEY AUTOINCREMENT, employee INTEGER NOT NULL REFERENCES employees(id),
+ caption TEXT NOT NULL, image BLOB NOT NULL
+);
+CREATE TABLE IF NOT EXISTS shifts(
+ id INTEGER PRIMARY KEY, service INTEGER NOT NULL REFERENCES services(id),
+ first_day TEXT NOT NULL, last_day TEXT NOT NULL, weekdays TEXT NOT NULL,
+ start_time TEXT NOT NULL, finish_time TEXT NOT NULL, pause INTEGER NOT NULL,
+ exceptions TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS shift_openings(
+ opening INTEGER PRIMARY KEY REFERENCES openings(id), shift INTEGER NOT NULL REFERENCES shifts(id)
+);

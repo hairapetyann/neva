@@ -11,6 +11,7 @@
     "mail:setup": "node scripts/setup-mail.mjs"
   },
   "dependencies": {
+    "jpeg-js": "^0.4.4",
     "nodemailer": "^10.6.6"
   }
 }
