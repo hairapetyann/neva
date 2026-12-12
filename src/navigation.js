@@ -2,6 +2,10 @@
  const response=await fetch('/api/me');
  if(!response.ok)return;
  const user=await response.json();
+ const {enabled}=await (await fetch('/api/modules')).json();
+ const rules=document.createElement('style');
+ rules.textContent=['calendar','nearby','chat'].filter(m=>!enabled.includes(m)).map(m=>'[data-module="'+m+'"]{display:none!important}').join('');
+ document.head.append(rules);
  const business=user.accountType==='business'&&sessionStorage.getItem('nevaMode')!=='client';
  const icons={
   home:'M3 10 12 3l9 7v11h-6v-7H9v7H3Z',
@@ -31,7 +35,8 @@
   const link=document.createElement('a');
   link.href='/'+key;
   link.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[key]+'"/></svg>';
-  link.append(title);
+  const words={en:{home:'Home',discover:'Explore',booking:'Bookings',finance:'Finance',studio:'Salon',profile:'Profile'},hy:{home:'Գլխավոր',discover:'Որոնում',booking:'Այցեր',finance:'Ֆինանս',studio:'Սրահ',profile:'Պրոֆիլ'}};
+  link.append(words[document.documentElement.lang]?.[key]||title);
   if(active===key)link.setAttribute('aria-current','page');
   dock.append(link);
  }

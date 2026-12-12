@@ -259,3 +259,20 @@ CREATE TABLE IF NOT EXISTS checkout_links(
  url TEXT NOT NULL UNIQUE, issuer INTEGER NOT NULL REFERENCES accounts(id),
  created INTEGER NOT NULL, revoked INTEGER
 );
+
+CREATE TABLE IF NOT EXISTS module_settings(
+ module TEXT PRIMARY KEY, enabled INTEGER NOT NULL, actor INTEGER NOT NULL REFERENCES accounts(id), updated INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS contacts(
+ account INTEGER PRIMARY KEY REFERENCES accounts(id) CHECK(account<0), salon INTEGER NOT NULL REFERENCES salons(id),
+ name TEXT NOT NULL,phone TEXT NOT NULL, UNIQUE(salon,phone)
+);
+CREATE TABLE IF NOT EXISTS map_points(
+ salon INTEGER PRIMARY KEY REFERENCES salons(id), lat REAL NOT NULL, lon REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS messages(
+ id INTEGER PRIMARY KEY, visit INTEGER NOT NULL REFERENCES visits(id), author INTEGER NOT NULL REFERENCES accounts(id),
+ body TEXT NOT NULL, created INTEGER NOT NULL, seen INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS chat_by_visit ON messages(visit,id);
+CREATE INDEX IF NOT EXISTS chat_by_author ON messages(author,created);

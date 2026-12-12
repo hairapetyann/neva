@@ -35,7 +35,7 @@ export function booking(db:DatabaseSync, user:number, method:string, path:string
   return [200,db.prepare(`SELECT v.id,v.opening,v.expires,(SELECT original FROM transfers WHERE proposal=v.id) AS original,
    o.salon,o.service,o.master,COALESCE((SELECT price FROM visit_prices WHERE visit=v.id),o.price) price,o.starts,o.ends,s.name,s.address,
    CASE WHEN v.status='pending' AND v.expires<=? THEN 'expired' ELSE COALESCE((SELECT result FROM outcomes WHERE visit=v.id),v.status) END status,
-   s.owner=? AS managing,v.client=? AS mine ${joins} WHERE v.client=? OR s.owner=? ORDER BY o.starts`).all(now,user,user,user,user)];
+   v.client<0 AS manual,s.owner=? AS managing,v.client=? AS mine ${joins} WHERE v.client=? OR s.owner=? ORDER BY o.starts`).all(now,user,user,user,user)];
  if(path==='/api/waiting'){
   if(method==='GET'){
    const list=db.prepare(`SELECT w.opening,o.salon,o.master,o.service,s.name

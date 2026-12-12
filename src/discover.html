@@ -67,7 +67,7 @@ summary{padding:9px 0}
 </style>
 </head>
 <body>
-<header><strong>Néva</strong><nav><a href="/booking" id="visits" hidden>Мои записи</a><a href="/" id="account">Войти</a></nav></header>
+<header><strong>Néva</strong><nav><a hidden id="near" data-module="nearby" href="/tools?tab=nearby">Рядом</a><a href="/booking" id="visits" hidden>Мои записи</a><a href="/" id="account">Войти</a></nav></header>
 <form id="filters">
 <h1>Выберите услугу</h1>
 <input id="query" type="search" placeholder="Услуга, салон, мастер или адрес" aria-label="Поиск">
@@ -166,7 +166,7 @@ async function load(){
  const data=await response.json();
  signedIn=data.signedIn;
  el('account').textContent=signedIn?'Аккаунт':'Войти';
- el('visits').hidden=!signedIn;
+ el('visits').hidden=el('near').hidden=!signedIn;
  const grouped=new Map();
  for(const slot of data.slots){
   if(!grouped.has(slot.serviceId))grouped.set(slot.serviceId,[]);

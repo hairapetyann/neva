@@ -13,7 +13,7 @@ button,summary{cursor:pointer}button{background:#362530;color:white}button:disab
 #stats{background:#f7dfe7;padding:16px;border-radius:16px}small{color:#664d59}summary{font-weight:600}
 </style>
 <link rel="stylesheet" href="/cabinet.css">
-<nav><a href="/finance">Финансы и подписка</a><a href="/manage">Портфолио и смены</a><a href="/">Мой аккаунт</a><a href="/booking">Расписание и заявки</a></nav>
+<nav><a data-module="calendar" href="/tools?tab=calendar">Календарь</a><a href="/finance">Финансы и подписка</a><a href="/manage">Портфолио и смены</a><a href="/">Мой аккаунт</a><a href="/booking">Расписание и заявки</a></nav>
 <h1>Управление салоном</h1>
 <p id="message" role="status"></p>
 <main hidden>
@@ -53,7 +53,7 @@ button,summary{cursor:pointer}button{background:#362530;color:white}button:disab
 <button>Включить скидку</button></form><div id="rules"></div>
 </section>
 <section id="clients" hidden>
-<label>Поиск по электронной почте<input id="search" type="search"></label>
+<label>Поиск по имени, телефону или почте<input id="search" type="search"></label>
 <div id="customers"></div>
 </section>
 <section id="today" hidden>
@@ -186,7 +186,7 @@ function clients(){
  list.replaceChildren();
  const grouped=new Map();
  for(const v of historyRows){
-  if(!v.email.includes(el('search').value.trim().toLowerCase()))continue;
+  if(!v.email.toLowerCase().includes(el('search').value.trim().toLowerCase()))continue;
   if(!grouped.has(v.client))grouped.set(v.client,[]);
   grouped.get(v.client).push(v);
  }

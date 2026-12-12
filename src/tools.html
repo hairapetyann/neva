@@ -1,0 +1,263 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Néva</title><link rel="stylesheet" href="/cabinet.css">
+<style>
+body{margin:auto;font:16px/1.5 system-ui}
+button,summary{cursor:pointer}button:disabled{opacity:.5}
+label{display:grid;margin:10px 0;gap:5px}article,form,details{margin:14px 0}
+#week,#filters{display:flex;overflow:auto;gap:5px}
+#week button{min-width:0;flex:1;margin:0;padding:10px 1px;font-size:13px;white-space:pre-line;border-radius:16px}
+button[aria-pressed=false]{color:#482332;background:white}
+#board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px}
+#board article{border-left:4px solid #789485;padding:14px}
+#board article[data-state=pending]{border-color:#d59f40}
+#board article[data-state=confirmed]{border-color:#b55882;background:#fff1f6}
+#board h2{font-size:20px}small{display:block;color:#714d60}
+dialog{max-width:min(92%,430px);width:100%;border:0;border-radius:24px;padding:20px}
+dialog::backdrop{background:#35223066}
+#messages{max-height:46vh;overflow:auto}
+#messages article{max-width:86%;width:fit-content;white-space:pre-wrap;padding:14px}
+#messages .mine{background:#f6dce6;margin-left:auto}
+iframe{border:0;width:100%;height:330px;border-radius:20px}
+#msg{position:sticky;top:0;background:#fff4f7;color:#812449}
+#msg:not(:empty){padding:12px}
+</style>
+<nav><a href="/home">Главная</a><a href="/booking">Записи</a><a href="/profile">Профиль</a></nav>
+<h1 id="heading"></h1><p role="status" id="msg"></p>
+<label hidden id="branch">Салон<select id="salon"></select></label>
+<section id="calendar" hidden>
+<div class="row"><label>Дата по Еревану<input id="date" type="date" required></label><button id="today">Сегодня</button><button id="update">Обновить</button></div>
+<div id="week"></div>
+<label>Мастер<select id="master"></select></label>
+<div id="board"></div>
+<a href="/manage">Добавить смену</a> · <a href="/studio#clients">Клиенты</a>
+<dialog id="phoneBox"><strong id="chosen"></strong>
+<form id="reserve"><label>Телефон<input type="tel" id="phone" list="contacts" maxlength="30" required></label>
+<datalist id="contacts"></datalist><label>Имя клиента<input id="name" required maxlength="80"></label>
+<button>Записать клиента</button><button type="button" id="back">Назад</button><p role="status" id="problem"></p></form></dialog>
+</section>
+<section id="chat" hidden>
+<label>Запись<select id="conversation"></select></label>
+<div id="messages"></div>
+<form id="send" hidden><label>Сообщение<textarea id="text" required maxlength="900"></textarea></label><button>Отправить</button></form>
+</section>
+<section id="nearby" hidden>
+<details id="editor" hidden><summary>Координаты салона</summary>
+<form id="point"><label>Широта<input required type="number" min="-90" max="90" step="any" id="lat"></label><label>Долгота<input type="number" min="-180" max="180" step="any" id="lon" required></label>
+<button type="button" id="locate">Я в салоне</button><button>Сохранить</button><button type="button" id="clear">Убрать с карты</button>
+<p>Координаты видны в поиске только после публикации салона.</p></form></details>
+<button id="distance">Найти рядом</button>
+<p>Расстояние по прямой рассчитывается на устройстве. Карту выбранного салона загружает OpenStreetMap.</p>
+<div id="map"></div><div id="places"></div>
+</section>
+<section id="modules" hidden></section>
+<script>
+const el=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search);
+const tab=params.get('tab')||'calendar';
+const titles={calendar:'Календарь',nearby:'Салоны рядом',chat:'Сообщения',modules:'Модули'};
+const locale=()=>document.documentElement.lang||'ru';
+const day=n=>new Date(n+14400000).toISOString().slice(0,10);
+const clock=n=>new Date(n).toLocaleTimeString(locale(),{timeZone:'Asia/Yerevan',hour:'2-digit',minute:'2-digit'});
+const salon=()=>Number(el('salon').value);
+let contacts=[],entries=[],selected,sequence=0,position,points=[],version=0;
+function add(parent,tag,text){
+ const n=document.createElement(tag);n.textContent=text;parent.append(n);return n;
+}
+async function run(fn){
+ try{el('msg').textContent='';await fn()}catch(e){el('msg').textContent=e.message}
+}
+function button(parent,title,fn){
+ const n=add(parent,'button',title);
+ n.type='button';
+ n.onclick=async()=>{n.disabled=true;await run(fn);n.disabled=false};
+ return n;
+}
+async function api(action,body={},path='modules'){
+ const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module:tab,action,salon:salon(),...body})});
+ const data=await r.json();
+ if(!r.ok)throw Error(data.error);
+ return data;
+}
+function changeDate(date){el('date').value=date;return loadDay()}
+async function loadDay(){
+ const date=el('date').value,turn=++sequence;
+ el('board').replaceChildren();
+ if(!date)return;
+ const data=await api('list',{day:date});
+ if(turn!==sequence)return;
+ entries=data.rows;contacts=data.contacts;
+ el('contacts').replaceChildren(...contacts.map(c=>new Option(c.name,c.phone)));
+ const week=el('week');week.replaceChildren();
+ for(let i=-3;i<=3;i++){
+  const d=new Date(Date.parse(date)+i*86400000);
+  const b=button(week,d.toLocaleDateString(locale(),{weekday:'short',timeZone:'UTC'})+'\n'+d.getUTCDate(),()=>changeDate(d.toISOString().slice(0,10)));
+  b.setAttribute('aria-pressed',String(!i));
+ }
+ const prev=el('master').value;
+ el('master').replaceChildren(new Option('Все мастера',''),...Array.from(new Set(entries.map(x=>x.master)),m=>new Option(m,m)));
+ if(entries.some(x=>x.master===prev))el('master').value=prev;
+ draw();
+}
+function draw(){
+ const board=el('board');board.replaceChildren();
+ const labels={free:'Свободно',pending:'На подтверждении',confirmed:'Подтверждено',completed:'Завершено',absent:'Неявка'};
+ const groups=new Map();
+ for(const x of entries){
+  if(el('master').value&&el('master').value!==x.master)continue;
+  if(!groups.has(x.master)){
+   const col=add(board,'div','');groups.set(x.master,col);add(col,'h2',x.master);
+  }
+  const item=add(groups.get(x.master),'article','');item.dataset.state=x.status;
+  add(item,'strong',clock(x.starts)+' – '+clock(x.ends));
+  add(item,'small',labels[x.status]);add(item,'p',x.service+' · '+x.price+' ֏');
+  if(x.name||x.email)add(item,'p',x.name?x.name+' · '+x.phone:x.email);
+  if(x.starts>Date.now()){
+   if(x.status==='free')button(item,'Запись по телефону',()=>{
+    selected=x.id;el('reserve').reset();el('problem').textContent='';
+    el('chosen').textContent=x.master+' · '+clock(x.starts)+' · '+x.service;el('phoneBox').showModal();
+   });
+   if(x.status==='pending')for(const status of ['confirmed','declined'])button(item,status==='confirmed'?'Подтвердить':'Отказать',async()=>{
+    if(confirm(x.service+' · '+clock(x.starts)+'?')){await api('decision',{id:x.visit,status},'visits');await loadDay()}
+   });
+   if(x.guest)button(item,'Отменить запись',async()=>{if(confirm('Отменить запись?')){await api('cancel',{visit:x.visit});await loadDay()}});
+  }else if(x.status==='confirmed'){
+   for(const result of ['completed','absent'])button(item,result==='completed'?'Завершить':'Неявка',async()=>{
+    if(confirm(x.service+' · '+clock(x.starts)+'?')){await api('outcome',{id:x.visit,result},'studio');await loadDay()}
+   });
+  }
+ }
+ if(!board.children.length)board.textContent='На эту дату окон нет.';
+}
+el('date').value=day(Date.now());
+el('date').onchange=el('update').onclick=()=>run(loadDay);
+el('today').onclick=()=>run(()=>changeDate(day(Date.now())));
+el('master').onchange=draw;
+el('back').onclick=()=>el('phoneBox').close();
+el('phone').oninput=()=>{
+ const saved=contacts.find(c=>c.phone===el('phone').value.replace(/[ ()-]/g,''));
+ if(saved)el('name').value=saved.name;
+};
+el('reserve').onsubmit=async e=>{
+ e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;
+ try{
+  await api('reserve',{opening:selected,name:el('name').value,phone:el('phone').value});
+  el('phoneBox').close();await run(loadDay);
+ }catch(error){el('problem').textContent=error.message}finally{b.disabled=false}
+};
+const visit=()=>Number(el('conversation').value);
+let last='',threads='';
+async function read(){
+ const id=visit(),turn=++version;
+ if(!id)return;
+ const result=await api('read',{visit:id});
+ if(turn!==version||visit()!==id)return;
+ el('send').hidden=!result.writable;
+ const key=JSON.stringify([id,result.rows]);
+ if(last===key)return;
+ last=key;
+ const list=el('messages');list.replaceChildren();
+ for(const m of result.rows){
+  const block=add(list,'article',m.body);
+  if(m.mine)block.className='mine';
+  add(block,'small',new Date(m.created).toLocaleString(locale()));
+ }
+ if(!result.rows.length)list.textContent='Начните переписку по записи.';
+ list.scrollTop=list.scrollHeight;
+}
+async function inbox(){
+ const rows=await api('list');
+ const key=JSON.stringify(rows);
+ if(threads!==key){
+  threads=key;
+  const id=visit()||Number(params.get('visit'));
+  el('conversation').replaceChildren(...rows.map(x=>new Option((x.unread?'● ':'')+'№'+x.id+' · '+x.name+' · '+x.service+' · '+day(x.starts)+' '+clock(x.starts),x.id)));
+  if(rows.some(r=>r.id===id))el('conversation').value=id;
+  else if(id){
+   el('conversation').prepend(new Option('Выберите запись',''));el('conversation').value='';
+   el('send').hidden=true;el('text').value='';el('messages').textContent='Запись недоступна';last='';version++;
+  }
+  if(!rows.length)el('messages').textContent='Чат появится после отправки заявки.';
+ }
+ await read();
+}
+el('conversation').onchange=()=>{version++;el('send').hidden=true;el('text').value='';el('messages').replaceChildren();last='';run(read)};
+el('send').onsubmit=async e=>{
+ e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;
+ const id=visit(),text=el('text').value;
+ await run(async()=>{await api('send',{visit:id,text});if(id===visit()&&text===el('text').value)el('text').value='';await read()});
+ b.disabled=false;
+};
+function locate(fn){
+ if(!navigator.geolocation){el('msg').textContent='Геолокация недоступна';return}
+ navigator.geolocation.getCurrentPosition(p=>fn(p.coords),()=>el('msg').textContent='Не удалось определить местоположение',{timeout:10000});
+}
+function distance(p){
+ const rad=Math.PI/180;
+ const a=Math.sin((p.lat-position.latitude)*rad/2)**2+Math.cos(position.latitude*rad)*Math.cos(p.lat*rad)*Math.sin((p.lon-position.longitude)*rad/2)**2;
+ return 12742*Math.asin(Math.sqrt(Math.min(1,a)));
+}
+function drawPoints(){
+ const list=el('places');list.replaceChildren();
+ if(position)points.sort((a,b)=>distance(a)-distance(b));
+ for(const p of points){
+  const item=add(list,'article','');
+  add(item,'strong',p.name+(position?' · '+distance(p).toFixed(1)+' км':''));
+  add(item,'p',p.address);
+  add(item,'a','Открыть салон').href='/salon?id='+p.id;
+  button(item,'На карте',()=>{
+   const box=el('map');box.replaceChildren();add(box,'strong',p.name);
+   const frame=add(box,'iframe','');frame.title=p.name;frame.referrerPolicy='no-referrer';
+   const bounds=[p.lon-.012,p.lat-.008,p.lon+.012,p.lat+.008];
+   frame.src='https://www.openstreetmap.org/export/embed.html?'+new URLSearchParams({bbox:bounds.join(','),layer:'mapnik',marker:p.lat+','+p.lon});
+   box.scrollIntoView();
+  });
+ }
+ if(!points.length)list.textContent='Салоны ещё не указали координаты.';
+}
+async function nearby(){
+ const turn=++sequence;
+ const [all,point]=await Promise.all([api('list'),salon()?api('get'):{}]);
+ if(turn!==sequence)return;
+ points=all;el('lat').value=point.lat??'';el('lon').value=point.lon??'';
+ el('map').replaceChildren();drawPoints();
+}
+el('distance').onclick=()=>locate(p=>{position=p;drawPoints()});
+el('locate').onclick=()=>locate(p=>{el('lat').value=p.latitude;el('lon').value=p.longitude});
+el('point').onsubmit=e=>{
+ e.preventDefault();run(async()=>{await api('set',{lat:Number(el('lat').value),lon:Number(el('lon').value)});await nearby();el('msg').textContent='Сохранено'});
+};
+el('clear').onclick=()=>run(async()=>{await api('clear');await nearby()});
+async function settings(){
+ const {enabled}=await (await fetch('/api/modules')).json();
+ const list=el('modules');list.replaceChildren();
+ for(const key of ['calendar','nearby','chat']){
+  const box=add(list,'article','');add(box,'strong',titles[key]);
+  const active=enabled.includes(key);
+  button(box,active?'Отключить':'Включить',async()=>{
+   await api('switch',{module:key,enabled:!active});await settings();
+  });
+ }
+}
+async function init(){
+ if(!Object.hasOwn(titles,tab))throw Error('Раздел не найден');
+ document.title=el('heading').textContent=titles[tab];
+ const response=await fetch('/api/me');
+ if(!response.ok){location.replace('/?login');return}
+ const me=await response.json();
+ if(tab==='modules'&&!me.roles.includes('admin'))throw Error('Нет доступа');
+ if(tab==='calendar'||tab==='nearby'){
+  const {salons}=await (await fetch('/api/salons')).json();
+  if(!salons.length&&tab==='calendar')throw Error('Сначала добавьте салон');
+  el('salon').replaceChildren(...salons.map(s=>new Option(s.name+' · '+s.address,s.id)));
+  el('branch').hidden=!salons.length;el('editor').hidden=!salons.length;
+  el('salon').onchange=()=>run(tab==='calendar'?loadDay:nearby);
+ }
+ el(tab).hidden=false;
+ await ({calendar:loadDay,nearby,chat:inbox,modules:settings})[tab]();
+ if(tab==='chat'||tab==='calendar')setInterval(()=>{
+  if(document.hidden||el('phoneBox').open)return;
+  run(tab==='chat'?inbox:loadDay);
+ },tab==='chat'?5000:30000);
+}
+run(init);
+</script></html>

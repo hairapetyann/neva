@@ -87,6 +87,7 @@ function showVisit(row,business){
 }
 async function start(){
  const user=await request('/api/me');
+ const {enabled}=await request('/api/modules');
  const owner=user.accountType==='business';
  const business=owner&&sessionStorage.getItem('nevaMode')!=='client';
  const [visits,info]=await Promise.all([request('/api/visits'),business?request('/api/salons'):request('/api/profile',{action:'get'})]);
@@ -114,6 +115,11 @@ async function start(){
   for(const row of (pending.length?pending:upcoming).slice(0,3))showVisit(row,true);
   if(!el('next').children.length)add(el('next'),'article',salons.length?'Предстоящих записей пока нет.':'Укажите название и адрес, затем добавьте мастера и услуги.');
   el('toolsTitle').textContent='Управление бизнесом';
+  if(enabled.includes('calendar')){
+   el('agenda').href='/tools?tab=calendar';
+   tile('/tools?tab=calendar','Календарь','Запись по телефону и расписание');
+  }
+  if(enabled.includes('nearby'))tile('/tools?tab=nearby','На карте','Координаты филиалов');
   tile('/studio','Команда и услуги','Мастера, цены и скидки');
   tile('/manage','Смены и портфолио','График и публикация салона');
   tile('/studio#clients','Клиенты','История визитов и заметки');
@@ -127,6 +133,7 @@ async function start(){
    const box=add(el('next'),'article','Пока нет предстоящих визитов.');
    link(box,'/discover','Выбрать услугу');
   }
+  if(enabled.includes('nearby'))tile('/tools?tab=nearby','Рядом со мной','Карта и расстояние');
   tile('/discover','Каталог услуг','Салоны, цены и время');
   tile('/booking#appointments','Мои записи','Предстоящие визиты и история');
   tile('/booking#saved','Избранное','Сохранённые салоны');
@@ -134,6 +141,7 @@ async function start(){
   tile('/booking#notices','Уведомления','Ответы и изменения');
   tile('/profile','Профиль','Личные данные и безопасность');
  }
+ if(enabled.includes('chat'))tile('/tools?tab=chat','Сообщения','Чаты по записям');
  document.querySelector('main').hidden=false;el('msg').textContent='';
 }
 el('salonForm').onsubmit=async e=>{

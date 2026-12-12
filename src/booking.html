@@ -391,6 +391,9 @@ function render(){
   const a=card(parent,[x.service+' · '+x.name,x.master+' · '+date(x.starts),x.price+' ֏ · '+labels[x.status]]);
   a.id='visit-'+x.id;
   a.dataset.status=x.status;
+  if(!x.manual&&['confirmed','pending'].includes(x.status)){
+   const chat=add(a,'a','Чат по записи');chat.dataset.module='chat';chat.href='/tools?tab=chat&visit='+x.id;
+  }
   if(x.status==='pending')add(a,'small','Ответ салона до '+date(x.expires));
   salonInfo(a,x.salon);
   if(x.original&&x.status==='pending'){
