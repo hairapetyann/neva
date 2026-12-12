@@ -30,7 +30,7 @@
  `;
  document.head.append(css);
  const dock=document.createElement('div');
- dock.id='nevaDock';dock.setAttribute('role','navigation');dock.setAttribute('aria-label','Главное меню');
+ dock.id='nevaDock';dock.setAttribute('role','navigation');dock.setAttribute('aria-label',({hy:'Գլխավոր ցանկ',en:'Main menu'})[document.documentElement.lang]||'Главное меню');
  for(const [key,title] of links){
   const link=document.createElement('a');
   link.href='/'+key;

@@ -69,14 +69,14 @@ function requestItem(){
  const id=Number(el('person').value);
  return {...choice,code:el('promo').value,...(id&&!choice.original?{relative:id}:{})};
 }
-function draw(){
+function renderBasket(){
  el('basket').hidden=!basket.length;
  el('lines').replaceChildren();
  basket.forEach(({item,title},index)=>{
   const row=card(el('lines'),[title,item.expected+' ֏']);
   const remove=document.createElement('button');
   remove.textContent='Убрать';
-  remove.onclick=()=>{if(!sending){basket.splice(index,1);draw()}};
+  remove.onclick=()=>{if(!sending){basket.splice(index,1);renderBasket()}};
   row.append(remove);
  });
  el('bulk').textContent='Отправить заявки · '+basket.reduce((a,x)=>a+x.item.expected,0)+' ֏';
@@ -86,13 +86,13 @@ el('more').onclick=()=>{
   el('total').textContent='Время уже выбрано или список заполнен';return;
  }
  basket.push({item:requestItem(),title:el('serviceInfo').textContent+' · '+el('person').selectedOptions[0].text});
- popup.close();draw();el('basket').scrollIntoView();
+ popup.close();renderBasket();el('basket').scrollIntoView();
 };
 el('bulk').onclick=async()=>{
  sending=el('bulk').disabled=el('more').disabled=true;
  try{
   await api('visits',{items:basket.map(x=>x.item)});
-  basket=[];draw();visitScope='future';el('chosen').hidden=true;
+  basket=[];renderBasket();visitScope='future';el('chosen').hidden=true;
   el('msg').textContent='Заявки отправлены';
  }catch(e){el('msg').textContent=e.message}
  finally{sending=el('bulk').disabled=false;await refresh().catch(()=>{})}
