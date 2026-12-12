@@ -7,11 +7,10 @@ export function mailProvider(env = process.env) {
  return env.RESEND_API_KEY && env.MAIL_FROM ? 'resend' : null;
 }
 
-export function gmailTransport() {
-  const user = process.env.GMAIL_ADDRESS!.trim();
+export function gmailTransport(user = process.env.GMAIL_ADDRESS!.trim(), password = process.env.GMAIL_APP_PASSWORD!) {
   return nodemailer.createTransport({
    host: 'smtp.gmail.com', port: 465, secure: true,
-   auth: {user, pass: process.env.GMAIL_APP_PASSWORD!.replace(/\s/g,'')},
+   auth: {user, pass: password.replace(/\s/g,'')},
    connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000
   });
 }
