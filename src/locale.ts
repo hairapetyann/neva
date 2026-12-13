@@ -1,4 +1,12 @@
 const dictionary=new Map<string,string[]>(`Главная|Գլխավոր|Home
+Время|Ժամանակ|Time
+для себя|քեզ համար|for yourself
+Ереван|Երևան|Yerevan
+Салоны Еревана|Երևանի սրահներ|Yerevan salons
+Ещё салоны|Այլ սրահներ|More salons
+от|սկսած|from
+В каталоге пока нет салонов|Կատալոգում դեռ սրահներ չկան|No salons listed yet
+Не удалось загрузить салоны.|Չհաջողվեց բեռնել սրահները։|Could not load salons.
 Измените условия поиска|Փոխեք որոնման պայմանները|Try a different search
 Нет доступных окон|Ազատ ժամեր չկան|No available times
 Салоны Еревана|Երևանի սրահներ|Yerevan salons

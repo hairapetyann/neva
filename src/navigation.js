@@ -40,5 +40,7 @@
   if(active===key)link.setAttribute('aria-current','page');
   dock.append(link);
  }
- document.body.append(dock);
+ const slot=document.getElementById('languageSlot');
+ if(!business&&slot&&location.pathname==='/home')slot.before(dock);
+ else document.body.append(dock);
 })().catch(()=>{});

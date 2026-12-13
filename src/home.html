@@ -43,21 +43,8 @@ body{max-width:1480px;background:#f4efe8;color:#22303b}
 #search{max-width:min(620px,70%)}
 #search input{min-width:0;flex:1}
 #search button{white-space:nowrap}
-.services{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
-.services a{background:white;border:1px solid #c0c9c8;border-radius:22px;overflow:hidden}
-.services a:before{content:"";display:block;aspect-ratio:1.48;background:url(/neva-beauty.webp) 0 12%/200% auto}
-.services a:nth-child(2):before{background-position:100% 12%}
-.services a:nth-child(3):before{background-position:0 88%}
-.services a:nth-child(4):before{background-position:100% 88%}
-.services span{display:block;padding:16px;font-weight:600}
-.services span:after{content:"↗";float:right}
-@media(prefers-reduced-motion:no-preference){.services a,.tile{transition:.18s}.services a:hover,.tile:hover{transform:translateY(-3px);box-shadow:0 10px 30px #22303b14}}
-@media(max-width:800px){.services{grid-template-columns:1fr 1fr;gap:10px}.services span{padding:12px;font-size:14px}.hero{background:linear-gradient(90deg,#c0c9c8,#c0c9c8dd 52%,transparent),url(/neva-beauty.webp) right top/auto 220%;padding:22px 14px}.hero h1{max-width:85%}#search{max-width:100%}}
-
 :root{--amber:#bc864a;--amber-d:#8a5a24}
 h1,header strong,h2{font-family:Georgia,"Noto Serif Armenian",serif;font-weight:400}
-.services a{border-radius:50% 50% 22px 22px/34% 34% 22px 22px}
-.services span{text-align:center}
 main:has(#business:not([hidden])){display:flex;flex-direction:column}
 main:has(#business:not([hidden])) #nextTitle{order:1;margin-top:4px}
 main:has(#business:not([hidden])) #next{order:2}
@@ -68,17 +55,100 @@ main:has(#business:not([hidden])) #extras{order:6}
 #next article[data-status=pending]{background:#f6ecdc;border-color:#d9b98b}
 #next article[data-status=pending] small:last-child{color:var(--amber-d);font-weight:600}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#more{margin-top:16px}
+body.client{background:#faf8f3;max-width:1650px;padding:0 clamp(16px,5vw,84px) 48px}
+.client header{min-height:84px;gap:14px}
+.client header strong{font-size:40px}
+.client header button{background:transparent;border-color:#ddd8cd}
+.client .hero{position:relative;z-index:2;isolation:isolate;background:#343b39;margin:0;border-radius:24px;padding:clamp(42px,5vw,86px) 6%;color:#fffbf3}
+.client .hero:before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(95deg,#172526ed,#24302f98 48%,#29140005 82%),url(/welcome.webp) center 43%/cover}
+#caption{font-size:14px}
+.client #caption{color:#ffefd4;letter-spacing:.06em}
+.client #caption:before{content:"";display:inline-block;width:34px;border-top:1px solid;vertical-align:middle;margin-right:12px}
+.client h1{font-size:clamp(42px,5vw,84px);margin:14px 0 28px;max-width:75%;text-wrap:balance}
+.client h1 i{color:#ffdda7}
+.client #search{position:relative;max-width:640px;padding:6px;align-items:center;color:#22303b}
+#search svg{width:21px;margin-left:14px;flex:none}
+.client #search input{color:#22303b}
+.client #search button{background:#f2cb91;color:#252822;font-weight:600;min-height:48px;padding-inline:26px}
+.client #search button:hover{background:#ffe1ad}
+#matches{position:absolute;left:0;right:0;top:calc(100% + 6px);background:white;border-radius:18px;box-shadow:0 14px 40px #16233130;padding:8px;max-height:42vh;overflow:auto}
+#matches:empty{display:none}
+#matches a{display:block;padding:12px;border-radius:12px}
+#matches a:hover,#matches a:focus-visible{background:#f6ecdc}
+.client h2{font-size:clamp(26px,2.2vw,36px);line-height:1.2;margin:0}
+.sectionTop{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:36px 0 18px}
+.sectionTop a,.more{font-size:14px;color:#70451b;padding:10px 0}
+.sectionTop a:after,.more:after{content:" ↗"}
+.services,#studios{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,1.4vw,24px)}
+.services a{position:relative;display:flex;flex-direction:column;justify-content:flex-end;isolation:isolate;overflow:hidden;border-radius:18px;background:#49352b;color:white;min-height:clamp(205px,18vw,300px);padding:clamp(16px,1.7vw,28px)}
+.services img,.services a:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.services a:before{content:"";background:linear-gradient(transparent 28%,#1f100bb0 76%,#160d09eb);z-index:-1}
+.services a:after{content:"↗";position:absolute;right:14px;top:14px;border:1px solid #ffffff88;background:#22160e55;width:34px;line-height:34px;text-align:center;border-radius:50%}
+.services span{font:clamp(22px,2vw,34px)/1.13 Georgia,serif;letter-spacing:-.025em}
+.services small{color:#ffe7c5;margin-top:7px}
+#studios{grid-template-columns:repeat(3,minmax(0,1fr))}
+#studios a{display:grid;gap:6px;background:white;border:1px solid #e8e3d9;padding:22px;border-radius:18px;align-content:start}
+#studios strong{font-size:18px}
+#studios strong:after{content:"↗";float:right}
+#studios span{color:#815223;font-size:14px}
+#studios a:hover{border-color:#bc864a}
+.client #nextTitle{margin:24px 0 12px}
+.client #tiles{display:flex;flex-wrap:wrap;gap:8px}
+.client .tile{background:#efece4;padding:12px 18px;border:0}
+.client .tile strong{font:500 14px system-ui}
+.client .tile strong:after,.client .tile small{display:none}
+.client #extras{border-top:1px solid #ddd8cd;padding-top:16px}
+.client #extras>*{border:none;background:transparent;padding:10px}
+@media(min-width:1050px){
+.client header #nevaDock{position:static;transform:none;box-shadow:none;background:none;border:0;backdrop-filter:none;width:auto;gap:6px;margin-right:auto}
+.client header #nevaDock a{flex:auto;display:flex;align-items:center;gap:7px;padding:11px 16px;font:500 15px system-ui}
+.client header #nevaDock a[aria-current]{background:#22303b;color:white}
+}
+@media(max-width:1049px){
+body.client{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
+.services,#studios{grid-template-columns:repeat(2,minmax(0,1fr))}
+.client h1{max-width:90%}
+}
+@media(max-width:640px){
+.client header{min-height:70px;gap:6px;padding:8px 0}
+.client header strong{font-size:31px}
+.client header button{padding:9px}
+.client .hero{padding:106px 16px 20px;border-radius:18px}
+.client .hero:before{background:linear-gradient(0deg,#182324f5,#182324a8 61%,transparent),url(/welcome.webp) 80% center/cover}
+.client h1{font-size:clamp(32px,9vw,44px);max-width:100%;margin:10px 0 18px}
+.client #caption{font-size:12px;letter-spacing:0}
+.client #search button{padding:8px 12px;min-height:44px}
+#search svg{display:none}
+.sectionTop{margin:22px 0 12px}
+.sectionTop a{text-align:right}
+.services a{min-height:185px;padding:12px}
+.services span{font-size:clamp(17px,4.8vw,22px)}
+#studios{grid-template-columns:1fr}
+#studios a{padding:16px}
+}
+@media(prefers-reduced-motion:no-preference){
+@keyframes arrive{from{opacity:0;transform:translateY(12px)}}
+.client h1,.services a{animation:arrive .5s backwards}
+.services a:nth-child(2){animation-delay:.08s}
+.services a:nth-child(3){animation-delay:.16s}
+.services a:nth-child(4){animation-delay:.24s}
+.services img{transition:transform .6s}
+.services a:is(:hover,:focus-visible) img{transform:scale(1.07)}
+}
 </style></head>
 <body>
-<header><strong>Néva</strong><button hidden id="switch"></button><button id="logout">Выйти</button></header>
+<header><strong>Néva</strong><span id="languageSlot"></span><button hidden id="switch"></button><button id="logout">Выйти</button></header>
 <p id="msg" role="status">Загружаем…</p>
 <main hidden>
 <section class="hero">
 <small id="caption"></small><h1 id="title"></h1>
-<form id="search" action="/discover"><input aria-label="Поиск услуг" name="q" placeholder="Услуга или салон" maxlength="100"><button>Найти</button></form>
+<form id="search" action="/discover"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input aria-label="Поиск услуг" name="q" placeholder="Услуга или салон" maxlength="100"><button>Найти</button><div id="matches"></div></form>
 <a class="pill primary" id="agenda" href="/booking" hidden>Открыть расписание</a>
 </section>
-<section id="popular" hidden><h2>Услуги</h2><div class="services"></div></section>
+<section id="popular" hidden><div class="sectionTop"><h2>Услуги</h2><a href="/discover">Все услуги</a></div><div class="services"></div>
+<div class="sectionTop"><h2>Салоны Еревана</h2><a hidden id="near" href="/tools?tab=nearby">Рядом со мной</a></div>
+<p role="status" id="directoryStatus"></p><div id="studios"></div><button hidden id="more">Ещё салоны</button></section>
 <section id="business" hidden>
 <div id="metrics"></div>
 <details id="branches"><summary id="branchTitle">Добавить салон</summary>
@@ -95,7 +165,7 @@ main:has(#business:not([hidden])) #extras{order:6}
 <script>
 const el=id=>document.getElementById(id);
 const day=ms=>new Date(ms+14400000).toISOString().slice(0,10);
-const time=ms=>new Intl.DateTimeFormat('ru',{timeZone:'Asia/Yerevan',dateStyle:'medium',timeStyle:'short'}).format(ms);
+const time=ms=>new Intl.DateTimeFormat(document.documentElement.lang,{timeZone:'Asia/Yerevan',dateStyle:'medium',timeStyle:'short'}).format(ms);
 function add(parent,tag,text){
  const item=document.createElement(tag);item.textContent=text;parent.append(item);return item;
 }
@@ -120,6 +190,71 @@ function showVisit(row,business){
  add(info,'small',row.status==='confirmed'?'Подтверждено':(business?'Ответьте до ':'Ожидаем ответ до ')+time(row.expires));
  link(box,'/booking#visit-'+row.id,business&&row.status==='pending'?'Рассмотреть':'Подробнее');
 }
+function catalogue({services=[],listings=[]}){
+ const grouped=new Map();
+ for(const item of services){
+  if(!grouped.has(item.salon))grouped.set(item.salon,{...item,services:[],url:'/discover?salon='+item.salon});
+  grouped.get(item.salon).services.push(item);
+ }
+ return [...grouped.values(),...listings.map(s=>({...s,url:'/discover?listing='+encodeURIComponent(s.id)}))].filter(s=>s.services.length);
+}
+function minimumPrice(items){
+ const prices=items.map(s=>s.price).filter(n=>Number.isFinite(n)&&n>=0);
+ return prices.length?'от '+Math.min(...prices).toLocaleString(document.documentElement.lang)+' ֏':'';
+}
+async function explore(cards){
+ const status=el('directoryStatus');
+ status.replaceChildren();
+ try{
+  const salons=catalogue(await request('/api/directory'));
+  const all=salons.flatMap(s=>s.services);
+  Array.from(cards.children).forEach((card,i)=>{
+   const terms=Object.values(beautyNames).map(names=>names[i].toLowerCase());
+   const price=minimumPrice(all.filter(s=>(i>=2&&s.kind===i)||terms.some(t=>(s.search||s.service.toLowerCase()).includes(t))));
+   if(price)add(card,'small',price);
+  });
+  if(!salons.length){status.textContent='В каталоге пока нет салонов';return}
+  const studios=el('studios'),more=el('more');
+  let count=0;
+  function showMore(){
+   for(const s of salons.slice(count,count+6)){
+    const a=add(studios,'a','');a.href=s.url;
+    add(a,'strong',s.name);add(a,'small',s.address);add(a,'span',minimumPrice(s.services));
+    count++;
+   }
+   more.hidden=count>=salons.length;
+  }
+  showMore();more.onclick=showMore;
+  const form=el('search'),input=form.querySelector('input'),matches=el('matches');
+  function suggest(){
+   matches.replaceChildren();
+   const q=input.value.trim().toLowerCase();
+   if(!q)return;
+   for(const s of salons){
+    const offer=s.services.find(o=>(o.search||o.service.toLowerCase()).includes(q));
+    if(!offer&&!(s.name+' '+s.address).toLowerCase().includes(q))continue;
+    const a=add(matches,'a',s.name+' · '+(offer?offer.service+' · '+offer.price.toLocaleString(document.documentElement.lang)+' ֏':s.address));
+    a.href=s.url+(offer?'&q='+encodeURIComponent(offer.service):'');
+    if(matches.children.length===5)break;
+   }
+  }
+  input.oninput=suggest;input.onfocus=suggest;
+  form.onkeydown=e=>{
+   if(e.key==='Escape'){input.focus();matches.replaceChildren()}
+   if(['ArrowDown','ArrowUp'].includes(e.key)&&matches.children.length){
+    e.preventDefault();
+    const list=[input,...matches.children],i=list.indexOf(e.target);
+    list[(i+(e.key==='ArrowDown'?1:-1)+list.length)%list.length].focus();
+   }
+  };
+  document.addEventListener('click',e=>{if(!form.contains(e.target))matches.replaceChildren()});
+  form.onfocusout=e=>{if(e.relatedTarget&&!form.contains(e.relatedTarget))matches.replaceChildren()};
+  if(input===document.activeElement)suggest();
+ }catch{
+  status.textContent='Не удалось загрузить салоны. ';
+  add(status,'button','Повторить').onclick=()=>explore(cards);
+ }
+}
 async function start(){
  const user=await request('/api/me');
  const {enabled}=await request('/api/modules');
@@ -133,18 +268,21 @@ async function start(){
  el('switch').onclick=()=>{sessionStorage.setItem('nevaMode',business?'client':'business');location.reload()};
  el('connect').hidden=owner;el('admin').hidden=!user.roles.includes('admin');
  if(!business){
+  document.body.classList.add('client');
   const labels=beautyNames[document.documentElement.lang]||beautyNames.ru;
   const cards=el('popular').querySelector('.services');
-  for(const label of labels){
+  for(const [i,label] of labels.entries()){
    const card=add(cards,'a','');
    card.href='/discover?q='+encodeURIComponent(label);
+   const img=add(card,'img','');img.alt='';img.src='/intro-'+['hair','nails','face','spa'][i]+'.webp';
    add(card,'span',label);
   }
   el('popular').hidden=false;
+  explore(cards);
  }
  el('business').hidden=!business;el('search').hidden=business;
  el('agenda').hidden=!business||!info.salons?.length;
- el('caption').textContent=(business?'Бизнес':'Клиент')+' · '+new Intl.DateTimeFormat('ru',{weekday:'long',day:'numeric',month:'long',timeZone:'Asia/Yerevan'}).format(now);
+ el('caption').textContent=(business?'Бизнес':'Клиент')+' · '+new Intl.DateTimeFormat(document.documentElement.lang,{weekday:'long',day:'numeric',month:'long',timeZone:'Asia/Yerevan'}).format(now);
  if(business){
   const salons=info.salons;
   el('title').textContent=salons.length===1?salons[0].name:salons.length?'Мои салоны':'Добавьте первый салон';
@@ -173,19 +311,19 @@ async function start(){
   tile('/studio#report','Аналитика','Результаты по датам');
   tile('/plans','Подписка','Тарифы и заявки');
  }else{
-  el('title').textContent=info.name?'Здравствуйте, '+info.name+'!':'Что планируем сегодня?';
-  if(upcoming.length)showVisit(upcoming[0],false);
-  else{
-   const box=add(el('next'),'article','Пока нет предстоящих визитов.');
-   link(box,'/discover','Выбрать услугу');
-  }
-  if(enabled.includes('nearby'))tile('/tools?tab=nearby','Рядом со мной','Карта и расстояние');
-  tile('/discover','Каталог услуг','Салоны, цены и время');
-  tile('/booking#appointments','Мои записи','Предстоящие визиты и история');
+  el('caption').textContent='Ереван'+' · '+new Intl.DateTimeFormat(document.documentElement.lang,{weekday:'long',day:'numeric',month:'long',timeZone:'Asia/Yerevan'}).format(now);
+  el('title').textContent='Время ';
+  add(el('title'),'i','для себя');
+  el('popular').before(el('nextTitle'),el('next'));
+  el('nextTitle').hidden=!upcoming.length;
+  if(upcoming.length)showVisit(upcoming.sort((a,b)=>a.starts-b.starts)[0],false);
+  el('near').hidden=!enabled.includes('nearby');
+  el('toolsTitle').hidden=true;
+  el('tiles').style.marginTop='24px';
   tile('/booking#saved','Избранное','Сохранённые салоны');
   tile('/booking#waitList','Лист ожидания','Освободившееся время');
   tile('/booking#notices','Уведомления','Ответы и изменения');
-  tile('/profile','Профиль','Личные данные и безопасность');
+
  }
  tile('/operations?family=1','Семья и приглашения','Профили и реферальная ссылка');
  if(enabled.includes('chat'))tile('/tools?tab=chat','Сообщения','Чаты по записям');
