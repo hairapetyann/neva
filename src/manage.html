@@ -25,6 +25,7 @@ button{background:#22303b;color:white;cursor:pointer}button:disabled{opacity:.55
 <label style="display:block"><input type="checkbox" id="published"> Открыть всем название, адрес, описание, профили мастеров, услуги, цены и фотографии</label>
 <div class="row"><button>Сохранить</button><button type="button" id="link">Предпросмотр</button></div>
 </form>
+<label id="shareBox" hidden>Ссылка для записи<input id="shareUrl" readonly></label>
 <form id="photo">
 <h2>Работы мастеров</h2>
 <label>Мастер<select id="person" required></select></label>
@@ -98,6 +99,9 @@ function render(){
  const profile=info.profiles.find(x=>x.salon===id);
  el('description').value=profile?.description||'';
  el('published').checked=!!profile?.published;
+ el('shareBox').hidden=!profile?.published||!profile.slug;
+ el('shareUrl').value=profile?.slug?location.origin+'/b/'+profile.slug:'';
+ el('shareUrl').onclick=()=>el('shareUrl').select();
  el('link').onclick=()=>{
   const body=el('previewBody');body.replaceChildren();
   add(body,'h2',el('salon').selectedOptions[0].text).id='previewName';
@@ -192,6 +196,7 @@ async function init(){
  if(Array.from(el('salon').options).some(o=>o.value===selected))el('salon').value=selected;
  el('first').min=el('last').min=new Date(Date.now()+14400000).toISOString().slice(0,10);
  document.querySelector('main').hidden=false;
+ if(location.hash==='#preview')requestAnimationFrame(()=>el('link').click());
  render();
 }
 init().catch(e=>el('message').textContent=e.message);

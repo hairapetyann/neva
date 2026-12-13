@@ -383,6 +383,8 @@ async function start(){
    add(row,'a','Услуги').href='/studio?salon='+s.id+'#services';
    add(row,'a','Смены и портфолио').href='/manage?salon='+s.id;
   }
+  if(!salons.length&&location.hash!=='#branches'){location.replace('/setup');return}
+  link(el('branches'),'/setup','Пошаговая настройка');
   if(!salons.length){
    for(const id of ['metrics','nextTitle','next','toolsTitle','tiles'])el(id).hidden=true;
    el('branchTitle').textContent='Название и адрес салона';

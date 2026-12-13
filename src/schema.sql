@@ -334,3 +334,13 @@ CREATE TRIGGER IF NOT EXISTS skip_absence BEFORE INSERT ON openings WHEN EXISTS(
 BEGIN
  SELECT RAISE(IGNORE);
 END;
+
+CREATE TABLE IF NOT EXISTS salon_brand(
+ salon INTEGER PRIMARY KEY REFERENCES salons(id) ON DELETE CASCADE,
+ slug TEXT NOT NULL UNIQUE, logo BLOB, cover BLOB
+);
+CREATE VIEW IF NOT EXISTS bookable_salons AS
+ SELECT s.* FROM visible_salons s WHERE NOT EXISTS (
+  SELECT 1 FROM salon_brand b WHERE b.salon=s.id
+  AND NOT EXISTS (SELECT 1 FROM showcases c WHERE c.salon=b.salon AND c.published=1)
+ );

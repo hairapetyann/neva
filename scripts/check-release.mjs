@@ -107,6 +107,40 @@ try{
  await call('operations',{salon,action:'overview',days:30});
  await call('finance',{salon,action:'report',month:day.slice(0,7)});
  console.log('Owner dashboard links, branch editing and business APIs: OK');
+ const setupPage=await get('/setup',cookie);
+ assert.equal(setupPage.status,200);
+ assert.equal((await get('/setup',personal)).status,303);
+ const tomorrow=new Date(Date.now()+14400000+86400000).toISOString().slice(0,10);
+ const setup={slug:'test-iris',name:'Iris',master:'Lena',address:'Center',category:'Nails',description:'Demo',services:[{title:'Nails',minutes:30,price:4000},{title:'Polish',minutes:20,price:2000}],first:tomorrow,last:tomorrow,start:'10:00',finish:'12:00',days:[0,1,2,3,4,5,6],index:0,publish:true};
+ assert.equal((await post('/api/setup',setup,personal)).status,403);
+ assert.equal((await post('/api/setup',{...setup,days:[]},cookie)).status,400);
+ assert.equal((await (await get('/api/salons',cookie)).json()).salons.length,1);
+ assert.equal((await call('setup',{slug:setup.slug,check:true})).available,true);
+ const launch=await call('setup',setup);
+ assert.equal(launch.created,4);
+ assert.equal((await get('/b/test-iris',personal)).headers.get('location'),'/salon?id='+launch.salon);
+ assert.equal((await get('/b/test-iris',cookie)).headers.get('location'),'/manage?salon='+launch.salon+'#preview');
+ assert.equal((await post('/api/setup',setup,cookie)).status,409);
+ const pageData=await (await get('/api/public/'+launch.salon,personal)).json();
+ assert.equal(pageData.services.length,2);
+ const draft=await call('setup',{...setup,slug:'test-draft',publish:false});
+ assert.equal((await get('/b/test-draft',personal)).status,404);
+ assert.equal((await get('/api/public/'+draft.salon,personal)).status,404);
+ const draftSlot=(await (await get('/api/openings',cookie)).json()).find(o=>o.salon===draft.salon);
+ assert.ok(draftSlot);
+ assert.ok(!(await (await get('/api/openings',personal)).json()).some(o=>o.salon===draft.salon));
+ assert.equal((await post('/api/visits',{opening:draftSlot.id},personal)).status,409);
+ for(const lang of ['ru','hy','en']){
+  const translated=await (await get('/setup',cookie+'; neva_lang='+lang)).text();
+  new Function(translated.split('<script>')[1].split('</script>')[0]);
+ }
+ const dirData=await (await get('/api/directory',personal)).json();
+ assert.ok(!dirData.services.some(s=>s.salon===draft.salon));
+ const sid=dirData.services.find(s=>s.salon===launch.salon&&s.service==='Nails').serviceId;
+ const slots=dirData.slots.filter(x=>x.serviceId===sid);
+ assert.equal(slots.length,4);
+ assert.ok((await post('/api/visits',{opening:slots[0].id},personal)).ok);
+ console.log('Guided setup, draft isolation, slug conflicts, publication and booking: OK');
  const times=[];
  await Promise.all(Array.from({length:10},async()=>{
   for(let n=0;n<30;n++){

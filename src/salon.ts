@@ -2,7 +2,7 @@ import type {DatabaseSync} from 'node:sqlite';
 import jpeg from 'jpeg-js';
 
 export function publicSalon(db:DatabaseSync,id:number){
- const salon=db.prepare(`SELECT s.id,s.name,s.address,p.description FROM visible_salons s
+ const salon=db.prepare(`SELECT s.id,s.name,s.address,p.description,b.slug,b.logo IS NOT NULL hasLogo,b.cover IS NOT NULL hasCover FROM visible_salons s LEFT JOIN salon_brand b ON b.salon=s.id
   JOIN showcases p ON p.salon=s.id WHERE s.id=? AND p.published=1`).get(id);
  if(!salon)return null;
  const team=db.prepare('SELECT id,name,specialty,staff_key FROM employees WHERE salon=? ORDER BY name').all(id);
@@ -17,7 +17,7 @@ export function publicSalon(db:DatabaseSync,id:number){
 }
 
 export function settings(db:DatabaseSync,owner:number){
- const profiles=db.prepare(`SELECT p.* FROM showcases p JOIN salons s ON s.id=p.salon WHERE s.owner=?`).all(owner);
+ const profiles=db.prepare(`SELECT p.*,b.slug FROM showcases p LEFT JOIN salon_brand b ON b.salon=p.salon JOIN salons s ON s.id=p.salon WHERE s.owner=?`).all(owner);
  const photos=db.prepare(`SELECT p.id,p.caption,p.employee,e.name,e.salon FROM portfolio p JOIN employees e
   ON e.id=p.employee JOIN salons s ON s.id=e.salon WHERE s.owner=? ORDER BY p.id DESC`).all(owner);
  const shifts=db.prepare(`SELECT h.*,e.name,e.salon,p.title FROM shifts h JOIN services p ON p.id=h.service
@@ -79,7 +79,7 @@ export function manage(db:DatabaseSync,owner:number,method:string,b:any){
   WHERE salon=? AND master=? AND starts<? AND ends>?) RETURNING id`);
  const link=db.prepare('INSERT INTO shift_openings VALUES(?,?)');
  let created=0,skipped=0;
- db.exec('BEGIN IMMEDIATE');
+ db.exec('SAVEPOINT generate_shift');
  try{
   const shift=db.prepare(`INSERT INTO shifts(service,first_day,last_day,weekdays,start_time,finish_time,pause,exceptions)
     VALUES(?,?,?,?,?,?,?,?)`).run(b.service,b.first,b.last,b.days.join(','),b.start,b.finish,b.pause,b.off.join(',')).lastInsertRowid;
@@ -95,7 +95,8 @@ export function manage(db:DatabaseSync,owner:number,method:string,b:any){
     created++;
    }
   }
-  db.exec(created?'COMMIT':'ROLLBACK');
+  if(!created)db.exec('ROLLBACK TO generate_shift');
+  db.exec('RELEASE generate_shift');
   return [200,{created,skipped}];
- }catch(error){db.exec('ROLLBACK');throw error}
+ }catch(error){db.exec('ROLLBACK TO generate_shift; RELEASE generate_shift');throw error}
 }

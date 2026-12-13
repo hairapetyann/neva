@@ -1,0 +1,202 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Néva Business</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#222138;font:15px/1.5 system-ui,sans-serif;--violet:#5841d9;display:grid;grid-template-columns:1fr clamp(380px,34vw,670px);min-height:100dvh}
+[hidden]{display:none!important}main{display:flex;flex-direction:column;min-width:0}nav,footer,.line,.pair,.entry{display:flex;align-items:center;gap:12px}nav{padding:22px 4%}nav b{font:36px Georgia;letter-spacing:-2px;margin-right:auto}a{color:var(--violet);text-decoration:none;font-weight:550}
+form,section{width:min(580px,90%);margin:auto;padding:32px 0 68px}h1{font-size:clamp(24px,2.3vw,34px);letter-spacing:-.04em;line-height:1.2;margin:18px 0 10px}p,small{color:#66647b}p{margin:6px 0 18px}
+#track{display:flex;gap:6px;margin-bottom:6px}i{background:#eeedf5;border-radius:6px;flex:1;height:5px}i.on{background:var(--violet)}
+label{display:block;font-weight:600;margin:18px 0 6px;font-size:14px}
+button,input,textarea,select,.cta{font:inherit;border:1px solid #dad9e4;border-radius:12px;background:white;padding:12px;color:inherit;min-height:46px;min-width:0}
+input:not([type=checkbox]),textarea,select{width:100%;margin-top:6px;font-weight:400;font-size:16px}input[type=checkbox]{accent-color:var(--violet);min-height:0;width:19px;height:19px;flex:none}
+button,.cta{cursor:pointer;font-weight:600}button:hover{border-color:var(--violet);background:#f6f4ff}button:disabled{opacity:.55;cursor:wait}
+:focus-visible{outline:3px solid #a699fd;outline-offset:2px}
+#cats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}#cats button{text-align:left;overflow-wrap:anywhere;font-size:14px}#cats svg{display:block;width:25px;height:25px;margin:0 0 14px;color:#6653d2}
+button[aria-pressed=true]{color:#5034ce;border-color:#6547f1;background:#f3f1ff;box-shadow:inset 0 0 0 1px #6547f1}
+#week{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}#week button{padding:4px;font-size:13px}
+.pair>*{flex:1;min-width:0}footer{margin-top:24px}.cta,#next{background:linear-gradient(105deg,#684bf6,#523bcd);border:0;color:white;flex:1;text-align:center;padding:14px 20px}.cta{display:block;margin-top:18px}#next:hover,.cta:hover{filter:brightness(.94)}
+.entry{display:grid;grid-template-columns:2fr 1fr 1fr 38px;gap:7px;padding:8px 0;border-bottom:1px solid #eeeef6}.entry button{padding:0;border:none}.entry label{margin:0;font-size:12px;color:#64617b}
+#plus{margin:16px 0;color:var(--violet)}#err{color:#9d2441}#status{display:block;margin:12px 0}input[type=file]{font-size:13px;padding:20px 10px;border:1px dashed #bebad8;background:#f8f7fc}
+aside{margin:10px;position:sticky;top:10px;height:calc(100dvh - 20px);border-radius:28px;display:grid;align-content:safe center;justify-items:center;overflow:auto;padding:34px 7%;background:radial-gradient(ellipse at 90% 0,#8976ff,transparent 58%),radial-gradient(ellipse at 0 38%,#613dfa,transparent 65%),linear-gradient(160deg,#5944f0,#1b1539)}
+aside>strong{color:white;margin-bottom:14px;font-size:14px;letter-spacing:.02em}
+article{width:min(100%,360px);background:white;border-radius:22px;overflow:hidden;box-shadow:0 22px 50px #16074450;overflow-wrap:anywhere}
+#banner{height:146px;background:linear-gradient(110deg,#ece6ff55,#ffcaaa33),url(/welcome.webp) center/cover}
+.inside{padding:0 22px 26px}#icon{display:grid;place-items:center;background:#ed836d center/cover;color:white;font-size:26px;border:4px solid white;border-radius:50%;width:68px;height:68px;position:relative;margin-top:-34px}
+h2{margin:8px 0 0;font-size:23px}#tag{display:inline-block;color:#5740bd;background:#f0edff;padding:4px 9px;border-radius:9px;margin:9px 0;font-size:13px}
+.inside p{font-size:13px}.offer{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #eeeef5;padding:13px 0;font-size:14px}.offer b{white-space:nowrap}#result{color:#31684e}
+@media(prefers-reduced-motion:no-preference){.step:not([hidden]),section{animation:enter .26s ease-out}@keyframes enter{from{opacity:0;transform:translateY(8px)}}}
+@media(max-width:840px){body{display:block}aside{height:auto;position:static;padding:28px 16px}form,section{padding:15px 0 26px}nav{padding:14px 5%}#cats{grid-template-columns:repeat(2,1fr)}.entry{grid-template-columns:1fr 1fr 32px}.entry label:first-child{grid-column:1/-1}.pair{flex-wrap:wrap}.pair>*{min-width:130px}nav b{font-size:29px}.line{flex-wrap:wrap}}
+</style>
+<main><nav><b>Néva</b><a href="/home#branches">Мои салоны</a><span id="languageSlot"></span></nav>
+<form novalidate>
+<div id="track"><i></i><i></i><i></i><i></i><i></i></div><small id="count"></small>
+<div class="step">
+<h1>Расскажите о салоне</h1><p>Карточка обновляется по мере заполнения.</p>
+<label>Название салона<input id="studioName" required maxlength="100" autocomplete="organization"></label>
+<label>Основное направление</label><div id="cats"></div>
+<label>Адрес<input id="address" required maxlength="200" autocomplete="street-address"></label>
+<small>Armenia · AMD · Asia/Yerevan</small>
+</div>
+<div class="step" hidden><h1>Услуги и цены</h1><p>Укажите длительность и стоимость каждой услуги.</p><div id="entries"></div><button type="button" id="plus">Добавить услугу</button></div>
+<div class="step" hidden><h1>Мастер и график</h1>
+<label>Имя и фамилия мастера<input id="master" maxlength="100" required></label>
+<label>Услуга для первой смены<select id="service"></select></label>
+<p>Остальные услуги можно добавить в расписание позже.</p>
+<div class="pair"><label>С<input id="first" type="date" required></label><label>По включительно<input id="last" type="date" required></label></div>
+<label>Рабочие дни</label><div id="week"></div>
+<div class="pair"><label>Начало<input type="time" id="start" value="10:00" required></label><label>Конец<input type="time" id="finish" value="19:00" required></label></div>
+<small>Asia/Yerevan · AMD</small>
+</div>
+<div class="step" hidden><h1>Ссылка для записи</h1><p>Латинские буквы, цифры и дефис. От 3 до 48 символов.</p>
+<label><span id="prefix"></span><input id="slug" required maxlength="48" pattern="[a-z0-9][a-z0-9\-]{1,46}[a-z0-9]" autocomplete="off"></label><strong id="status" role="status"></strong></div>
+<div class="step" hidden><h1>Оформление страницы</h1>
+<div class="pair"><label>Логотип<input type="file" id="logo" accept="image/jpeg,image/png,image/webp"></label><label>Обложка<input type="file" id="cover" accept="image/jpeg,image/png,image/webp"></label></div>
+<label>Описание<textarea id="description" rows="4" maxlength="1000"></textarea></label>
+<label class="line"><input type="checkbox" id="publish"> Опубликовать салон и открыть запись</label>
+<p id="privacy"></p></div>
+<div id="err" role="alert"></div><footer><button id="back" type="button">Назад</button><button id="next">Далее</button></footer>
+</form>
+<section hidden><strong id="result"></strong><h1 id="done"></h1><p id="total"></p>
+<div id="sharing"><input id="url" readonly aria-label="Ссылка для записи"><div class="line"><button id="copy">Скопировать</button><button id="share">Поделиться</button><a id="view">Предпросмотр</a></div></div>
+<a class="cta" id="go">Управление салоном</a><a class="cta" id="calendar">Календарь</a></section></main>
+<aside><strong>Предпросмотр</strong><article><div id="banner"></div><div class="inside"><div id="icon"></div><h2 id="nameView"></h2><span id="tag"></span><p id="place"></p><p id="bio"></p><strong id="worker"></strong><div id="menu"></div></div></article></aside>
+<script>
+const el=id=>document.getElementById(id),val=id=>el(id).value.trim();
+const form=document.querySelector('form'),steps=[...document.querySelectorAll('.step')],locale=document.documentElement.lang;
+const categories=['Парикмахерская','Маникюр','Уход за лицом','Массаж','Брови и ресницы','Другое'];
+const paths=['M9 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0M9 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0M9 9l12 11M9 15 21 4','M9 10V3h6v7M6 11h12l1 10H5z','M5 4Q12 1 19 4v7q0 7-7 10-7-3-7-10zM8 10h1m6 0h1m-6 5h4','M12 20Q2 19 2 8q10 0 10 12Q22 18 22 8q-10 0-10 12M8 9l4-7 4 7','M2 12Q12 2 22 12Q12 22 2 12M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0','M4 12h16M12 4v16'];
+const add=(p,t,s='')=>{const x=document.createElement(t);x.textContent=s;p.append(x);return x};
+let step=0,category=0,busy=false,checking=0,pending=0;
+const pictures={},errors={},days=new Set([1,2,3,4,5]);
+const date=n=>new Date(Date.now()+14400000+n*86400000).toISOString().slice(0,10);
+el('first').min=el('last').min=date(0);el('first').value=date(1);el('last').value=date(7);
+el('prefix').textContent=location.origin+'/b/';
+categories.forEach((title,i)=>{
+ const b=add(el('cats'),'button',title);b.type='button';
+ const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');
+ icon.innerHTML='<path d="'+paths[i]+'" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>';
+ b.prepend(icon);b.onclick=()=>{category=i;preview()};
+});
+for(const d of [1,2,3,4,5,6,0]){
+ const b=add(el('week'),'button',new Date(Date.UTC(2026,0,4+d)).toLocaleDateString(locale,{weekday:'short',timeZone:'UTC'}));b.type='button';
+ b.setAttribute('aria-pressed',days.has(d));b.onclick=()=>{if(days.has(d))days.delete(d);else days.add(d);b.setAttribute('aria-pressed',days.has(d))};
+}
+function row(title=''){
+ const box=add(el('entries'),'div');box.className='entry';
+ for(const [label,v,min,max] of [['Услуга',title],['Минуты',30,5,480],['Цена, ֏','',0,100000000]]){
+  const input=add(add(box,'label',label),'input');input.required=true;input.value=v;input.maxLength=100;
+  if(min!==undefined){input.type='number';input.min=min;input.max=max}
+ }
+ const remove=add(box,'button','×');remove.type='button';remove.setAttribute('aria-label','Удалить');
+ remove.onclick=()=>{box.remove();preview()};preview();
+}
+const services=()=>Array.from(el('entries').children,box=>{
+ const [t,m,p]=box.querySelectorAll('input');return {title:t.value.trim(),minutes:+m.value,price:+p.value};
+});
+function preview(){
+ const name=val('studioName')||'Название салона';
+ el('nameView').textContent=name;el('icon').textContent=pictures.logo?'':name[0].toUpperCase();
+ el('place').textContent=val('address');el('tag').textContent=categories[category];
+ el('bio').textContent=val('description');el('worker').textContent=val('master');
+ Array.from(el('cats').children,(b,i)=>b.setAttribute('aria-pressed',i===category));
+ el('menu').replaceChildren();
+ for(const s of services()){
+  const item=add(el('menu'),'div');item.className='offer';
+  const left=add(item,'div',s.title||'Услуга');add(left,'div',s.minutes+' мин');
+  add(item,'b',s.price.toLocaleString(locale)+' ֏');
+ }
+ el('plus').disabled=services().length>=30;
+ el('next').textContent=step!==4?'Далее':el('publish').checked?'Опубликовать':'Сохранить черновик';
+ el('privacy').textContent=el('publish').checked?'Название, адрес, услуги, фото и мастер будут видны клиентам.':'Черновик виден только вам.';
+}
+function show(index){
+ step=index;steps.forEach((x,i)=>x.hidden=i!==step);
+ Array.from(el('track').children,(x,i)=>x.classList.toggle('on',i<=step));
+ el('count').textContent='Шаг '+(step+1)+' / 5';
+ el('err').textContent='';el('back').hidden=!step;
+ if(step===1&&!services().length)row(['Стрижка','Маникюр','Уход за лицом','Массаж','Брови и ресницы',''][category]);
+ if(step===2){
+  const previous=el('service').selectedOptions[0]?.text;
+  el('service').replaceChildren(...services().map((s,i)=>new Option(s.title,i)));
+  const idx=services().findIndex(s=>s.title===previous);if(idx>=0)el('service').value=idx;
+ }
+ if(step===3){
+  if(!val('slug'))el('slug').value=val('studioName').toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,48).replace(/^-+|-+$/g,'');
+  check();
+ }
+ preview();window.scrollTo(0,0);
+ const heading=steps[step].querySelector('h1');heading.tabIndex=-1;heading.focus({preventScroll:true});
+}
+async function api(body){
+ const r=await fetch('/api/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const data=await r.json();if(!r.ok)throw Error(data.error);return data;
+}
+async function check(){
+ const id=++checking,slug=val('slug');el('status').textContent='';
+ if(!el('slug').validity.valid)return false;
+ try{
+  const result=await api({slug,check:true});if(id!==checking||slug!==val('slug'))return false;
+  el('status').textContent=result.available?'Ссылка свободна':'Ссылка занята';
+  return result.available;
+ }catch(e){if(id===checking)el('status').textContent=e.message;return false}
+}
+let timer;
+el('slug').oninput=()=>{checking++;el('status').textContent='';clearTimeout(timer);timer=setTimeout(check,400)};
+for(const key of ['logo','cover'])el(key).onchange=async()=>{
+ const input=el(key),file=input.files[0];if(!file)return;
+ pending++;input.disabled=true;el('err').textContent='';
+ try{
+  const img=await createImageBitmap(file);
+  const canvas=document.createElement('canvas'),ratio=Math.min(1,(key==='logo'?420:1280)/Math.max(img.width,img.height));
+  canvas.width=Math.max(1,Math.round(img.width*ratio));canvas.height=Math.max(1,Math.round(img.height*ratio));
+  const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(img,0,0,canvas.width,canvas.height);img.close();
+  const src=canvas.toDataURL('image/jpeg',.82);pictures[key]=src.split(',')[1];
+  el(key==='logo'?'icon':'banner').style.backgroundImage='url('+src+')';
+ }catch{input.value='';el('err').textContent='Не удалось прочитать фотографию'}
+ finally{pending--;input.disabled=false;preview()}
+};
+el('back').onclick=()=>show(step-1);
+el('plus').onclick=()=>{row();el('entries').lastChild.querySelector('input').focus()};
+form.oninput=preview;
+form.onsubmit=async event=>{
+ event.preventDefault();if(busy||pending)return;
+ const items=services();
+ for(const field of steps[step].querySelectorAll('input,select,textarea')){
+  field.setCustomValidity(field.required&&!field.value.trim()?'Заполните поле':'');
+  if(!field.reportValidity())return;
+ }
+ if(step===1&&(!items.length||new Set(items.map(s=>s.title.toLowerCase())).size!==items.length)){
+  el('err').textContent='Добавьте услуги с разными названиями.';return;
+ }
+ if(step===2){
+  const length=(Date.parse(val('last'))-Date.parse(val('first')))/86400000;
+  const minutes=v=>+v.slice(0,2)*60+Number(v.slice(3));
+  if(val('first')<date(0)||val('last')>date(365)||length<0||length>30||minutes(val('finish'))-minutes(val('start'))<items[+val('service')].minutes||
+    !Array.from({length:length+1},(_,n)=>new Date(Date.parse(val('first'))+n*86400000)).some(d=>days.has(d.getUTCDay())&&d.getTime()+minutes(val('start'))*60000-14400000>Date.now())){
+   el('err').textContent='Выберите будущую смену в пределах 31 дня.';return;
+  }
+ }
+ busy=true;form.inert=true;el('err').textContent='';clearTimeout(timer);
+ try{
+  if(step===3&&!await check())return;
+  if(step<4){show(step+1);return}
+  const publish=el('publish').checked;
+  const result=await api({...pictures,publish,slug:val('slug'),name:val('studioName'),address:val('address'),master:val('master'),description:val('description'),services:items,index:+val('service'),days:[...days],category:categories[category],start:val('start'),finish:val('finish'),first:val('first'),last:val('last')});
+  form.hidden=true;document.querySelector('section').hidden=false;
+  el('result').textContent=publish?'Страница опубликована':'Черновик сохранён';
+  el('done').textContent=val('studioName');el('total').textContent='Создано окон: '+result.created;
+  el('sharing').hidden=!publish;
+  el('url').value=location.origin+'/b/'+result.slug;
+  el('view').href='/manage?salon='+result.salon+'#preview';
+  el('go').href='/manage?salon='+result.salon;
+  el('calendar').href='/tools?tab=calendar&salon='+result.salon;
+  el('share').hidden=!navigator.share;
+  el('share').onclick=()=>navigator.share({url:val('url')}).catch(()=>el('url').select());
+  el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(val('url'));el('copy').textContent='Скопировано'}catch{el('url').select()}};
+  window.scrollTo(0,0);
+ }catch(e){el('err').textContent=e.message}
+ finally{form.inert=false;busy=false}
+};
+show(0);
+</script></html>

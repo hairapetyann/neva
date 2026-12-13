@@ -10,6 +10,7 @@ import {admin,isAdmin} from './admin.ts';
 import {deliver} from './reminders.ts';
 import {mailProvider} from './mail.ts';
 import {staff} from './staff.ts';
+import {setup} from './setup.ts';
 import {publicSalon} from './salon.ts';
 import {yerevan} from './yerevan.ts';
 import {directory} from './directory.ts';
@@ -47,6 +48,28 @@ export const server = createServer(async(req,res)=>{
  const token=req.headers.cookie?.match(/(?:^|; )neva_session=([a-f0-9]{64})(?:;|$)/)?.[1] || '';
  const cookie=(v:string,age:number)=>'neva_session='+v+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+age+(origin.startsWith('https:')?'; Secure':'');
  try {
+  if(req.method==='GET'&&path==='/setup'){
+   const session=db.prepare('SELECT account FROM sessions WHERE token=? AND expires>?').get(digest(token),Date.now());
+   if(!session||!accountKind(Number(session.account)).business){
+    res.writeHead(303,{Location:session?'/home':'/?login'});res.end();return;
+   }
+   const page=readFileSync(new URL('./setup.html',import.meta.url),'utf8');
+   res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});
+   res.end(localize(page,req.headers.cookie).replace('<script>','<script defer src="/languages.js"></script><script>'));return;
+  }
+  const slug=path?.match(/^\/b\/([a-z0-9-]+)$/);
+  if(req.method==='GET'&&slug){
+   const row=db.prepare('SELECT b.salon,s.owner FROM salon_brand b JOIN visible_salons s ON s.id=b.salon JOIN showcases c ON c.salon=s.id WHERE b.slug=? AND c.published=1').get(slug[1]);
+   if(!row)return reply(404,{error:'Страница салона недоступна'});
+   const own=db.prepare('SELECT 1 FROM sessions WHERE token=? AND expires>? AND account=?').get(digest(token),Date.now(),row.owner);
+   res.writeHead(303,{Location:(own?'/manage?salon=':'/salon?id=')+row.salon+(own?'#preview':'')});res.end();return;
+  }
+  const brand=path?.match(/^\/brand\/(\d+)\/(logo|cover)$/);
+  if(req.method==='GET'&&brand){
+   const row=db.prepare('SELECT b.'+brand[2]+' image FROM salon_brand b JOIN visible_salons s ON s.id=b.salon JOIN showcases c ON c.salon=s.id WHERE b.salon=? AND c.published=1').get(brand[1]);
+   if(!row?.image)return reply(404,{error:'Фото недоступно'});
+   res.writeHead(200,{'Content-Type':'image/jpeg','X-Content-Type-Options':'nosniff'});res.end(row.image as Uint8Array);return;
+  }
   if(req.method==='GET' && path==='/health'){
    try{
     db.prepare('SELECT id FROM accounts LIMIT 1').get();
@@ -137,7 +160,7 @@ export const server = createServer(async(req,res)=>{
    res.writeHead(200,{'Content-Type':'image/jpeg','X-Content-Type-Options':'nosniff'});
    res.end(row.image as Uint8Array);return;
   }
-  const bookingRoute=path==='/api/operations'||path==='/api/modules'||path==='/api/plans'||path==='/api/push'||path==='/api/discounts'||path==='/api/profile'||path==='/api/support'||path==='/api/admin'||path==='/api/reminders'||path==='/api/finance'||path==='/api/staff'||path==='/api/manage'||path==='/api/waiting'||path==='/api/market'||path==='/api/inbox'||path==='/api/studio'||path==='/api/schedule'||path==='/api/openings'||path==='/api/visits';
+  const bookingRoute=path==='/api/setup'||path==='/api/operations'||path==='/api/modules'||path==='/api/plans'||path==='/api/push'||path==='/api/discounts'||path==='/api/profile'||path==='/api/support'||path==='/api/admin'||path==='/api/reminders'||path==='/api/finance'||path==='/api/staff'||path==='/api/manage'||path==='/api/waiting'||path==='/api/market'||path==='/api/inbox'||path==='/api/studio'||path==='/api/schedule'||path==='/api/openings'||path==='/api/visits';
   const salonRoute = path?.match(/^\/api\/salons(?:\/([1-9]\d*))?$/);
   if(path === '/api/me' || path === '/api/business-profile' || salonRoute || bookingRoute){
    const user = db.prepare(`SELECT a.id, a.email FROM accounts a JOIN sessions s
@@ -153,11 +176,16 @@ export const server = createServer(async(req,res)=>{
     if(req.method==='POST'){
      if(req.headers.origin!==origin)return reply(403,{error:'Недопустимый источник запроса'});
      const parts=[];let size=0;
-     for await(const chunk of req){size+=chunk.length;if(size>(path==='/api/manage'?2000000:4096))return reply(413,{error:'Слишком большой запрос'});parts.push(chunk)}
+     for await(const chunk of req){size+=chunk.length;if(size>(path==='/api/setup'?3800000:path==='/api/manage'?2000000:4096))return reply(413,{error:'Слишком большой запрос'});parts.push(chunk)}
      try{body=JSON.parse(Buffer.concat(parts).toString())||{}}catch{return reply(400,{error:'Некорректный запрос'})}
     }
     if(typeof body!=='object'||Array.isArray(body))return reply(400,{error:'Проверьте запрос'});
     if(body.workspace!==undefined&&body.workspace!==workspace)return deny();
+    if(path==='/api/setup'){
+     if(!business||req.method!=='POST')return deny();
+     if(!db.prepare('SELECT 1 FROM sessions WHERE token=? AND account=? AND expires>?').get(digest(token),user.id,Date.now()))return deny();
+     return reply(...setup(db,Number(user.id),body));
+    }
     body.workspace=workspace;
     if(business){
      if(['/api/market','/api/waiting','/api/reminders'].includes(path))return deny();

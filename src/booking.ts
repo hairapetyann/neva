@@ -7,10 +7,12 @@ import {studio} from './studio.ts';
 import type {DatabaseSync} from 'node:sqlite';
 
 const active="(v.status='confirmed' OR (v.status='pending' AND v.expires>?))";
-export const available=` FROM openings o JOIN visible_salons s ON s.id=o.salon WHERE o.starts>? AND o.id NOT IN (SELECT opening FROM unavailable) AND NOT EXISTS
+const inventory=` FROM openings o JOIN visible_salons s ON s.id=o.salon WHERE o.starts>? AND o.id NOT IN (SELECT opening FROM unavailable) AND NOT EXISTS
  (SELECT 1 FROM visits v WHERE v.opening=o.id AND ${active}) AND NOT EXISTS
  (SELECT 1 FROM visits d JOIN openings old ON old.id=d.opening WHERE d.client=? AND d.status='declined'
  AND old.salon=o.salon AND old.master=o.master AND old.starts=o.starts)`;
+
+export const available=inventory.replace('visible_salons','bookable_salons');
 
 export function booking(db:DatabaseSync, user:number, method:string, path:string, body:any) {
  if(path==='/api/discounts'&&method==='POST'){
@@ -35,7 +37,7 @@ export function booking(db:DatabaseSync, user:number, method:string, path:string
  const slots=role==='business'?' AND s.owner=?':role==='client'?' AND s.owner<>?':'';
  const visits=role==='business'?'s.owner=?':role==='client'?'v.client=?':'v.client=? OR s.owner=?';
  if(method==='GET' && path==='/api/openings')
-  return [200,db.prepare('SELECT o.*,s.name,s.address,(SELECT published FROM showcases WHERE salon=s.id) published'+available+slots+' ORDER BY o.starts').all(now,now,user,...(scoped?[user]:[]))];
+  return [200,db.prepare('SELECT o.*,s.name,s.address,(SELECT published FROM showcases WHERE salon=s.id) published'+(role==='business'?inventory:available)+slots+' ORDER BY o.starts').all(now,now,user,...(scoped?[user]:[]))];
  if(method==='GET' && path==='/api/visits')
   return [200,db.prepare(`SELECT v.id,v.opening,v.expires,(SELECT original FROM transfers WHERE proposal=v.id) AS original,
    o.salon,o.service,o.master,COALESCE((SELECT price FROM visit_prices WHERE visit=v.id),o.price) price,o.starts,o.ends,s.name,s.address,
@@ -51,7 +53,7 @@ export function booking(db:DatabaseSync, user:number, method:string, path:string
      WHERE w.account=? AND source.salon=o.salon AND source.master=o.master AND source.service=o.service)
     ORDER BY o.starts`).all(now,now,user,user);
    const services=db.prepare(`SELECT MIN(o.id) opening,o.salon,o.master,o.service,s.name
-    FROM openings o JOIN visible_salons s ON s.id=o.salon WHERE s.owner<>? AND o.starts>?
+    FROM openings o JOIN bookable_salons s ON s.id=o.salon WHERE s.owner<>? AND o.starts>?
     AND o.id NOT IN (SELECT opening FROM unavailable)
     GROUP BY o.salon,o.master,o.service ORDER BY s.name,o.master,o.service`).all(user,now);
    return [200,{list,matches,services}];
@@ -62,7 +64,7 @@ export function booking(db:DatabaseSync, user:number, method:string, path:string
    db.prepare('DELETE FROM waiting WHERE account=? AND opening=?').run(user,body.opening);
    return [200,{ok:true}];
   }
-  const source=db.prepare(`SELECT o.* FROM openings o JOIN visible_salons s ON s.id=o.salon
+  const source=db.prepare(`SELECT o.* FROM openings o JOIN bookable_salons s ON s.id=o.salon
    WHERE o.id=? AND s.owner<>? AND (EXISTS(SELECT 1 FROM visits WHERE opening=o.id AND client=?)
    OR (o.starts>? AND o.id NOT IN (SELECT opening FROM unavailable)))`).get(body.opening,user,user,now);
   if(!source)return [404,{error:'Услуга не найдена'}];

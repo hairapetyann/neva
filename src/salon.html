@@ -52,6 +52,11 @@ async function init(){
  main.replaceChildren();
  document.title=salon.name+' · Néva';
  const header=add(main,'header','');
+ if(salon.hasCover)header.style.backgroundImage='linear-gradient(100deg,#17282ef0,#17282e52),url(/brand/'+id+'/cover)';
+ if(salon.hasLogo){
+  const logo=add(header,'img','');logo.src='/brand/'+id+'/logo';logo.alt=salon.name;
+  logo.style.cssText='width:84px;height:84px;border-radius:24px;object-fit:cover';
+ }
  const selected=team.find(t=>t.id===Number(params.get('master')));
  if(params.has('master')&&!selected){
   add(header,'a','Все мастера').href='/salon?id='+id;return;
