@@ -1,4 +1,8 @@
 const dictionary=new Map<string,string[]>(`Главная|Գլխավոր|Home
+Записей пока нет|Դեռ գրանցումներ չկան|No bookings yet
+Здесь появятся ваши записи после отправки заявки.|Հայտն ուղարկելուց հետո ձեր այցերը կհայտնվեն այստեղ։|Your bookings will appear here after you send a request.
+История пока пуста|Այցերի պատմությունը դատարկ է|No past visits yet
+Нет предстоящих визитов|Առաջիկա այցեր չկան|No upcoming visits
 Настройки профиля|Պրոֆիլի կարգավորումներ|Profile settings
 Личные данные|Անձնական տվյալներ|Personal details
 Новое обращение|Նոր դիմում|New support request

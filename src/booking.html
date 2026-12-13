@@ -25,8 +25,8 @@ aside{padding:16px}
 #monthView>div+div button{width:100%;min-height:38px}
 #monthView button.openDay:after{height:5px;width:5px;bottom:3px}
 #monthView strong{font-size:17px}
-#filters{display:grid;grid-template-columns:1fr 1fr;padding:16px;margin:0 0 18px;gap:14px}
-#filters>label,#available>label{min-width:0;margin:0;font-size:14px}
+#filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));padding:16px;margin:0 0 18px;gap:14px}
+#filters>label,#slotFilters>label{min-width:0;margin:0;font-size:14px}
 #filters select,#available select,#available input:not([type=checkbox]){width:100%;background:#fbfaf7;border-color:#dedbd3}
 .mode{justify-content:start;gap:22px;border-bottom:1px solid #dedbd3;margin-bottom:16px}
 .mode button{color:#52616a;background:none;margin:0;padding:6px 0 12px;border:none;border-bottom:3px solid transparent;border-radius:0;font-size:18px;font-weight:550;box-shadow:none}
@@ -34,10 +34,18 @@ aside{padding:16px}
 #visitTabs{display:inline-flex;background:#eeeae2;gap:3px;border:0;margin:0 0 16px;padding:4px;border-radius:26px}
 #visitTabs button{background:none;color:#344451;border:none;min-height:40px;padding:9px 15px}
 #visitTabs button[aria-pressed=true]{background:#22303b;color:white}
-#visits .empty{grid-column:1/-1;padding:clamp(24px,4vw,54px) 34% clamp(24px,4vw,54px) 5%;background:linear-gradient(90deg,#fffaf3 12%,#fffaf3ed 50%,#fffaf314 96%),url(/welcome.webp) right center/cover;font-size:18px;min-height:210px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
-#visits .empty button{margin-top:18px}
-#available{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:14px;align-items:end}
-#available label:first-of-type,#slots{grid-column:1/-1}
+:is(#visits,#slots) .empty{grid-column:1/-1;padding:clamp(24px,4vw,54px) 34% clamp(24px,4vw,54px) 5%;background:linear-gradient(90deg,#fffaf3 12%,#fffaf3ed 50%,#fffaf314 96%),url(/welcome.webp) right center/cover;font-size:18px;min-height:210px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+.empty .choices{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;align-items:center}
+#visits .empty .choices a,#slots .empty .choices a{display:inline-block;text-decoration:none;background:#22303b;color:white;margin:0;border-radius:24px;padding:12px 18px;font-size:15px}
+.empty .choices button{margin:0;background:white;color:#22303b;border:1px solid #d8d0c3}
+.empty .choices:empty{display:none}
+#visits .empty h3,#slots .empty h3{margin:0;font:normal clamp(23px,2vw,30px)/1.2 Georgia,serif}
+.empty p{margin:9px 0 0;font-size:15px}
+#filters select{cursor:pointer;text-overflow:ellipsis}
+#filters select:focus-visible{outline:2px solid #986434;outline-offset:2px}
+#slots:only-child{margin-top:0}
+#slotFilters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:14px;align-items:end}
+#slotFilters label:first-of-type,#slots{grid-column:1/-1}
 #available #savedOnly{accent-color:#22303b;width:20px;height:20px;margin-right:8px}
 #slots{margin-top:6px}
 #slots>article,#visits>article{padding:20px}
@@ -70,7 +78,7 @@ aside{padding:16px}
  .mode button{flex:1;font-size:15px;line-height:1.25}
  #visitTabs{display:flex;border-radius:17px}
  #visitTabs button{flex:auto;font-size:13px;padding:8px}
- #visits .empty{padding:24px 22% 24px 16px;font-size:16px}
+ :is(#visits,#slots) .empty{padding:24px 22% 24px 16px;font-size:16px}
  .tools summary,#personalTools>a{padding:9px 10px;font-size:13px}
  .brand{font-size:32px}
 }
@@ -95,14 +103,14 @@ aside{padding:16px}
 <input type="hidden" id="day"><section id="monthView"></section>
 </aside><main>
 <div class="mode"><button id="showVisits" type="button" aria-controls="appointments" aria-pressed="true">Записи</button><button id="showTimes" type="button" aria-controls="available" aria-pressed="false">Свободное время</button></div>
-<div id="filters"><label id="branchLabel" hidden>Салон<select id="branch"></select></label><label>Мастер<select id="staff"></select></label></div>
+<div id="filters" hidden><label id="branchLabel" hidden>Салон<select id="branch"></select></label><label id="staffLabel" hidden>Мастер<select id="staff"></select></label></div>
 <section id="appointments"><h2 hidden id="visitHeading">Мои записи</h2><a id="allManaged" hidden href="/booking?queue=managed#appointments">Все записи салона</a>
 <div id="visitTabs"><button type="button" data-scope="future" aria-pressed="true">Предстоящие</button><button type="button" data-scope="history" aria-pressed="false">История</button><button type="button" data-scope="all" aria-pressed="false">Все</button></div>
 <section id="visits"></section></section>
-<div id="available" hidden><label>Поиск услуги, мастера или салона<input type="search" id="query"></label><label>Порядок предложений<select id="order"><option value="time">Ближайшее время</option><option value="price">Сначала дешевле</option><option value="rating">По рейтингу салона</option></select></label>
+<div id="available" hidden><div id="slotFilters"><label>Поиск услуги, мастера или салона<input type="search" id="query"></label><label>Порядок предложений<select id="order"><option value="time">Ближайшее время</option><option value="price">Сначала дешевле</option><option value="rating">По рейтингу салона</option></select></label>
 <label>Цена до, ֏<input id="budget" type="number" min="0"></label>
 <label style="display:block"><input type="checkbox" id="savedOnly"> Только избранные салоны</label>
-<section id="slots"></section></div>
+</div><section id="slots"></section></div>
 </main></div>
 <dialog id="quoteBox" aria-labelledby="qtitle"><h2 id="qtitle">Проверка записи</h2>
 <p id="serviceInfo"></p><p id="loyalty"></p>
@@ -340,7 +348,7 @@ function draw(){
  for(const group of groups.values()){
   const o=group[0];
   const a=card(parent,[o.service+' · '+o.price+' ֏',o.name+' · '+o.address,o.master+' · '+(o.ends-o.starts)/60000+' мин']);
-  if(o.published)add(a,'a','Страница салона').href='/salon?id='+o.salon;
+  if(!workView&&o.published)add(a,'a','Страница салона').href='/salon?id='+o.salon;
   if(!workView)salonInfo(a,o.salon);
   if(!workView)watch(a,o);
   for(const slot of group){
@@ -350,12 +358,11 @@ function draw(){
   }
  }
  if(!rows.length){
-  const empty=add(parent,'article','Свободных окон по этим фильтрам нет.');
-  add(empty,'button','Сбросить').onclick=()=>{
-   for(const key of ['day','branch','staff','query','budget'])el(key).value='';
-   el('savedOnly').checked=false;el('order').value='time';render();
-  };
-  if(!workView)add(empty,'a','Каталог').href='/discover';
+  const any=openings.some(o=>o.starts>now);
+  const filtered=any&&!!(selected||el('branch').value||el('staff').value||q||limit||el('savedOnly').checked);
+  emptyState(parent,filtered?'Свободных окон по этим фильтрам нет.':'Нет доступных окон',
+   workView?'':'Для прямой записи уточните время в салоне.',filtered);
+
  }
 }
 function review(parent,visit){
@@ -393,9 +400,9 @@ function favorites(){
   const show=add(a,'button','Свободное время');
   show.onclick=()=>{
    for(const id of ['query','day','staff','budget'])el(id).value='';
-   el('branch').value=item.id;
+   if(!openings.some(o=>o.salon===item.id&&o.starts>Date.now())){location.assign('/discover?salon='+item.id);return}
    el('savedOnly').checked=false;
-   selectPanel(true);render();
+   selectPanel(true);syncFilters(item.id,'');render();
    el('slots').scrollIntoView();
   };
  }
@@ -445,6 +452,48 @@ function options(select,items){
  const saved=select.value;
  select.replaceChildren(...items);
  if(items.some(item=>item.value===saved))select.value=saved;
+}
+function teamChoices(rows,branch){
+ const places=new Map(),names=new Set();
+ for(const row of rows){
+  places.set(String(row.salon),[row.name,row.address].filter(Boolean).join(' · '));
+ }
+ const selected=places.has(String(branch))?String(branch):'';
+ for(const row of rows){
+  if(row.master&&(!selected||String(row.salon)===selected))names.add(row.master);
+ }
+ return {selected,places:[...places],names:[...names].sort()};
+}
+function syncFilters(branch=el('branch').value,master=el('staff').value){
+ const now=Date.now();
+ const rows=timesMode?openings.filter(x=>x.starts>now):visits.filter(x=>queueMatch(x,queueMode,now));
+ const {places,names,selected}=teamChoices(rows,branch);
+ const salon=el('branch'),staff=el('staff');
+ salon.replaceChildren(new Option('Все салоны',''),...places.map(([id,label])=>new Option(label,id)));
+ salon.value=selected;
+ staff.replaceChildren(new Option('Все мастера',''),...names.map(name=>new Option(name,name)));
+ staff.value=names.includes(master)?master:'';
+ el('branchLabel').hidden=!places.length;
+ el('staffLabel').hidden=!names.length;
+ el('filters').hidden=!places.length&&!names.length;
+ el('slotFilters').hidden=timesMode&&!rows.length;
+}
+function emptyState(parent,title,description,filtered){
+ const box=add(parent,'article','');box.className='empty';
+ add(box,'h3',title);
+ if(description)add(box,'p',description);
+ const actions=add(box,'div','');actions.className='choices';
+ if(!workView)add(actions,'a','Выбрать услугу').href='/discover';
+ else if(timesMode)add(actions,'button','Опубликовать свободное время').onclick=()=>{
+  el('studio').open=true;el('studio').scrollIntoView();
+ };
+ if(filtered)add(actions,'button','Сбросить').onclick=()=>{
+  el('day').value=el('branch').value=el('staff').value='';
+  if(timesMode){
+   el('query').value=el('budget').value='';el('savedOnly').checked=false;el('order').value='time';
+  }
+  render();
+ };
 }
 function matches(row){
  const day=new Date(row.starts+14400000).toISOString().slice(0,10);
@@ -563,6 +612,7 @@ for(const button of el('visitTabs').children)button.onclick=()=>{
  visitScope=button.dataset.scope;render();
 };
 function render(){
+ syncFilters();
  draw();
  const parent=el('visits');
  parent.replaceChildren();
@@ -596,11 +646,11 @@ function render(){
   if(!workView&&x.mine&&['confirmed','pending'].includes(x.status))button(a,x.original&&x.status==='pending'?'Отозвать перенос':'Отменить запись',{id:x.id,status:'cancelled'});
  }
  if(!parent.children.length){
-  const box=add(parent,'article',!queueMode&&visitScope==='future'?'Нет предстоящих записей по выбранным условиям.':'Записей по выбранным условиям нет.');
-  box.className='empty';
-  if(el('day').value||el('branch').value||el('staff').value){
-   add(box,'button','Сбросить').onclick=()=>{el('day').value=el('branch').value=el('staff').value='';render()};
-  }else if(!queueMode&&visitScope==='future')add(box,'button','Свободное время').onclick=()=>{selectPanel(true);render();el('showTimes').focus()};
+  const any=visits.some(v=>queueMatch(v,queueMode,now));
+  const filtered=any&&!!(el('day').value||el('branch').value||el('staff').value);
+  emptyState(parent,filtered?'Записей по выбранным условиям нет.':!any?'Записей пока нет':visitScope==='history'?'История пока пуста':'Нет предстоящих визитов',
+   !any&&!workView?'Здесь появятся ваши записи после отправки заявки.':'',filtered);
+
  }
 }
 async function refresh(){
@@ -622,25 +672,14 @@ async function refresh(){
  openings=o;visits=v;catalog=schedule.catalog;
  mine=new Set(s.salons.map(x=>x.id));
  el('manage').hidden=el('studio').hidden=!mine.size;
- el('branchLabel').hidden=false;
- const branches=()=>s.salons.map(x=>new Option(x.name+' · '+x.address,x.id));
- options(form.elements.salon,branches());
- const locations=new Map([...s.salons,...directory.favorites].map(x=>[x.id,x.name+' · '+x.address]));
- for(const x of [...o,...v])locations.set(x.salon,x.name+' · '+x.address);
- options(el('branch'),[new Option('Все салоны',''),...Array.from(locations,([id,title])=>new Option(title,id))]);
- const masters=[...new Set([...o,...v].map(x=>x.master))].sort();
- options(el('staff'),[new Option('Все мастера',''),...masters.map(m=>new Option(m,m))]);
+ options(form.elements.salon,s.salons.map(x=>new Option(x.name+' · '+x.address,x.id)));
  if(!initialized){
   const params=new URLSearchParams(location.search);
   if(params.get('today')==='1')el('day').value=new Date(Date.now()+14400000).toISOString().slice(0,10);
-  if(params.has('salon')){
-   if(!locations.has(Number(params.get('salon'))))el('branch').add(new Option('Выбранный салон',params.get('salon')));
-   el('branch').value=params.get('salon');
-  }
-  if(params.has('service')){el('query').value=params.get('service');if(!params.has('opening'))selectPanel(true)}
-  if(params.has('master')){
-   if(!masters.includes(params.get('master')))el('staff').add(new Option(params.get('master'),params.get('master')));
-   el('staff').value=params.get('master');
+  if(params.has('service'))el('query').value=params.get('service');
+  if(!workView&&(params.has('service')||params.has('salon')||params.has('master')||params.has('opening'))){
+   selectPanel(true);
+   syncFilters(params.get('salon'),params.get('master'));
   }
   if(!workView&&params.has('opening')){
    const selected=o.find(row=>row.id===Number(params.get('opening'))&&row.published&&
@@ -666,7 +705,8 @@ async function refresh(){
  render();
  if(first&&focusId)requestAnimationFrame(()=>{const target=el(focusId);if(target)(target.closest('details')||target).scrollIntoView()});
 }
-for(const key of ['day','branch','staff'])el(key).onchange=render;
+el('branch').onchange=()=>{el('staff').value='';render()};
+for(const key of ['day','staff'])el(key).onchange=render;
 el('clear').onclick=()=>{el('day').value='';visitScope='future';render()};
 for(const key of ['query','order','budget','savedOnly'])el(key).oninput=draw;
 form.onsubmit=async e=>{
@@ -678,7 +718,7 @@ form.onsubmit=async e=>{
   const result=await api('openings',{...d,salon:+d.salon,minutes:+d.minutes,price:+d.price,count:+d.count,breakMinutes:+d.breakMinutes,starts:Date.parse(d.date+':00+04:00')});
   selectPanel(true);
   el('day').value=d.date.slice(0,10);
-  el('branch').value=d.salon;
+  syncFilters(d.salon,'');
   el('staff').value=el('query').value=el('budget').value='';
   el('savedOnly').checked=false;
   form.elements.date.value='';
