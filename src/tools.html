@@ -20,6 +20,14 @@ dialog::backdrop{background:#22303b66}
 iframe{border:0;width:100%;height:330px;border-radius:20px}
 #msg{position:sticky;top:0;background:#f6e3de;color:#8a5a24}
 #msg:not(:empty){padding:12px}
+#mapGrid{display:grid;grid-template-columns:minmax(290px,2fr) 3fr;gap:18px;align-items:start}
+#map{position:sticky;top:14px;padding:18px;background:white;border-radius:20px}
+#map:empty{display:none}#map iframe{margin-top:12px;height:clamp(300px,52vh,580px)}
+#places article{margin:0 0 14px}#places article.active{border-color:#845b34;box-shadow:0 0 0 1px #845b34}
+#places button{margin-left:12px}
+.mapFilters{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:20px 0}
+.mapFilters label{flex:1 1 180px;margin:0}.mapFilters button{margin:0}
+@media(max-width:740px){#mapGrid{display:flex;flex-direction:column-reverse}#map,#places{width:100%;position:static}#map iframe{height:280px}}
 </style>
 <nav><a href="/home">Главная</a><a href="/booking">Записи</a><a href="/profile">Профиль</a></nav>
 <h1 id="heading"></h1><p role="status" id="msg"></p>
@@ -45,9 +53,11 @@ iframe{border:0;width:100%;height:330px;border-radius:20px}
 <form id="point"><label>Широта<input required type="number" min="-90" max="90" step="any" id="lat"></label><label>Долгота<input type="number" min="-180" max="180" step="any" id="lon" required></label>
 <button type="button" id="locate">Я в салоне</button><button>Сохранить</button><button type="button" id="clear">Убрать с карты</button>
 <p>Координаты видны в поиске только после публикации салона.</p></form></details>
-<button id="distance">Найти рядом</button>
+<div class="mapFilters"><label>Салон или адрес<input type="search" id="placeQuery"></label>
+<label>Радиус<select id="radius" disabled><option value="">Любой</option><option value="1">1 км</option><option value="3">3 км</option><option value="5">5 км</option><option value="10">10 км</option></select></label>
+<button id="distance">Найти рядом</button></div>
 <p>Расстояние по прямой рассчитывается на устройстве. Карту выбранного салона загружает OpenStreetMap.</p>
-<div id="map"></div><div id="places"></div>
+<div id="mapGrid"><div id="places" aria-live="polite"></div><div id="map"></div></div>
 </section>
 <section id="modules" hidden></section>
 <script>
@@ -197,22 +207,33 @@ function distance(p){
  const a=Math.sin((p.lat-position.latitude)*rad/2)**2+Math.cos(position.latitude*rad)*Math.cos(p.lat*rad)*Math.sin((p.lon-position.longitude)*rad/2)**2;
  return 12742*Math.asin(Math.sqrt(Math.min(1,a)));
 }
+el('placeQuery').oninput=drawPoints;
+el('radius').onchange=drawPoints;
 function drawPoints(){
+ el('map').replaceChildren();
+ el('radius').disabled=!position;
+ const words=el('placeQuery').value.toLowerCase().trim().split(/\s+/);
+ const radius=Number(el('radius').value)||Infinity;
  const list=el('places');list.replaceChildren();
  if(position)points.sort((a,b)=>distance(a)-distance(b));
  for(const p of points){
+  if(!words.every(w=>(p.name+' '+p.address).toLowerCase().includes(w))||position&&distance(p)>radius)continue;
   const item=add(list,'article','');
   add(item,'strong',p.name+(position?' · '+distance(p).toFixed(1)+' км':''));
   add(item,'p',p.address);
-  add(item,'a','Открыть салон').href='/salon?id='+p.id;
+  if(!workView)add(item,'a','Открыть салон').href='/salon?id='+p.id;
   button(item,'На карте',()=>{
+   for(const card of list.children)card.classList.toggle('active',card===item);
    const box=el('map');box.replaceChildren();add(box,'strong',p.name);
    const frame=add(box,'iframe','');frame.title=p.name;frame.referrerPolicy='no-referrer';
    const bounds=[p.lon-.012,p.lat-.008,p.lon+.012,p.lat+.008];
    frame.src='https://www.openstreetmap.org/export/embed.html?'+new URLSearchParams({bbox:bounds.join(','),layer:'mapnik',marker:p.lat+','+p.lon});
-   box.scrollIntoView();
+   add(box,'p',p.address);
+   if(!workView)add(box,'a','Выбрать время').href='/discover?salon='+p.id;
+   box.scrollIntoView({block:'nearest'});
   });
  }
+ if(points.length&&!list.children.length)list.textContent='Ничего не найдено. Измените фильтры.';
  if(!points.length)list.textContent='Салоны ещё не указали координаты.';
 }
 async function nearby(){

@@ -9,7 +9,7 @@ export function directory(db: DatabaseSync, user: number) {
    FROM visible_reviews r JOIN visits v ON v.id=r.visit JOIN openings o ON o.id=v.opening
    GROUP BY o.salon
   )
-  SELECT s.id salon,s.name,s.address,e.name master,e.staff_key,e.specialty,
+  SELECT s.id salon,s.name,s.address,e.id employee,e.name master,e.staff_key,e.specialty,
    p.id serviceId,p.title service,p.price,p.minutes,r.score,r.total,
    (SELECT max(id) FROM portfolio WHERE employee=e.id) photo
   FROM showcases c JOIN visible_salons s ON s.id=c.salon

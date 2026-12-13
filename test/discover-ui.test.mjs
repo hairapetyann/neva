@@ -47,7 +47,7 @@ for(const lang of ['ru','en','hy'])test('Catalogue cards, internal navigation, d
  assert.equal(get('day').value,'');
  get('filters').onreset({preventDefault(){}});
  assert.equal(get('results').children.filter(x=>x.tag==='article').length,listings.length);
- const service={serviceId:2,service:'Cut',salon:5,staff_key:'anna',name:'Studio',master:'Anna',address:'Yerevan',price:4000,minutes:30};
+ const service={employee:7,score:4.5,serviceId:2,service:'Cut',salon:5,staff_key:'anna',name:'Studio',master:'Anna',address:'Yerevan',price:4000,minutes:30};
  const slot={serviceId:2,starts:Date.now()+3600000,price:4000,minutes:30,id:92};
  context.fetch=async()=>({ok:true,json:async()=>({listings,services:[service],slots:[slot],signedIn:true})});
  get('free').checked=true;
@@ -57,6 +57,13 @@ for(const lang of ['ru','en','hy'])test('Catalogue cards, internal navigation, d
  assert.equal(link.href,'/booking?salon=5&master=anna&service=Cut&opening=92');
  runInNewContext('openMenu({...listings[0],offers:listings[0].services})',context);
  assert.equal(get('menuBody').children.at(-1).children[0].href,'/discover?free=1');
+ get('query').value='anna studio';
+ get('duration').value='29';get('filters').oninput();
+ assert.equal(get('results').children[0].className,'empty');
+ get('duration').value='30';get('rating').value='5';get('filters').oninput();
+ assert.equal(get('results').children[0].className,'empty');
+ get('rating').value='4.5';get('filters').oninput();
+ assert.equal(get('results').children[0].children.at(-1).children[2].children[0].href,'/salon?id=5&master=7');
  get('limit').value='3000';
  get('filters').oninput();
  assert.equal(get('results').children[0].className,'empty');

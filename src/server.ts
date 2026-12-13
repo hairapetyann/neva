@@ -27,6 +27,8 @@ mkdirSync(dir,{recursive:true});
 const db = new DatabaseSync(dir+'/neva.sqlite');
 db.exec("PRAGMA busy_timeout=3000");
 db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
+const theme=readFileSync(new URL('./theme.css',import.meta.url),'utf8');
+const themed=(page:string)=>page.replace('</style>',()=>'</style><style>'+theme+'</style>');
 const html = readFileSync(new URL('./account.html',import.meta.url));
 const origin = new URL(process.env.APP_ORIGIN || 'http://localhost:3000').origin;
 const digest = (value:string) => createHash('sha256').update(value).digest('hex');
@@ -88,7 +90,7 @@ export const server = createServer(async(req,res)=>{
    res.writeHead(200,{'Content-Type':'image/png'});
    res.end(Buffer.from(readFileSync(new URL('.'+path.replace('.png','.b64'),import.meta.url),'utf8'),'base64'));return;
   }
-  if(req.method==='GET' && path==='/'){res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});res.end(localize(html.toString(),req.headers.cookie).replace('<script>','<script defer src="/languages.js"></script><script>'));return}
+  if(req.method==='GET' && path==='/'){res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});res.end(localize(themed(html.toString()),req.headers.cookie).replace('<script>','<script defer src="/languages.js"></script><script>'));return}
   if(req.method==='GET' && (path==='/operations'||path==='/tools'||path==='/home'||path==='/plans'||path==='/profile'||path==='/admin'||path==='/finance'||path==='/staff'||path==='/discover'||path==='/salon'||path==='/manage'||path==='/studio'||path==='/booking'||path==='/recovery')){
    const session=db.prepare('SELECT account FROM sessions WHERE token=? AND expires>?').get(digest(token),Date.now());
    if(session){
@@ -112,7 +114,7 @@ export const server = createServer(async(req,res)=>{
     }
    }
    res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});const page=readFileSync(new URL('.'+path+'.html',import.meta.url),'utf8');
-   res.end(localize(page,req.headers.cookie).replace('<script>','<script defer src="/languages.js"></script>'+(path==='/recovery'?'':'<script defer src="/navigation.js"></script>')+'<script>'));return;
+   res.end(localize(themed(page),req.headers.cookie).replace('<script>','<script defer src="/languages.js"></script>'+(path==='/recovery'?'':'<script defer src="/navigation.js"></script>')+'<script>'));return;
   }
   if(req.method==='GET' && path==='/api/directory'){
    const account=db.prepare('SELECT account FROM sessions WHERE token=? AND expires>?').get(digest(token),Date.now());

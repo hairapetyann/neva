@@ -112,7 +112,8 @@ aside{padding:16px}
 <label style="display:block"><input type="checkbox" id="savedOnly"> Только избранные салоны</label>
 </div><section id="slots"></section></div>
 </main></div>
-<dialog id="quoteBox" aria-labelledby="qtitle"><h2 id="qtitle">Проверка записи</h2>
+<dialog id="cancelBox" aria-labelledby="cancelTitle"><form method="dialog"><h2 id="cancelTitle"></h2><p id="cancelText"></p><button value="back" autofocus>Назад</button><button value="yes" id="cancelAction"></button></form></dialog>
+<dialog id="quoteBox" aria-labelledby="qtitle"><h2 id="qtitle">Проверка записи</h2><p id="originalTime" hidden></p>
 <p id="serviceInfo"></p><p id="loyalty"></p>
 <label id="who">Для кого<select id="person"></select></label><label>Промокод, если есть<input id="promo" maxlength="32"></label><button id="applyCode">Проверить</button>
 <p>Скидки не складываются. Выбираем наибольшую.</p>
@@ -168,6 +169,11 @@ async function calculate(){
 function choose(data){
  if(sending)return;
  choice={...data};
+ const source=visits.find(x=>x.id===data.original);
+ el('originalTime').hidden=!source;
+ el('originalTime').textContent=source?'Перенос с '+date(source.starts)+' · '+source.service:'';
+ el('qtitle').textContent=data.original?'Перенести визит':'Проверка записи';
+ el('reserve').textContent=data.original?'Запросить перенос':'Отправить заявку';
  el('person').selectedIndex=0;
  el('who').hidden=el('more').hidden=!!data.original;
  el('promo').value='';
@@ -213,7 +219,8 @@ el('bulk').onclick=async()=>{
 };
 el('reserve').onclick=async()=>{
  const data=requestItem();
- for(const control of popup.querySelectorAll('button,input'))control.disabled=true;
+ revisionPrice++;
+ for(const control of popup.querySelectorAll('button,input,select'))control.disabled=true;
  popup.oncancel=e=>e.preventDefault();
  try{
   await api('visits',data);
@@ -221,16 +228,33 @@ el('reserve').onclick=async()=>{
   el('day').value=el('branch').value=el('staff').value='';
   popup.close();
   el('chosen').hidden=true;
-  el('msg').textContent='Заявка отправлена. Ожидайте ответа салона.';
+  el('msg').textContent=data.original?'Исходная запись сохранится до подтверждения нового времени салоном.':'Заявка отправлена. Ожидайте ответа салона.';
   await refresh().catch(()=>{el('msg').textContent='Заявка отправлена. Обновите страницу.'});
- }catch(e){el('total').textContent=e.message;if(e.status===409)await refresh().catch(()=>{})}
+ }catch(e){
+  el('total').textContent=e.message;
+  if(e.status===409){popup.close();await refresh().catch(()=>{});el('msg').textContent=e.message}
+ }
  finally{
   popup.oncancel=null;
-  for(const control of popup.querySelectorAll('button,input'))control.disabled=false;
+  for(const control of popup.querySelectorAll('button,input,select'))control.disabled=false;
   el('more').disabled=el('reserve').disabled=true;
  }
 };
-function button(a,title,data,path="visits"){const b=document.createElement('button');b.textContent=title;b.onclick=async()=>{if(path==='visits'&&data.opening)return choose(data);if(data.status==='cancelled'&&visits.some(v=>v.original===data.id&&v.status==='pending')&&!confirm('Отменить исходный визит вместе с заявкой на перенос?'))return;
+function confirmCancellation(id,title){
+ const visit=visits.find(x=>x.id===id);
+ if(!visit)return false;
+ const box=el('cancelBox');
+ const linked=visits.some(v=>v.original===id&&v.status==='pending');
+ el('cancelTitle').textContent=linked?'Отменить исходный визит вместе с заявкой на перенос?':title+'?';
+ el('cancelText').textContent=[visit.service,visit.name,visit.master,date(visit.starts)].join(' · ');
+ el('cancelAction').textContent=title;
+ box.returnValue='';
+ return new Promise(resolve=>{
+  box.onclose=()=>resolve(box.returnValue==='yes');
+  box.showModal();
+ });
+}
+function button(a,title,data,path="visits"){const b=document.createElement('button');b.textContent=title;b.onclick=async()=>{if(path==='visits'&&data.opening)return choose(data);if(data.status==='cancelled'&&!await confirmCancellation(data.id,title))return;
  b.disabled=true;try{await api(path,data);el('msg').textContent='Изменения сохранены';await refresh()}catch(e){await refresh().catch(()=>{});el('msg').textContent=e.message}finally{b.disabled=false}};a.append(b)}
 let directory={ratings:[],reviewed:[],favorites:[]};
 function add(parent,tag,text){
@@ -304,7 +328,7 @@ function bookAgain(parent,x){
  const details=add(parent,'details','');
  add(details,'summary',moving?'Перенести визит':'Записаться снова');
  if(moving)add(details,'p','Исходная запись сохранится до подтверждения нового времени салоном.');
- const slots=openings.filter(o=>sameService(o,x));
+ const slots=openings.filter(o=>sameService(o,x)&&o.starts>Date.now()&&o.starts!==x.starts).sort((a,b)=>a.starts-b.starts);
  if(!slots.length)add(details,'p','У мастера пока нет свободного времени.');
  for(const slot of slots){
   const line=add(details,'div',date(slot.starts)+' · '+slot.price+' ֏ · '+(slot.ends-slot.starts)/60000+' мин');

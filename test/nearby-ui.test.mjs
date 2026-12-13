@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {localize} from '../src/locale.ts';
+for(const lang of ['en','hy','ru'])test('Nearby filters, map selection and internal links '+lang,()=>{
+ const html=localize(readFileSync('src/tools.html','utf8'),'neva_lang='+lang);
+ const nodes={},el=id=>nodes[id]??=create(id);
+ const create=tag=>({tag,children:[],value:'',replaceChildren(){this.children=[]},scrollIntoView(){},classList:{toggle(){}}});
+ const add=(parent,tag,text)=>{const child=create(tag);child.textContent=text;parent.children.push(child);return child};
+ const button=(item,text,fn)=>{add(item,'button',text).click=fn};
+ const points=[{id:1,name:'Iris',address:'Yerevan',lat:40,lon:44},{id:2,name:'Spa',address:'Center',lat:41,lon:44}];
+ const ctx={el,points,add,button,workView:false,URLSearchParams,position:{latitude:40,longitude:44}};
+ runInNewContext(html.slice(html.indexOf('function distance(p)'),html.indexOf('async function nearby()'))+';drawPoints()',ctx);
+ assert.equal(el('places').children.length,2);
+ el('radius').value='3';el('radius').onchange();
+ assert.equal(el('places').children.length,1);
+ el('places').children[0].children.at(-1).click();
+ assert.match(el('map').children[1].src,/marker=40%2C44/);
+ assert.equal(el('map').children.at(-1).href,'/discover?salon=1');
+ el('radius').value='';el('placeQuery').value='center spa';el('placeQuery').oninput();
+ assert.equal(el('map').children.length,0);
+ assert.equal(el('places').children[0].children[2].href,'/salon?id=2');
+});

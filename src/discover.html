@@ -46,7 +46,7 @@ h1{font-size:clamp(32px,3.3vw,54px)}
 #quick button{flex:1 1 auto;padding:9px 6px;font-size:13px;border-radius:25px}
 #quick [aria-pressed=true],.slot,.primary{background:var(--ink);color:white}
 #refine label{display:block;margin:16px 0;font-size:14px;font-weight:500}
-#limit{display:block;width:100%;margin-top:6px;font-size:16px}
+#duration,#rating,#limit{display:block;width:100%;margin-top:6px;font-size:16px}
 #refine .toggle{display:flex;align-items:center;gap:10px}
 #free{width:20px;height:20px;flex:none;accent-color:var(--ink)}
 #refine button[type=reset]{width:100%;background:#f6f3ed}
@@ -138,6 +138,8 @@ dialog .note{margin:10px 0}
 <div id="quick"><button type="button" data-days="">Все даты</button><button type="button" data-days="0">Сегодня</button><button type="button" data-days="1">Завтра</button></div>
 <input type="hidden" id="day"><div id="monthView"></div>
 <label>Цена до, ֏<input type="number" min="0" id="limit" placeholder="Любая"></label>
+<label>До, мин<input type="number" min="1" id="duration" placeholder="Любая"></label>
+<label>Рейтинг салона<select id="rating"><option value="">Любой</option><option value="4">4+ ★</option><option value="4.5">4.5+ ★</option><option value="5">5 ★</option></select></label>
 <label class="toggle"><input type="checkbox" id="free"> Только со свободным временем</label><button type="reset">Сбросить</button>
 </details>
 <main><div class="bar"><p role="status" id="status">Загружаем услуги…</p>
@@ -187,7 +189,10 @@ function show(item){
  node(top,'a',item.name).href='/salon?id='+item.salon;
  if(item.score)node(top,'span','★ '+item.score+' ('+item.total+')');
  node(box,'h2',item.service);
- node(box,'div',item.master+' · '+item.address);
+ const person=node(box,'div','');
+ if(item.employee)node(person,'a',item.master).href='/salon?id='+item.salon+'&master='+item.employee;
+ else node(person,'span',item.master);
+ node(person,'span',' · '+item.address);
  if(!item.times.length){
   node(box,'p',item.minutes+' мин · '+item.price.toLocaleString('ru')+' ֏');
   node(box,'p','Пока нет свободного времени');
@@ -271,17 +276,18 @@ function draw(){
  for(const b of el('quick').children)b.setAttribute('aria-pressed',String(day===(b.dataset.days===''?'':localDay(Date.now()+Number(b.dataset.days)*86400000))));
  el('refine').querySelector('summary').textContent='Фильтры'+(day?' · '+new Date(day+'T12:00:00Z').toLocaleDateString(document.documentElement.lang,{timeZone:'Asia/Yerevan',day:'numeric',month:'short'}):'');
  const max=el('limit').value===''?Infinity:Number(el('limit').value);
+ const duration=Number(el('duration').value)||Infinity,rating=Number(el('rating').value);
  const rows=[], freeDays=new Set();
  for(const item of services){
   if(params.has('listing'))continue;
   if(params.has('salon')&&String(item.salon)!==params.get('salon'))continue;
   if(params.has('master')&&item.staff_key!==params.get('master'))continue;
   const haystack=[item.name,item.master,item.specialty,item.address,item.service].join(' ').toLowerCase();
-  if(!terms.some(t=>haystack.includes(t)))continue;
-  const options=item.slots.filter(s=>s.starts>Date.now()&&s.price<=max);
+  if(!matchesWords(haystack,terms)||(item.score||0)<rating)continue;
+  const options=item.slots.filter(s=>s.starts>Date.now()&&s.price<=max&&s.minutes<=duration);
   for(const option of options)freeDays.add(localDay(option.starts));
   const times=options.filter(s=>!day||localDay(s.starts)===day);
-  if(!times.length&&(day||el('free').checked||item.price>max||item.slots.some(s=>s.starts>Date.now())))continue;
+  if(!times.length&&(day||el('free').checked||item.minutes>duration||item.price>max||item.slots.some(s=>s.starts>Date.now())))continue;
   if(el('sort').value==='price')times.sort((a,b)=>a.price-b.price||a.starts-b.starts);
   rows.push({...item,times,first:times[0]?.starts??Infinity,cost:times[0]?.price??item.price});
  }
@@ -293,7 +299,7 @@ function draw(){
  const order=el('sort').value;
  rows.sort((a,b)=>order==='price'?a.cost-b.cost:order==='score'?b.score-a.score||a.first-b.first:a.first-b.first);
  el('results').replaceChildren();
- const external=publicMatches(listings,{day,free:el('free').checked,query,terms,max,order,
+ const external=publicMatches(listings,{day,free:el('free').checked,query,terms,max,order,duration,rating,
   id:params.get('listing'),internal:params.has('salon')||params.has('master')});
  const count=rows.length+external.reduce((n,s)=>n+s.offers.length,0);
  el('status').textContent=count?'Предложений: '+count+' · Время по Еревану':'Ничего не найдено. Измените фильтры.';
@@ -350,7 +356,7 @@ el('filters').onreset=e=>{
  e.preventDefault();
  for(const key of ['free','q','service','salon','master','listing'])params.delete(key);
  history.replaceState(null,'','/discover');
- el('query').value=el('day').value=el('limit').value='';
+ el('query').value=el('day').value=el('duration').value=el('rating').value=el('limit').value='';
  el('sort').value='time';el('free').checked=false;draw();
 };
 function refresh(){load().catch(()=>{el('status').textContent='Каталог недоступен. Обновите страницу.'})}

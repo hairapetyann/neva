@@ -20,7 +20,7 @@ function mount(lang){
  const location={hash:'',search:'',assign(url){this.url=url}};
  const script=localize(page,'neva_lang='+lang).split('<script>')[1].split('function reload(){')[0];
  const api=runInNewContext(script+`
- ({render,selectPanel,syncFilters,
+ ({render,selectPanel,syncFilters,confirmCancellation,
  set(v,o){visits=v;openings=o},
  save(item){directory.favorites=[item];favorites()}})`,{
  document:{getElementById:get,createElement:tag=>new Element(tag)},location,URLSearchParams,
@@ -52,4 +52,16 @@ for(const lang of ['hy','ru','en'])test('No dead filters, scoped salon choices a
  ui.save({id:2,name:'B',address:'Yerevan'});
  get('saved').children[0].children.at(-1).onclick();
  assert.equal(ui.location.url,'/discover?salon=2');
+});
+for(const lang of ['ru','hy','en'])test('Cancellation requires explicit approval and warns about transfers '+lang,async()=>{
+ const ui=mount(lang),box=ui.get('cancelBox');
+ box.showModal=()=>{};
+ ui.set([{id:1,name:'Iris',service:'Cut',master:'Anna',starts:Date.now()+3600000},{id:2,original:1,status:'pending'}],[]);
+ const first=ui.confirmCancellation(1,'Cancel');
+ assert.match(ui.get('cancelText').textContent,/Iris/);
+ assert.notEqual(ui.get('cancelTitle').textContent,'Cancel?');
+ box.returnValue='yes';box.onclose();assert.equal(await first,true);
+ const second=ui.confirmCancellation(1,'Cancel');
+ box.onclose();assert.equal(await second,false);
+ assert.equal(ui.confirmCancellation(999,'Cancel'),false);
 });

@@ -4,13 +4,18 @@ function serviceKind(item){
  return kind;
 }
 
-function publicMatches(listings,{day,free,query,terms,max,order,id,internal}){
- if(day||free||internal)return [];
+function matchesWords(text,terms){
+ const normalize=s=>s.toLowerCase().normalize('NFKD').replace(/\p{M}/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+ const value=normalize(text);
+ return terms.some(t=>normalize(t).split(' ').every(word=>value.includes(word)));
+}
+function publicMatches(listings,{day,free,query,terms,max,order,id,internal,duration=Infinity,rating=0}){
+ if(day||free||internal||rating)return [];
  const groups=[];
  for(const salon of listings){
   if(id&&id!==salon.id)continue;
   const name=salon.name.toLowerCase();
-  const offers=salon.services.filter(s=>s.price<=max&&(!query||terms.some(t=>(name+' '+s.search).includes(t))||
+  const offers=salon.services.filter(s=>s.minutes<=duration&&s.price<=max&&(!query||matchesWords([name,salon.address,s.search].join(' '),terms)||
     (terms.includes('facial')&&s.kind===2)||(terms.includes('massage')&&s.kind===3)));
   if(!offers.length)continue;
   if(order==='price')offers.sort((a,b)=>a.price-b.price);

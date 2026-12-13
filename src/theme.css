@@ -1,0 +1,31 @@
+:root{--ink:#21343b;--paper:#faf8f3;--line:#e5ded3;--bronze:#805226;--surface:#fff;--radius:20px;--muted:#526268}
+:where(body){color:var(--ink);font:16px/1.5 system-ui}
+body:not(:has(.hero)):not(:has(#auth)):not(:has(.mosaic)){background-color:var(--paper);color:var(--ink)}
+body :is(button,a,input,textarea,select,summary):focus-visible{outline:3px solid #996124;outline-offset:3px;box-shadow:0 0 0 3px white}
+body dialog{color:var(--ink);border:1px solid var(--line);border-radius:24px;padding:clamp(16px,3vw,32px);max-width:min(92vw,690px);max-height:88dvh;overflow:auto;box-sizing:border-box}
+dialog::backdrop{background:#17272db0;backdrop-filter:blur(5px)}
+body dialog button{min-height:44px}
+:where(button,select,summary){cursor:pointer}
+body button:disabled{cursor:default}
+body :where(input,select,textarea){max-width:100%;box-sizing:border-box}
+@media(max-width:650px){body :is(input,select,textarea):focus{font-size:16px}}
+@media(prefers-reduced-motion:no-preference){
+ :where(button,a,summary){transition:background-color .18s,color .18s,box-shadow .18s,transform .18s}
+ :where(button:enabled,a):active{transform:scale(.98)}
+ dialog[open]{animation:arrive .2s ease-out}
+ @keyframes arrive{from{opacity:0;translate:0 8px}}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+ html:has(link[href="/cabinet.css"]) body{background:var(--paper);font-family:system-ui,sans-serif}
+html:has(link[href="/cabinet.css"]) :is(h1,h2){font-family:Georgia,serif;font-weight:500;letter-spacing:-.025em}
+html:has(link[href="/cabinet.css"]) :is(input,textarea,select):not([type=checkbox],[type=radio],[type=range]){background-color:#fffefa;border-color:#c6c9c4;border-radius:12px}
+html:has(link[href="/cabinet.css"]) :where(article,details,form){border-color:var(--line);box-shadow:0 6px 22px #39290706}
+html:has(link[href="/cabinet.css"]) :where(button){border-radius:24px}
+#quoteBox,#cancelBox{width:min(92vw,520px)}
+#cancelBox form{box-shadow:none;border:0;padding:0}
+#cancelAction{color:#fff;background:#91392f}
+#cancelBox button[value=back]{background:#f1eee6;color:var(--ink)}
+#cancelText,#originalTime{padding:15px;border-radius:14px;background:#f8f5ef;overflow-wrap:anywhere}
+#visits article[data-status]{border-inline-start:4px solid var(--line)}
+#visits article[data-status=confirmed]{border-inline-start-color:#447964}
+#visits article[data-status=pending]{border-inline-start-color:#be823f}

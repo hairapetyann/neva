@@ -10,7 +10,10 @@ export function publicSalon(db:DatabaseSync,id:number){
   JOIN employees e ON e.id=p.employee WHERE e.salon=? AND p.archived=0 ORDER BY p.title`).all(id);
  const photos=db.prepare(`SELECT p.id,p.employee,p.caption FROM portfolio p JOIN employees e
   ON e.id=p.employee WHERE e.salon=? ORDER BY p.id DESC`).all(id);
- return {salon,team,services,photos};
+ const reviews=db.prepare(`SELECT r.stars,r.comment,o.service,o.master FROM visible_reviews r
+  JOIN visits v ON v.id=r.visit JOIN openings o ON o.id=v.opening
+  WHERE o.salon=? ORDER BY r.created DESC LIMIT 50`).all(id);
+ return {salon,team,services,photos,reviews};
 }
 
 export function settings(db:DatabaseSync,owner:number){

@@ -1,3 +1,4 @@
+import {publicSalon} from '../src/salon.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
@@ -43,6 +44,10 @@ test('Favorites, reviews, private events and read state across three users',t=>{
  const comments=post(3,'market',{action:'comments',salon:1})[1];
  assert.deepEqual(Object.keys(comments[0]).sort(),['comment','master','service','stars']);
  assert.equal(get(3,'market').reviewed.length,0);
+ post(1,'manage',{action:'profile',salon:1,published:true,description:''});
+ const page=publicSalon(db,1);
+ assert.deepEqual(page.reviews,comments);
+ assert.equal(page.reviews[0].master,page.team[0].staff_key);
  post(2,'market',{...fav,enabled:false});
  assert.equal(get(2,'market').favorites.length,0);
 });

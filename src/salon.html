@@ -12,8 +12,28 @@ body{background:linear-gradient(#dde4e3,transparent 380px),#f4efe8;padding:clamp
 article{box-shadow:0 8px 30px #9a3b2e09}
 h1{letter-spacing:-.04em}article h2 a{text-decoration:none}
 @media(max-width:520px){.service a{width:100%;text-align:center}header{padding:20px}}
+body{max-width:1300px;background:#faf8f3;padding-bottom:120px}
+*{box-sizing:border-box}
+.bar,.gallery+div{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.bar strong{font:34px Georgia;letter-spacing:-2px;margin-right:auto}
+.bar a,h2 a{color:inherit}
+header{background:linear-gradient(95deg,#14282df7,#18282dc9 48%,#15222636),url(/welcome.webp) center/cover;color:white;padding:clamp(22px,5vw,76px);border-radius:28px}
+header p{max-width:60ch}header a{color:white}header button{margin:12px 12px 0 0;background:#fff8ee;color:#23373a}
+h1{font-size:clamp(36px,5vw,70px);line-height:1.1}
+button{font:inherit;cursor:pointer;border:none;border-radius:30px;background:#21343b;color:white;padding:12px 18px}
+article{padding:clamp(16px,2vw,32px);border:1px solid #e9e2d9;border-radius:22px;margin:0;min-width:0}
+.team{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,470px),1fr));gap:18px}
+.gallery{display:flex;overflow:auto;scroll-snap-type:x mandatory;padding:5px;margin:0 -5px 16px}
+.gallery figure{flex:0 0 min(75%,310px);scroll-snap-align:start}
+.gallery button{padding:0;width:100%;display:block;background:none;overflow:hidden;border-radius:16px}
+.gallery img{display:block;transition:transform .3s}.gallery button:hover img{transform:scale(1.045)}
+figcaption,.service span{color:#536269;font-size:14px}
+.service b,.service span{display:block}.service div{flex:1 1 160px}
+dialog img{height:auto;max-height:62dvh;object-fit:contain}
+blockquote{margin:12px 0;padding:22px;border-radius:18px;background:white}
 </style>
-<a href="/discover">Каталог</a> · <a href="/">Мой аккаунт</a><main>Загрузка…</main>
+<div class="bar"><strong>Néva</strong><a href="/discover">Каталог</a><a href="/">Мой аккаунт</a><span id="languageSlot"></span></div>
+<dialog id="viewer" aria-label="Фотографии"><img alt=""><p></p><form method="dialog"><button>Закрыть</button></form></dialog><main>Загрузка…</main>
 <script>
 const main=document.querySelector('main');
 const params=new URLSearchParams(location.search);
@@ -27,37 +47,84 @@ function add(parent,tag,text){
 async function init(){
  const r=await fetch('/api/public/'+id);
  if(!r.ok)throw Error('Страница недоступна');
- const {salon,services,team,photos}=await r.json();
+ const {salon,services,team,photos,reviews}=await r.json();
  
  main.replaceChildren();
  document.title=salon.name+' · Néva';
  const header=add(main,'header','');
- add(header,'h1',salon.name);
+ const selected=team.find(t=>t.id===Number(params.get('master')));
+ if(params.has('master')&&!selected){
+  add(header,'a','Все мастера').href='/salon?id='+id;return;
+ }
+ if(selected){document.title=selected.name+' · '+salon.name;add(header,'strong',salon.name)}
+ add(header,'h1',selected?.name||salon.name);
  add(header,'strong',salon.address);
  add(header,'p',salon.description);
  if(params.has('master'))add(header,'a','Все мастера').href='/salon?id='+id;
+ const relevant=reviews.filter(v=>!selected||v.master===selected.staff_key);
+ if(relevant.length)add(header,'p','★ '+(relevant.reduce((sum,v)=>sum+v.stars,0)/relevant.length).toFixed(1)+' · '+relevant.length);
+ const group=add(main,'section','');group.className='team';
  for(const member of team){
   if(params.has('master')&&Number(params.get('master'))!==member.id)continue;
-  const article=add(main,'article','');
-  add(add(article,'h2',''),'a',member.name).href='/salon?id='+id+'&master='+member.id;
+  const article=add(group,'article','');
+  if(selected)add(article,'h2','Услуги');
+  else add(add(article,'h2',''),'a',member.name).href='/salon?id='+id+'&master='+member.id;
   add(article,'p',member.specialty);
   const gallery=add(article,'div','');
   gallery.className='gallery';
   for(const photo of photos.filter(x=>x.employee===member.id)){
    const figure=add(gallery,'figure','');
-   const image=add(figure,'img','');
+   const open=add(figure,'button','');
+   open.setAttribute('aria-label','Фотографии'+' · '+member.name+' · '+(gallery.children.length));
+   const image=add(open,'img','');
+   open.onclick=()=>{
+    const viewer=document.getElementById('viewer');
+    viewer.querySelector('img').src=image.src;
+    viewer.querySelector('img').alt=image.alt;
+    viewer.querySelector('p').textContent=photo.caption;
+    viewer.showModal();
+   };
    image.src='/photo/'+photo.id;
    image.loading='lazy';
    image.alt=photo.caption;
    add(figure,'figcaption',photo.caption);
   }
   for(const service of services.filter(x=>x.employee===member.id)){
-   const row=add(article,'div',service.title+' · '+service.minutes+' мин · '+service.price+' ֏');
+   const row=add(article,'div',''),info=add(row,'div','');
+   add(info,'b',service.title);
+   add(info,'span',service.minutes+' мин · '+service.price.toLocaleString(document.documentElement.lang)+' ֏');
    row.className='service';
    const query=new URLSearchParams({salon:id,master:member.staff_key,service:service.title});
    add(row,'a','Выбрать время').href='/discover?'+query;
   }
  }
+ if(relevant.length)add(main,'h2','Отзывы');
+ for(const review of relevant){
+  const quote=add(main,'blockquote','');
+  add(quote,'strong','★ '+review.stars+' · '+review.service);
+  if(review.comment)add(quote,'p',review.comment);
+ }
 }
-init().catch(error=>main.textContent=error.message);
+init().then(async()=>{
+ const header=main.querySelector('header');
+ const res=await fetch('/api/market');
+ if(!res.ok)return;
+ let saved=(await res.json()).favorites.some(s=>s.id===id);
+ const toggle=add(header,'button',''),msg=add(header,'span','');
+ msg.setAttribute('role','status');
+ function sync(){
+  toggle.textContent=saved?'Убрать из избранного':'В избранное';
+  toggle.setAttribute('aria-pressed',String(saved));
+ }
+ sync();
+ toggle.onclick=async()=>{
+  toggle.disabled=true;msg.textContent='';
+  try{
+   const r=await fetch('/api/market',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'favorite',salon:id,enabled:!saved})});
+   if(!r.ok)throw Error();
+   saved=!saved;sync();
+  }catch{msg.textContent='Не удалось сохранить изменения.'}
+  finally{toggle.disabled=false}
+ };
+}).catch(()=>{if(!main.children.length)main.textContent='Страница недоступна'});
 </script></html>
