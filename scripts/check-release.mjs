@@ -22,9 +22,34 @@ try{
  const r=await post('/register',{email:'owner@example.test',password:'testing-123456',accountType:'business'});
  assert.equal(r.status,201);
  const cookie=r.headers.get('set-cookie').split(';')[0];
+ const get=(path,session,extra={})=>fetch(base+path,{headers:{cookie:session,...extra},redirect:'manual'});
+ const client=await post('/register',{email:'client@example.test',password:'testing-123456',accountType:'client'});
+ assert.equal(client.status,201);
+ const personal=client.headers.get('set-cookie').split(';')[0];
+ assert.deepEqual((await (await get('/api/me',cookie)).json()).roles,['business']);
+ assert.deepEqual((await (await get('/api/me',personal)).json()).roles,['client']);
+ for(const url of ['/discover','/salon?id=1','/operations?family=1','/booking']){
+  assert.equal((await get(url,cookie)).headers.get('location'),'/home',url);
+ }
+ for(const url of ['/finance','/studio','/manage','/tools?tab=calendar']){
+  assert.equal((await get(url,personal)).headers.get('location'),'/home',url);
+ }
+ assert.equal((await get('/booking?queue=managed',personal)).headers.get('location'),'/booking#appointments');
+ assert.equal((await get('/booking',personal)).status,200);
+ assert.equal((await post('/api/salons',{name:'No',address:'No'},personal)).status,403);
+ assert.equal((await post('/api/business-profile',{},personal)).status,403);
+ assert.equal((await post('/api/visits',{opening:1},cookie)).status,403);
+ assert.equal((await post('/api/modules',{module:'chat',action:'list',workspace:'client'},cookie)).status,403);
+ assert.equal((await get('/api/visits',cookie,{'X-Neva-Workspace':'client'})).status,403);
+ assert.equal((await get('/api/visits',personal,{'X-Neva-Workspace':'business'})).status,403);
+ assert.equal((await get('/api/waiting',cookie)).status,403);
+ assert.equal((await get('/api/waiting',personal)).status,200);
  const create=await post('/api/salons',{name:'Test Salon',address:'Yerevan'},cookie);
  assert.ok(create.ok);
  const {id}=await create.json();
+ assert.equal((await get("/booking",cookie)).headers.get("location"),"/booking?queue=managed#appointments");
+ assert.equal((await get("/booking?queue=managed",cookie)).status,200);
+ assert.deepEqual((await (await get("/api/me",cookie)).json()).roles,["business","owner"]);
  const call=async(path,body)=>{
   const r=await post('/api/'+path,body,cookie);assert.ok(r.ok,path+' '+r.status);return r.json();
  };

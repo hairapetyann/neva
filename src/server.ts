@@ -33,6 +33,11 @@ const digest = (value:string) => createHash('sha256').update(value).digest('hex'
 const rate = new Map<string,{count:number,end:number}>();
 setInterval(()=>{for(const [key,v] of rate) if(v.end<=Date.now()) rate.delete(key)},60000).unref();
 
+function accountKind(id:number){
+ const owner=!!db.prepare('SELECT 1 FROM salons WHERE owner=? LIMIT 1').get(id);
+ const business=owner||!!db.prepare('SELECT 1 FROM business_profiles WHERE account=?').get(id);
+ return {owner,business};
+}
 export const server = createServer(async(req,res)=>{
  const path=req.url?.split('?')[0];
  const reply=(status:number,value:object)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(status>=400&&'error' in value&&typeof value.error==='string'?{...value,error:translateError(value.error,req.headers.cookie)}:value))};
@@ -85,6 +90,27 @@ export const server = createServer(async(req,res)=>{
   }
   if(req.method==='GET' && path==='/'){res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});res.end(localize(html.toString(),req.headers.cookie).replace('<script>','<script defer src="/languages.js"></script><script>'));return}
   if(req.method==='GET' && (path==='/operations'||path==='/tools'||path==='/home'||path==='/plans'||path==='/profile'||path==='/admin'||path==='/finance'||path==='/staff'||path==='/discover'||path==='/salon'||path==='/manage'||path==='/studio'||path==='/booking'||path==='/recovery')){
+   const session=db.prepare('SELECT account FROM sessions WHERE token=? AND expires>?').get(digest(token),Date.now());
+   if(session){
+    const {business,owner}=accountKind(Number(session.account));
+    const params=new URLSearchParams(req.url?.slice(path.length));
+    const tab=params.get('tab')||'calendar';
+    const redirect=(target:string)=>{res.writeHead(303,{Location:target});res.end()};
+    if(business){
+     if(path==='/discover'||path==='/salon'||(path==='/operations'&&params.has('family')))return redirect('/home');
+     if(path==='/booking'){
+      if(!owner)return redirect('/home');
+      if(!['managed','pending','confirmed','completed'].includes(params.get('queue')||''))return redirect('/booking?queue=managed#appointments');
+     }
+     if(path==='/tools'&&['nearby','chat'].includes(tab)&&params.get('workspace')!=='business'){
+      params.set('workspace','business');return redirect('/tools?'+params);
+     }
+    }else{
+     if(['/studio','/manage','/finance'].includes(path)||(path==='/tools'&&(tab==='calendar'||params.get('workspace')==='business')))return redirect('/home');
+     if(path==='/booking'&&params.has('queue'))return redirect('/booking#appointments');
+     if(path==='/operations'&&!params.has('family')&&!db.prepare('SELECT 1 FROM staff_access WHERE account=?').get(session.account))return redirect('/home');
+    }
+   }
    res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});const page=readFileSync(new URL('.'+path+'.html',import.meta.url),'utf8');
    res.end(localize(page,req.headers.cookie).replace('<script>','<script defer src="/languages.js"></script>'+(path==='/recovery'?'':'<script defer src="/navigation.js"></script>')+'<script>'));return;
   }
@@ -115,14 +141,31 @@ export const server = createServer(async(req,res)=>{
    const user = db.prepare(`SELECT a.id, a.email FROM accounts a JOIN sessions s
      ON a.id=s.account WHERE s.token=? AND s.expires>?`).get(digest(token),Date.now());
    if(!user)return reply(401,{error:'Требуется вход'});
+   const {business,owner}=accountKind(Number(user.id));
+   const deny=()=>reply(403,{error:'Нет доступа'});
+   if(path==='/api/business-profile'||(salonRoute&&!business))return deny();
    if(bookingRoute){
-    const workspace=req.headers['x-neva-workspace'];
-    let body=workspace==='client'||workspace==='business'?{workspace}:{};
+    const workspace=business?'business':'client';
+    if(req.headers['x-neva-workspace']&&req.headers['x-neva-workspace']!==workspace)return deny();
+    let body:any={};
     if(req.method==='POST'){
      if(req.headers.origin!==origin)return reply(403,{error:'Недопустимый источник запроса'});
      const parts=[];let size=0;
      for await(const chunk of req){size+=chunk.length;if(size>(path==='/api/manage'?2000000:4096))return reply(413,{error:'Слишком большой запрос'});parts.push(chunk)}
      try{body=JSON.parse(Buffer.concat(parts).toString())||{}}catch{return reply(400,{error:'Некорректный запрос'})}
+    }
+    if(typeof body!=='object'||Array.isArray(body))return reply(400,{error:'Проверьте запрос'});
+    if(body.workspace!==undefined&&body.workspace!==workspace)return deny();
+    body.workspace=workspace;
+    if(business){
+     if(['/api/market','/api/waiting','/api/reminders'].includes(path))return deny();
+     if(path==='/api/operations'&&['family','relative','archive'].includes(body.action))return deny();
+     if(path==='/api/discounts'&&body.action==='quote')return deny();
+     if(path==='/api/visits'&&req.method==='POST'&&(body.opening!==undefined||body.items!==undefined||!['confirmed','declined'].includes(body.status)))return deny();
+    }else{
+     if(['/api/studio','/api/manage','/api/finance','/api/schedule'].includes(path))return deny();
+     if(path==='/api/openings'&&req.method==='POST')return deny();
+     if(path==='/api/modules'&&body.module==='calendar'&&body.action!=='switch')return deny();
     }
     if(path==='/api/operations'||path==='/api/modules'||path==='/api/plans'||path==='/api/push'||path==='/api/profile'||path==='/api/support'){
      if(req.method!=='POST')return reply(405,{error:'Требуется POST'});
@@ -145,17 +188,10 @@ export const server = createServer(async(req,res)=>{
     return reply(status,result);
    }
    if(req.method==='GET' && path==='/api/me'){
-    const ownsSalon=db.prepare('SELECT 1 FROM salons WHERE owner=? LIMIT 1').get(user.id);
-    const business=!!ownsSalon || !!db.prepare('SELECT 1 FROM business_profiles WHERE account=?').get(user.id);
-    const roles=ownsSalon?['client','owner']:['client'];
+    const roles=business?(owner?['business','owner']:['business']):['client'];
     if(db.prepare('SELECT 1 FROM staff_access WHERE account=?').get(user.id))roles.push('staff');
     if(isAdmin(db,Number(user.id)))roles.push('admin');
     return reply(200,{email:user.email,accountType:business?'business':'client',roles});
-   }
-   if(path==='/api/business-profile' && req.method==='POST'){
-    if(req.headers.origin!==origin)return reply(403,{error:'Недопустимый источник запроса'});
-    db.prepare('INSERT OR IGNORE INTO business_profiles(account) VALUES(?)').run(user.id);
-    return reply(200,{accountType:'business'});
    }
    if(salonRoute){
     const id=salonRoute[1];

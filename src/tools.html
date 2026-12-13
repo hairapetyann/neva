@@ -74,7 +74,7 @@ function button(parent,title,fn){
  return n;
 }
 async function api(action,body={},path='modules'){
- const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module:tab,workspace:workView?'business':'client',action,salon:salon(),...body})});
+ const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module:tab,action,salon:salon(),...body})});
  const data=await r.json();
  if(!r.ok)throw Error(data.error);
  return data;

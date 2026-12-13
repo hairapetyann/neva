@@ -13,13 +13,8 @@ self.addEventListener('notificationclick',event=>{
  event.waitUntil((async()=>{
   let url='/booking#notices';
   try{
-   const latest=async workspace=>{
-    const res=await fetch('/api/inbox',{headers:{'X-Neva-Workspace':workspace},cache:'no-store'});
-    if(!res.ok)return 0;
-    return (await res.json()).items.find(item=>!item.seen)?.id||0;
-   };
-   const [client,business]=await Promise.all([latest('client'),latest('business')]);
-   if(business>client)url='/booking?queue=managed#notices';
+   const me=await (await fetch('/api/me',{cache:'no-store'})).json();
+   if(me.accountType==='business')url='/booking?queue=managed#notices';
   }catch{url='/home'}
   return self.clients.openWindow(url);
  })());

@@ -46,25 +46,22 @@ async function navigate(url,mode,owner=true){
  const document={head:node(),body:node(),documentElement:{lang:'ru'},createElement:node,getElementById:()=>null,querySelector:()=>null,querySelectorAll:()=>[]};
  const location=new URL(url,'https://example.test');
  location.replace=path=>redirected=path;
- const user=owner?{accountType:'business',roles:['owner','client']}:{accountType:'client',roles:['client']};
+ const user=owner?{accountType:'business',roles:['business','owner']}:{accountType:'client',roles:['client']};
  await runInNewContext(navigation,{location,document,URLSearchParams,window:{addEventListener(){}},
   sessionStorage:{setItem(k,v){mode=v},getItem(){return mode}},
   fetch:async path=>({ok:true,json:async()=>path==='/api/me'?user:{enabled:['calendar','nearby','chat']}})});
  return {links,mode,redirected};
 }
-test('Direct links restore the correct workspace and shared pages preserve it',async()=>{
- for(const url of ['/booking#saved','/booking?service=Cut','/discover','/tools?tab=nearby','/operations?family=1','/tools?tab=chat&workspace=client']){
-  const state=await navigate(url,'business');
-  assert.equal(state.mode,'client',url);
-  assert.ok(state.links.includes('/discover'));
-  assert.ok(!state.links.includes('/finance'));
+test('Stored mode and links never override the authenticated account type',async()=>{
+ for(const url of ['/home','/profile','/booking#saved','/discover','/tools?tab=chat&workspace=client','/studio']){
+  const business=await navigate(url,'client',true);
+  assert.ok(business.links.includes('/finance'),url);
+  assert.ok(!business.links.includes('/discover'),url);
+  const client=await navigate(url,'business',false);
+  assert.ok(client.links.includes('/discover'),url);
+  assert.ok(!client.links.includes('/finance'),url);
  }
- for(const url of ['/studio','/manage','/tools?tab=calendar','/booking?queue=pending','/tools?tab=chat&workspace=business']){
-  const state=await navigate(url,'client');
-  assert.equal(state.mode,'business',url);
-  assert.ok(state.links.includes('/booking?queue=managed#appointments'));
-  assert.ok(!state.links.includes('/discover'));
-  assert.equal((await navigate(url,'client',false)).redirected,'/home');
+ for(const file of ['account.html','home.html','navigation.js','profile.html']){
+  assert.doesNotMatch(readFileSync('src/'+file,'utf8'),/nevaMode|id="switch"|api\/business-profile/);
  }
- for(const mode of ['client','business'])assert.equal((await navigate('/profile',mode)).mode,mode);
 });

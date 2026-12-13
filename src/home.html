@@ -156,7 +156,7 @@ body.owner{background:#faf8f3}
 @media(max-width:850px){.owner #salonForm,.owner #metrics{grid-template-columns:1fr}.owner #metrics a{display:flex;align-items:center;justify-content:space-between;padding:10px 44px 10px 16px}.owner #metrics strong{font-size:20px}.owner .grid{grid-template-columns:1fr}}
 </style></head>
 <body>
-<header><strong>Néva</strong><span id="languageSlot"></span><button hidden id="switch"></button><button id="logout">Выйти</button></header>
+<header><strong>Néva</strong><span id="languageSlot"></span><button id="logout">Выйти</button></header>
 <p id="msg" role="status">Загружаем…</p>
 <main hidden>
 <section class="hero">
@@ -276,15 +276,12 @@ async function explore(cards){
 async function start(){
  const user=await request('/api/me');
  const {enabled}=await request('/api/modules');
- const owner=user.accountType==='business';
- const business=owner&&sessionStorage.getItem('nevaMode')!=='client';
+ const business=user.accountType==='business';
  const [visits,info]=await Promise.all([request('/api/visits',undefined,business?'business':'client'),business?request('/api/salons'):request('/api/profile',{action:'get'})]);
  const now=Date.now();
  const rows=visits.filter(v=>business?v.managing:v.mine);
  const upcoming=rows.filter(v=>v.starts>now&&['confirmed','pending'].includes(v.status));
- el('switch').hidden=!owner;el('switch').textContent=business?'Перейти в режим клиента':'Мой бизнес';
- el('switch').onclick=()=>{sessionStorage.setItem('nevaMode',business?'client':'business');location.reload()};
- el('staffLink').hidden=!user.roles.includes('staff')||owner&&!business;
+ el('staffLink').hidden=!user.roles.includes('staff');
  el('admin').hidden=!user.roles.includes('admin');
  if(!business){
   document.body.classList.add('client');
@@ -376,7 +373,7 @@ el('salonForm').onsubmit=async e=>{
  }catch(error){el('salonError').textContent=error.message;b.disabled=false}
 };
 el('logout').onclick=async()=>{
- try{await request('/logout',{});sessionStorage.removeItem('nevaMode');location.replace('/?login')}
+ try{await request('/logout',{});location.replace('/?login')}
  catch(e){el('msg').textContent=e.message}
 };
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});

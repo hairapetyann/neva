@@ -21,7 +21,7 @@ p{white-space:pre-wrap}small{color:#4c636d}.answer{background:#dde4e3}#list butt
 <article><strong id="email"></strong><p id="state"></p>
 <div id="verification"><button id="send">Получить код на почту</button>
 <form id="verify"><label>Код из письма<input autocomplete="one-time-code" name="code" inputmode="numeric" pattern="[0-9]{6}" required maxlength="6"></label><button>Подтвердить почту</button></form></div>
-<button hidden type="button" id="connect">Подключить бизнес-профиль</button><p id="sessions"></p><button id="logout">Выйти из других сеансов</button>
+<p id="sessions"></p><button id="logout">Выйти из других сеансов</button>
 </article></section>
 <h2 id="help">Поддержка</h2>
 <form id="new">
@@ -134,12 +134,6 @@ function submit(id,fn){
 submit('profile',async fields=>{await api('save',fields);return 'Профиль сохранён'});
 el('send').onclick=()=>run(async()=>{await api('send');return 'Код отправлен. Проверьте почту.'});
 submit('verify',async fields=>{await api('verify',fields);el('verify').reset();el('verification').hidden=true;el('state').textContent='Почта подтверждена';return 'Почта подтверждена'});
-el('connect').onclick=()=>run(async()=>{
- if(!confirm('Подключить кабинет бизнеса к этому аккаунту?'))return;
- await api('connect',{},'business-profile');
- sessionStorage.setItem('nevaMode','business');
- location.replace('/home');
-});
 el('logout').onclick=()=>run(async()=>{await api('logoutOthers');el('sessions').textContent='Других активных сеансов: 0';el('logout').disabled=true;return 'Остальные сеансы завершены'});
 submit('new',async fields=>{const result=await ticket('create',fields);el('new').reset();await list(result.ticket);return 'Обращение №'+result.ticket+' создано'});
 submit('reply',async fields=>{await ticket('reply',{ticket:active.id,...fields});el('reply').reset();await list();return 'Ответ сохранён'});
