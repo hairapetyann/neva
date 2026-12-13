@@ -5,14 +5,14 @@ import {runInNewContext} from 'node:vm';
 import {yerevan} from '../src/yerevan.ts';
 const matches=runInNewContext(readFileSync('src/beauty-services.js','utf8')+';publicMatches');
 const find=(query='',options={})=>matches(yerevan(),{query,terms:[query],max:Infinity,...options});
-test('Public price lists are attributed, localized and distinct from bookable inventory',()=>{
+test('Public price lists are localized and distinct from bookable inventory',()=>{
  for(const lang of ['ru','hy','en']){
   const all=yerevan('neva_lang='+lang);
   assert.equal(new Set(all.map(s=>s.id)).size,10);
   assert.equal(all.flatMap(s=>s.services).length,60);
   for(const s of all){
-   assert.match(s.phone,/^\+374\d{8}$/);
-   assert.equal(new URL(s.source).origin,'https://emly.am');
+   assert.equal(s.bookable,false);
+   for(const key of ['phone','booking','source'])assert.ok(!(key in s));
    assert.ok(s.address&&s.name&&s.checked);
    for(const row of s.services){
     assert.ok(row.minutes>0&&row.price>0&&row.service);

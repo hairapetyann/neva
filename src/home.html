@@ -237,7 +237,7 @@ async function explore(cards){
   function showMore(){
    for(const s of salons.slice(count,count+6)){
     const a=add(studios,'a','');a.href=s.url;
-    add(a,'strong',s.name);add(a,'small',s.address);add(a,'span',minimumPrice(s.services));
+    add(a,'strong',s.name);add(a,'small',s.address);add(a,'span',minimumPrice(s.services));if(s.bookable===false)add(a,'small','Только прайс');
     count++;
    }
    more.hidden=count>=salons.length;

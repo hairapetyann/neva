@@ -31,20 +31,17 @@
   for(const item of rows.slice(0,10)){
    const a=add(menu,'a','');
    a.className='offer';
-   a.href='#book';
-   a.onclick=()=>{
-    const listing=listings.find(x=>x.id===item.listing);
-    salon.value=String(item.listing||item.salon);
-    const index=listing?listing.services.findIndex(s=>s.service===item.service&&s.minutes===item.minutes&&s.price===item.price):item.serviceId;
-    chooseSalon(String(index));
-   };
-   if(!item.listing&&!slots.has(item.serviceId)){
-    a.onclick=null;
+   if(item.listing){
+    a.href='/discover?'+new URLSearchParams({listing:item.listing,q:item.service});
+   }else if(slots.has(item.serviceId)){
+    a.href='#book';
+    a.onclick=()=>{salon.value=String(item.salon);chooseSalon(String(item.serviceId))};
+   }else{
     a.href='/discover?'+new URLSearchParams({salon:item.salon,master:item.staff_key,service:item.service});
    }
    add(a,'strong',item.service);
    add(a,'b',price(item.price));
-   add(a,'small',[item.minutes+' '+min,item.name,item.master].filter(Boolean).join(' · '));
+   add(a,'small',[item.minutes+' '+min,item.name,item.master,item.listing?infoOnly:''].filter(Boolean).join(' · '));
   }
  }
  function showPeople(){
@@ -70,40 +67,21 @@
   }
  }
  const salon=by('visitSalon');
- const [external,phoneOnly,book,call,direct,unavailable,reload]=({
-  ru:['Выберите услугу и время на странице салона в Emly.','Уточните дату и время по телефону салона.','Выбрать время в Emly ↗','Позвонить','Запись в салон','Салон ещё не открыл запись. Выберите другой салон или обновите расписание.','Обновить'],
-  hy:['Ընտրեք ծառայությունն ու ժամը սրահի Emly էջում։','Ամսաթիվը և ժամը ճշտեք հեռախոսով։','Ընտրել ժամը Emly-ում ↗','Զանգահարել','Այցի ամրագրում','Սրահը դեռ չի բացել ամրագրումը։ Ընտրեք այլ սրահ կամ թարմացրեք ժամանակացույցը։','Թարմացնել'],
-  en:['Select the service and time on the salon’s Emly page.','Call the salon to arrange the date and time.','Choose time on Emly ↗','Call','Book a visit','No times published. Choose another salon or refresh the schedule.','Refresh']
+ const [infoOnly,unavailable,reload,browse]=({
+  ru:['Только прайс','Сейчас в Néva нет свободных окон.','Обновить','Каталог услуг'],
+  hy:['Միայն գնացուցակ','Այս պահին Néva-ում ազատ ժամեր չկան։','Թարմացնել','Ծառայությունների ցանկ'],
+  en:['Prices only','No times are currently available in Néva.','Refresh','Browse services']
  })[lang];
  const nativeTitle=by('bookTitle').textContent;
  const nativeText=by('bookHint').textContent;
- const entry=()=>listings.find(s=>s.id===salon.value);
  function setDatesVisible(visible){
   by('dateLabel').hidden=date.hidden=!visible;
   date.disabled=!visible;
  }
- function showExternal(s){
-  const box=by('choices'),offer=s.services[Number(select.value)];
-  box.replaceChildren();
-  by('bookTitle').textContent=direct;
-  by('bookHint').textContent=s.booking?external:phoneOnly;
-  add(box,'strong',price(offer.price)+' · '+offer.minutes+' '+min);
-  add(box,'small',s.address);
-  if(s.booking){
-   const link=add(box,'a',book);
-   link.href=s.booking;link.target='_blank';link.rel='noopener noreferrer';
-  }
-  add(box,'a',call+' '+s.phone).href='tel:'+s.phone;
- }
  function chooseSalon(preferred=''){
-  const listing=entry();
   select.replaceChildren();
-  if(listing){
-   listing.services.forEach((s,i)=>select.add(new Option(s.service+' · '+price(s.price)+' · '+s.minutes+' '+min,String(i))));
-  }else{
-   for(const item of items.filter(x=>String(x.salon)===salon.value)){
-    select.add(new Option([item.service,item.master].join(' · '),item.serviceId));
-   }
+  for(const item of items.filter(x=>String(x.salon)===salon.value&&slots.has(x.serviceId))){
+   select.add(new Option([item.service,item.master].join(' · '),item.serviceId));
   }
   select.disabled=!select.options.length;
   if(select.disabled)select.add(new Option(unknown,''));
@@ -116,13 +94,14 @@
   const active=new Map();
   for(const x of items)if(slots.has(x.serviceId))active.set(x.salon,x);
   for(const x of active.values())salon.add(new Option(x.name+' · Néva',x.salon));
-  for(const s of listings)salon.add(new Option(s.name,s.id));
-  const others=new Map(items.map(x=>[x.salon,x]));
-  for(const x of others.values())if(!active.has(x.salon))salon.add(new Option(x.name,x.salon));
   salon.disabled=!salon.options.length;
+  for(const field of [salon,select]){
+   field.hidden=salon.disabled;
+   for(const label of field.labels||[])label.hidden=salon.disabled;
+  }
   if([...salon.options].some(o=>o.value===previous))salon.value=previous;
   chooseSalon(previous===salon.value?service:'');
-  if(!entry()&&previous===salon.value&&service===select.value&&[...date.options].some(o=>o.value===previousDay)){
+  if(previous===salon.value&&service===select.value&&[...date.options].some(o=>o.value===previousDay)){
    date.value=previousDay;showTimes();
   }
  }
@@ -145,14 +124,13 @@
   date.replaceChildren();
   setDatesVisible(false);
   by('refreshTimes').hidden=true;
-  const listing=entry();
-  if(listing)return showExternal(listing);
   by('bookTitle').textContent=nativeTitle;
   by('bookHint').textContent=nativeText;
   if(!current().some(x=>x.starts>Date.now())){
    by('refreshTimes').hidden=false;
-   by('choices').textContent=items.length?unavailable:empty;
-   by('bookHint').textContent=items.length?none:empty;
+   by('choices').replaceChildren();
+   add(by('choices'),'a',browse).href='/discover';
+   by('bookHint').textContent=unavailable;
    return;
   }
   setDatesVisible(true);

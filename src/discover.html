@@ -218,16 +218,14 @@ function openMenu(salon){
  node(box,'p',salon.address).className='address';
  const full=[...salon.offers,...salon.services.filter(s=>!salon.offers.includes(s))];
  priceList(box,full);
- node(box,'p','Уточните цену и время в салоне.').className='note';
- const source=node(box,'a','Прайс на Emly ↗');
- source.href=salon.source;source.target='_blank';source.rel='noopener noreferrer';
- source.append(' · '+salon.checked);
+ node(box,'p','Онлайн-запись в Néva пока недоступна. Цены справочные.').className='note';
+ node(box,'small','Прайс от '+salon.checked);
  const actions=node(box,'div','');actions.className='actions';
- if(salon.booking){
-  const booking=node(actions,'a','Записаться'+' · Emly ↗');
-  booking.href=salon.booking;booking.target='_blank';booking.rel='noopener noreferrer';booking.className='slot';
+ if(services.some(s=>s.slots.some(t=>t.starts>Date.now()))){
+  node(actions,'a','Показать свободное время').href='/discover?free=1';
+ }else{
+  node(actions,'a','Показать все услуги').href='/discover';
  }
- node(actions,'a','Позвонить'+' '+salon.phone).href='tel:'+salon.phone;
  el('menu').showModal();el('menu').scrollTop=0;
 }
 el('closeMenu').onclick=()=>el('menu').close();
@@ -241,8 +239,9 @@ function publicCard(salon){
  const title=node(identity,'div','');
  node(title,'h2',salon.name);
  node(title,'p',salon.address).className='address';
+ node(title,'small','Только прайс');
  priceList(box,salon.offers.slice(0,2));
- const action=node(box,'button','Прайс и запись'+' ('+salon.services.length+')');
+ const action=node(box,'button','Посмотреть прайс'+' ('+salon.services.length+')');
  action.className='primary';action.type='button';
  action.setAttribute('aria-label',action.textContent+' · '+salon.name);
  action.onclick=()=>openMenu(salon);
@@ -311,7 +310,6 @@ function draw(){
   const box=node(el('results'),'article','');
   box.className='empty';
   node(box,'h2',day||el('free').checked?'Нет доступных окон':'Измените условия поиска');
-  if(day||el('free').checked)node(box,'p','Для прямой записи уточните время в салоне.');
   const reset=node(box,'button',day||el('free').checked?'Все даты':'Показать все услуги');
   reset.type='button';
   reset.onclick=()=>{
@@ -339,6 +337,7 @@ async function load(){
  services=data.services.map(s=>({...s,slots:grouped.get(s.serviceId)||[]}));
  draw();
 }
+el('free').checked=params.get('free')==='1';
 el('query').value=params.get('service')||params.get('q')||'';
 
 for(const b of el('quick').children)b.onclick=()=>{
@@ -349,7 +348,7 @@ el('filters').oninput=draw;
 el('filters').onsubmit=e=>{e.preventDefault();draw()};
 el('filters').onreset=e=>{
  e.preventDefault();
- for(const key of ['q','service','salon','master','listing'])params.delete(key);
+ for(const key of ['free','q','service','salon','master','listing'])params.delete(key);
  history.replaceState(null,'','/discover');
  el('query').value=el('day').value=el('limit').value='';
  el('sort').value='time';el('free').checked=false;draw();

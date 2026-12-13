@@ -1,4 +1,10 @@
 const dictionary=new Map<string,string[]>(`Главная|Գլխավոր|Home
+Посмотреть прайс|Դիտել գները|View prices
+Новые окна появятся, когда салоны опубликуют расписание.|Ազատ ժամերը կհայտնվեն, երբ սրահները հրապարակեն ժամանակացույցը։|New times will appear when salons publish their schedules.
+Только прайс|Միայն գնացուցակ|Prices only
+Онлайн-запись в Néva пока недоступна. Цены справочные.|Néva-ում առցանց գրանցումը դեռ հասանելի չէ։ Գները մոտավոր են։|Online booking is not yet available in Néva. Prices are indicative.
+Прайс от|Գնացուցակի ամսաթիվը՝|Prices as of
+Показать свободное время|Ցույց տալ ազատ ժամերը|Show available times
 Записей пока нет|Դեռ գրանցումներ չկան|No bookings yet
 Здесь появятся ваши записи после отправки заявки.|Հայտն ուղարկելուց հետո ձեր այցերը կհայտնվեն այստեղ։|Your bookings will appear here after you send a request.
 История пока пуста|Այցերի պատմությունը դատարկ է|No past visits yet
@@ -11,8 +17,6 @@ const dictionary=new Map<string,string[]>(`Главная|Գլխավոր|Home
 Срок действия кода истёк.|Կոդի ժամկետը լրացել է։|This code has expired.
 Не удалось выйти|Չհաջողվեց դուրս գալ|Could not sign out
 Фильтры|Զտիչներ|Filters
-Прайс и запись|Գներ և գրանցում|Prices and booking
-Для прямой записи уточните время в салоне.|Անմիջական գրանցման համար ժամը ճշտեք սրահից։|Contact the salon directly for availability.
 Перейти в режим клиента|Անցնել հաճախորդի ռեժիմի|Switch to client
 Название и адрес салона|Սրահի անունը և հասցեն|Salon name and address
 После создания салона добавьте мастера и услуги.|Սրահը ստեղծելուց հետո ավելացրեք մասնագետ և ծառայություններ։|After creating your salon, add a staff member and services.
@@ -34,9 +38,6 @@ const dictionary=new Map<string,string[]>(`Главная|Գլխավոր|Home
 Нет доступных окон|Ազատ ժամեր չկան|No available times
 Салоны Еревана|Երևանի սրահներ|Yerevan salons
 Позвонить|Զանգահարել|Call
-Прайс на Emly ↗|Գնացուցակ Emly-ում ↗|Prices on Emly ↗
-Уточните цену и время в салоне.|Ճշտեք գինը և ժամը սրահում։|Confirm prices and times with the salon.
-Ереван · Запись напрямую|Երևան · Ուղիղ կապ սրահի հետ|Yerevan · Book directly
 Записаться|Գրանցվել այցի|Book a visit
 Как это работает|Ինչպես է գործում|How it works
 Меню|Ցանկ|Menu

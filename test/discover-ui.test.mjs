@@ -19,7 +19,7 @@ class Element {
  close(){this.open=false}
  focus(){}
 }
-for(const lang of ['ru','en','hy'])test('Catalogue cards, direct booking, dates and filters in '+lang,async()=>{
+for(const lang of ['ru','en','hy'])test('Catalogue cards, internal navigation, dates and filters in '+lang,async()=>{
  const cookie='neva_lang='+lang,html=localize(src('discover.html'),cookie);
  const nodes={},get=id=>nodes[id]??=new Element(id);
  const document={documentElement:{lang},getElementById:get,createElement:tag=>new Element(tag),querySelector:get};
@@ -33,8 +33,7 @@ for(const lang of ['ru','en','hy'])test('Catalogue cards, direct booking, dates 
  assert.equal(get('menu').open,true);
  assert.equal(get('menuBody').children[1].children.length,listings[0].services.length);
  const actions=get('menuBody').children.at(-1).children;
- assert.equal(actions[0].href,listings[0].booking);
- assert.equal(actions[1].href,'tel:'+listings[0].phone);
+ assert.deepEqual(actions.map(a=>a.href),['/discover']);
  get('closeMenu').onclick();
  assert.equal(get('menu').open,false);
  get('categories').children[1].onclick();
@@ -56,6 +55,8 @@ for(const lang of ['ru','en','hy'])test('Catalogue cards, direct booking, dates 
  assert.equal(get('results').children.length,1);
  const link=get('results').children[0].children.at(-1).children.at(-1);
  assert.equal(link.href,'/booking?salon=5&master=anna&service=Cut&opening=92');
+ runInNewContext('openMenu({...listings[0],offers:listings[0].services})',context);
+ assert.equal(get('menuBody').children.at(-1).children[0].href,'/discover?free=1');
  get('limit').value='3000';
  get('filters').oninput();
  assert.equal(get('results').children[0].className,'empty');

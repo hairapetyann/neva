@@ -361,7 +361,7 @@ function draw(){
   const any=openings.some(o=>o.starts>now);
   const filtered=any&&!!(selected||el('branch').value||el('staff').value||q||limit||el('savedOnly').checked);
   emptyState(parent,filtered?'Свободных окон по этим фильтрам нет.':'Нет доступных окон',
-   workView?'':'Для прямой записи уточните время в салоне.',filtered);
+   workView||filtered?'':'Новые окна появятся, когда салоны опубликуют расписание.',filtered);
 
  }
 }
