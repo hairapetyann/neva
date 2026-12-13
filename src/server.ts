@@ -45,6 +45,14 @@ export const server = createServer(async(req,res)=>{
     return reply(200,{ok:true});
    }catch{return reply(503,{ok:false})}
   }
+  if(req.method==='GET' && ['/month-view.js','/beauty-services.js'].includes(path)){
+   res.writeHead(200,{'Content-Type':'application/javascript;charset=utf-8'});
+   res.end(readFileSync(new URL('.'+path,import.meta.url)));return;
+  }
+  if(req.method==='GET' && path==='/neva-beauty.webp'){
+   res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'public,max-age=86400'});
+   res.end(Buffer.from(readFileSync(new URL('./neva-beauty.b64',import.meta.url),'utf8'),'base64'));return;
+  }
   if(req.method==='GET' && path==='/landscape.webp'){
    res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'public,max-age=86400'});
    res.end(Buffer.from(readFileSync(new URL('./landscape.b64',import.meta.url),'utf8'),'base64'));return;

@@ -10,6 +10,7 @@
 <section id="basket" hidden><h2>Выбранные услуги</h2><p>До 12 услуг одного салона. Салон подтверждает каждую запись отдельно.</p><div id="lines"></div><button id="bulk"></button></section>
 <div id="jump"><a href="/operations?family=1">Семейные профили</a><a href="#appointments">Мои записи</a><a href="#available">Свободное время</a><a href="/profile">Профиль</a></div>
 <p id="manage" hidden><a href="/studio">Команда, услуги и клиенты</a></p><details id="studio" hidden><summary>Опубликовать свободное время</summary><form id="offer"><label>Салон<select name="salon"></select></label><label>Сохранённые услуги<select id="catalog"></select></label><label>Услуга<input name="service" required maxlength="100"></label><label>Мастер<input name="master" required maxlength="100"></label><label>Начало по Еревану<input name="date" type="datetime-local" required></label><label>Длительность, мин<input name="minutes" type="number" min="5" max="480" required></label><label>Цена, ֏<input name="price" type="number" min="0" required></label><label>Количество окон<input name="count" type="number" min="1" max="32" required value="1"></label><label>Перерыв между визитами, мин<input name="breakMinutes" type="number" min="0" max="180" required value="0"></label><output id="preview"></output><button>Опубликовать</button></form></details>
+<section id="monthView"></section>
 <div id="filters"><label>Календарь по Еревану<input type="date" id="day"></label><label id="branchLabel" hidden>Салон<select id="branch"></select></label><label>Мастер<select id="staff"></select></label><button id="clear">Все даты</button></div>
 <section id="appointments"><h2>Мои записи</h2>
 <div id="visitTabs"><button type="button" data-scope="future" aria-pressed="true">Предстоящие</button><button type="button" data-scope="history" aria-pressed="false">История</button><button type="button" data-scope="all" aria-pressed="false">Все</button></div>
@@ -23,6 +24,7 @@
 <label id="who">Для кого<select id="person"></select></label><label>Промокод, если есть<input id="promo" maxlength="32"></label><button id="applyCode">Проверить</button>
 <p>Скидки не складываются. Выбираем наибольшую.</p>
 <p role="status" id="total"></p><button id="reserve" disabled>Отправить заявку</button><button id="more" disabled>Добавить к списку</button><button id="dismiss">Назад</button></dialog>
+<script src="/month-view.js"></script>
 <script>
 const el=id=>document.getElementById(id);
 const focusId=location.hash.slice(1);
@@ -205,10 +207,18 @@ function draw(){
  const q=el('query').value.trim().toLowerCase();
  const sort=el('order').value;
  const limit=el('budget').value;
- const rows=openings.filter(matches).filter(o=>
+ const eligible=openings.filter(matchesTeam).filter(o=>
   [o.service,o.master,o.name,o.address].join(' ').toLowerCase().includes(q)
   && (!limit||o.price<=Number(limit))
   && (!el('savedOnly').checked||directory.favorites.some(f=>f.id===o.salon)));
+ const availableDays=new Set(eligible.filter(o=>o.starts>Date.now()).map(o=>new Date(o.starts+14400000).toISOString().slice(0,10)));
+ monthView(el('monthView'),el('day').value,key=>availableDays.has(key),key=>{
+  el('day').value=key;
+  visitScope=key<new Date(Date.now()+14400000).toISOString().slice(0,10)?'history':'future';
+  render();
+  el('monthView').querySelector('[data-day="'+key+'"]').focus({preventScroll:true});
+ },null,true);
+ const rows=eligible.filter(matches);
  if(sort==='price')rows.sort((a,b)=>a.price-b.price);
  if(sort==='rating')rows.sort((a,b)=>(rating(b.salon)?.score||0)-(rating(a.salon)?.score||0));
  const groups=new Map();
@@ -322,7 +332,10 @@ function options(select,items){
 function matches(row){
  const day=new Date(row.starts+14400000).toISOString().slice(0,10);
  return (!el('day').value||day===el('day').value)
-  && (!el('branch').value||row.salon===Number(el('branch').value))
+  && matchesTeam(row);
+}
+function matchesTeam(row){
+ return (!el('branch').value||row.salon===Number(el('branch').value))
   && (!el('staff').value||row.master===el('staff').value);
 }
 function fillCatalog(){
@@ -536,3 +549,4 @@ function reload(){refresh().catch(e=>el('msg').textContent=e.message)}
 reload();
 window.onfocus=()=>{if(!popup.open&&!document.activeElement.closest('#visits form,#studio'))reload();else notifications().catch(()=>{})};
 </script></html>
+

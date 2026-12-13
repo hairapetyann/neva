@@ -30,7 +30,7 @@ body{background:linear-gradient(#f9e4ea,transparent 420px),#fcf9fa;padding:0 cla
 header{padding:18px 0;gap:8px}header strong{font-size:36px}nav{gap:8px}
 nav a,.line button{padding:9px 14px;background:#fffc;text-decoration:none;border-radius:24px;font-weight:550;font-size:14px}
 form{position:relative;isolation:isolate;overflow:hidden;border:1px solid #fff9;background:#efb6c5;box-shadow:0 12px 40px #6213320a}
-form:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,#f9e2e8f5 5%,#ffe5ecb8 56%,#fbd5e542),url("/landscape.webp") center 64%/cover}
+form:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,#f1d8cb,#efd4c8e6 60%,#f7e2d797),url(/neva-beauty.webp) right top/auto 220%}
 h1{letter-spacing:-.04em;margin:6px 0 20px}
 #query{font-size:17px;padding:15px 18px;border-radius:28px;background:#fff;border-color:transparent}
 .filters label{min-width:0;font-size:14px;font-weight:600}
@@ -64,6 +64,29 @@ summary{padding:9px 0}
  #quick button{padding:6px 10px;font-size:13px}
  .content{padding:16px}
 }
+
+#monthView{width:100%;max-width:540px;margin:16px auto;padding:clamp(8px,2vw,18px);border:1px solid #eadcd4;border-radius:24px;background:white;color:#382721}
+#monthView>div:first-child,#monthView footer{display:flex;align-items:center;justify-content:space-between;gap:4px}
+#monthView strong{font:500 18px system-ui;text-transform:capitalize;text-align:center}
+#monthView>div+div{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center;margin:8px 0}
+#monthView span,#monthView small{font:14px/2 system-ui;color:#80513e}
+#monthView button{position:relative;color:#382721;background:white;margin:0;border:0;border-radius:22px;min-width:0;min-height:42px;padding:0;font:15px system-ui;cursor:pointer}
+#monthView>div:first-child button{width:44px;font-size:26px}
+#monthView footer button{color:#885043;padding:0 8px}
+#monthView button:not(:disabled):hover,#monthView button[aria-current]{background:#f6e2d8}
+#monthView button[aria-pressed=true],#monthView button[aria-pressed=true]:hover{background:#382721;color:white}
+#monthView button.openDay:after{content:"";position:absolute;bottom:4px;left:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:currentColor}
+#monthView button:disabled{opacity:.45;cursor:default;text-decoration:none}
+#monthView button:focus-visible{outline:2px solid #885043;outline-offset:0}
+
+body{max-width:1440px;background:#fcf8f5;color:#382721}
+h1{font:normal clamp(32px,4vw,50px)/1.15 Georgia}
+#quick button[aria-pressed=true],.slot{background:#382721;color:white}
+.datePicker summary{cursor:pointer;padding:12px 0;color:#784534}
+article{border-color:#eadcd4;border-radius:24px}
+.cover{aspect-ratio:1.5;background:url(/neva-beauty.webp) 0 12%/200% auto}
+.kind1{background-position:100% 12%}.kind2{background-position:0 88%}.kind3{background-position:100% 88%}
+.plainCover{height:12px;background:#efd4c8}
 </style>
 </head>
 <body>
@@ -72,7 +95,7 @@ summary{padding:9px 0}
 <h1>Выберите услугу</h1>
 <input id="query" type="search" placeholder="Услуга, салон, мастер или адрес" aria-label="Поиск">
 <div id="quick"><button type="button" data-days="">Все даты</button><button type="button" data-days="0">Сегодня</button><button type="button" data-days="1">Завтра</button></div>
-<div class="filters">
+<details class="datePicker"><summary>Календарь</summary><div id="monthView"></div></details><div class="filters">
 <label>Дата по Еревану<input type="date" id="day"></label>
 <label>Цена до, ֏<input type="number" min="0" id="limit" placeholder="Любая"></label>
 <label>Сортировка<select id="sort"><option value="time">Ближайшее время</option><option value="price">Сначала дешевле</option><option value="score">По рейтингу</option></select></label>
@@ -81,13 +104,15 @@ summary{padding:9px 0}
 </form>
 <p role="status" id="status">Загружаем услуги…</p>
 <section id="results"></section>
+<script src="/month-view.js"></script>
+<script src="/beauty-services.js"></script>
 <script>
 const el=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 const clock=new Intl.DateTimeFormat('ru',{timeZone:'Asia/Yerevan',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const localDay=ms=>new Date(ms+14400000).toISOString().slice(0,10);
 let services=[],signedIn=false;
-const synonyms=[['маникюр','manicure','մատնահարդարում'],['стрижка','haircut','սանրվածք'],['педикюр','pedicure','ոտնահարդարում'],['окрашивание','coloring','ներկում']];
+const synonyms=[['маникюр','manicure','մատնահարդարում'],['стрижка','haircut','սանրվածք'],['педикюр','pedicure','ոտնահարդարում'],['окрашивание','coloring','ներկում'],['уход за лицом','facial','դեմքի խնամք'],['массаж','massage','մերսում']];
 function node(parent,tag,text){
  const item=document.createElement(tag);
  item.textContent=text;
@@ -102,6 +127,12 @@ function makeSlot(parent,item,slot){
 }
 function show(item){
  const article=node(el('results'),'article','');
+ if(!item.photo){
+  const cover=node(article,'div','');
+  const kind=serviceKind(item);
+  cover.className=kind<0?'plainCover':'cover kind'+kind;
+  cover.setAttribute('aria-hidden','true');
+ }
  if(item.photo){
   const photo=node(article,'img','');
   photo.alt='Работа мастера '+item.master;
@@ -136,17 +167,23 @@ function draw(){
  const day=el('day').value;
  for(const b of el('quick').children)b.setAttribute('aria-pressed',String(day===(b.dataset.days===''?'':localDay(Date.now()+Number(b.dataset.days)*86400000))));
  const max=el('limit').value===''?Infinity:Number(el('limit').value);
- const rows=[];
+ const rows=[], freeDays=new Set();
  for(const item of services){
   if(params.has('salon')&&String(item.salon)!==params.get('salon'))continue;
   if(params.has('master')&&item.staff_key!==params.get('master'))continue;
   const haystack=[item.name,item.master,item.specialty,item.address,item.service].join(' ').toLowerCase();
   if(!terms.some(t=>haystack.includes(t)))continue;
-  const times=item.slots.filter(s=>s.starts>Date.now()&&s.price<=max&&(!day||localDay(s.starts)===day));
+  const options=item.slots.filter(s=>s.starts>Date.now()&&s.price<=max);
+  for(const option of options)freeDays.add(localDay(option.starts));
+  const times=options.filter(s=>!day||localDay(s.starts)===day);
   if(!times.length&&(day||el('free').checked||item.price>max||item.slots.some(s=>s.starts>Date.now())))continue;
   if(el('sort').value==='price')times.sort((a,b)=>a.price-b.price||a.starts-b.starts);
   rows.push({...item,times,first:times[0]?.starts??Infinity,cost:times[0]?.price??item.price});
  }
+ monthView(el('monthView'),day,key=>freeDays.has(key),key=>{
+  el('day').value=key;draw();
+  el('monthView').querySelector('[data-day="'+key+'"]').focus({preventScroll:true});
+ });
  const order=el('sort').value;
  rows.sort((a,b)=>order==='price'?a.cost-b.cost:order==='score'?b.score-a.score||a.first-b.first:a.first-b.first);
  el('results').replaceChildren();

@@ -35,6 +35,24 @@ summary{cursor:pointer}form label{display:grid;gap:6px;margin:12px 0}
 details{margin:16px 0}#msg:not(:empty){padding:12px;color:#90364c}
 #extras{margin-top:22px;display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:590px){header strong{font-size:30px}header button,header a.pill{padding:10px;font-size:13px}.grid{gap:8px}.tile{padding:14px}.tile strong{font-size:16px}.tile strong:after{display:none}.tile small{font-size:13px}#metrics a{padding:12px;font-size:12px}#metrics strong{font-size:25px}#search button{padding:12px 16px}}
+
+body{max-width:1480px;background:#fcf8f5;color:#382721}
+.hero{background:linear-gradient(90deg,#f1d8cb 0%,#efd4c8 42%,transparent 80%),url(/neva-beauty.webp) right top/100% auto;padding:5%}
+.hero h1{max-width:62%}
+.primary,#search button,#metrics a:first-child{background:#382721}
+#search{max-width:min(620px,70%)}
+#search input{min-width:0;flex:1}
+#search button{white-space:nowrap}
+.services{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.services a{background:white;border:1px solid #eadcd4;border-radius:22px;overflow:hidden}
+.services a:before{content:"";display:block;aspect-ratio:1.48;background:url(/neva-beauty.webp) 0 12%/200% auto}
+.services a:nth-child(2):before{background-position:100% 12%}
+.services a:nth-child(3):before{background-position:0 88%}
+.services a:nth-child(4):before{background-position:100% 88%}
+.services span{display:block;padding:16px;font-weight:600}
+.services span:after{content:"↗";float:right}
+@media(prefers-reduced-motion:no-preference){.services a,.tile{transition:.18s}.services a:hover,.tile:hover{transform:translateY(-3px);box-shadow:0 10px 30px #38272114}}
+@media(max-width:800px){.services{grid-template-columns:1fr 1fr;gap:10px}.services span{padding:12px;font-size:14px}.hero{background:linear-gradient(90deg,#f1d8cb,#efd4c8dd 52%,transparent),url(/neva-beauty.webp) right top/auto 220%;padding:22px 14px}.hero h1{max-width:85%}#search{max-width:100%}}
 </style></head>
 <body>
 <header><strong>Néva</strong><button hidden id="switch"></button><button id="logout">Выйти</button></header>
@@ -45,6 +63,7 @@ details{margin:16px 0}#msg:not(:empty){padding:12px;color:#90364c}
 <form id="search" action="/discover"><input aria-label="Поиск услуг" name="q" placeholder="Услуга или салон" maxlength="100"><button>Найти</button></form>
 <a class="pill primary" id="agenda" href="/booking" hidden>Открыть расписание</a>
 </section>
+<section id="popular" hidden><h2>Услуги</h2><div class="services"></div></section>
 <section id="business" hidden>
 <div id="metrics"></div>
 <details id="branches"><summary id="branchTitle">Добавить салон</summary>
@@ -57,6 +76,7 @@ details{margin:16px 0}#msg:not(:empty){padding:12px;color:#90364c}
 <div id="extras"><a class="pill" href="/staff">Кабинет мастера</a><a class="pill" href="/profile#help">Поддержка</a><a class="pill" id="admin" href="/admin" hidden>Администрирование</a>
 <button id="connect" hidden>Подключить бизнес-профиль</button></div>
 </main>
+<script src="/beauty-services.js"></script>
 <script>
 const el=id=>document.getElementById(id);
 const day=ms=>new Date(ms+14400000).toISOString().slice(0,10);
@@ -97,6 +117,16 @@ async function start(){
  el('switch').hidden=!owner;el('switch').textContent=business?'Я клиент':'Мой бизнес';
  el('switch').onclick=()=>{sessionStorage.setItem('nevaMode',business?'client':'business');location.reload()};
  el('connect').hidden=owner;el('admin').hidden=!user.roles.includes('admin');
+ if(!business){
+  const labels=beautyNames[document.documentElement.lang]||beautyNames.ru;
+  const cards=el('popular').querySelector('.services');
+  for(const label of labels){
+   const card=add(cards,'a','');
+   card.href='/discover?q='+encodeURIComponent(label);
+   add(card,'span',label);
+  }
+  el('popular').hidden=false;
+ }
  el('business').hidden=!business;el('search').hidden=business;
  el('agenda').hidden=!business||!info.salons?.length;
  el('caption').textContent=(business?'Бизнес':'Клиент')+' · '+new Intl.DateTimeFormat('ru',{weekday:'long',day:'numeric',month:'long',timeZone:'Asia/Yerevan'}).format(now);

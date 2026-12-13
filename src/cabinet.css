@@ -67,3 +67,34 @@ button:hover:not(:disabled){box-shadow:0 0 0 3px #ce88a544}
 }
 
 #visits article:target{outline:2px solid #a65378;scroll-margin-top:24px}
+#monthView{width:100%;max-width:540px;margin:16px auto;padding:clamp(8px,2vw,18px);border:1px solid #eadcd4;border-radius:24px;background:white;color:#382721}
+#monthView>div:first-child,#monthView footer{display:flex;align-items:center;justify-content:space-between;gap:4px}
+#monthView strong{font:500 18px system-ui;text-transform:capitalize;text-align:center}
+#monthView>div+div{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center;margin:8px 0}
+#monthView span,#monthView small{font:14px/2 system-ui;color:#80513e}
+#monthView button{position:relative;color:#382721;background:white;margin:0;border:0;border-radius:22px;min-width:0;min-height:42px;padding:0;font:15px system-ui;cursor:pointer}
+#monthView>div:first-child button{width:44px;font-size:26px}
+#monthView footer button{color:#885043;padding:0 8px}
+#monthView button:not(:disabled):hover,#monthView button[aria-current]{background:#f6e2d8}
+#monthView button[aria-pressed=true],#monthView button[aria-pressed=true]:hover{background:#382721;color:white}
+#monthView button.openDay:after{content:"";position:absolute;bottom:4px;left:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:currentColor}
+#monthView button:disabled{opacity:.45;cursor:default;text-decoration:none}
+#monthView button:focus-visible{outline:2px solid #885043;outline-offset:0}
+
+body{background:#fcf8f5;color:#382721;max-width:1400px}
+h1{font:normal clamp(32px,4vw,50px)/1.15 Georgia}
+button,#stats article:last-child,#visitTabs button[aria-pressed=true]{background:#382721;color:white}
+article,details,form{border-color:#eadcd4;border-radius:22px}
+#total,#dismiss,#applyCode{background:#f6e2d8;color:#382721}
+nav a,a{color:#784534}
+#slots,#visits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr));gap:16px;align-items:start}
+#slots>article,#visits>article{margin:0;min-width:0}
+#slots>p,#visits>p{grid-column:1/-1}
+#filters{margin-bottom:20px}
+@media(min-width:980px){
+ body:has(#monthView){display:flow-root}
+ body>#monthView{float:left;width:38%;margin:0 28px 24px 0}
+ body>#available,body>#appointments{display:flow-root}
+ body>#available{clear:both}
+}
+:focus-visible{outline:3px solid #885043;outline-offset:2px}
