@@ -2,7 +2,7 @@
  const select=document.createElement('select');
  select.id='nevaLanguage';
  select.setAttribute('aria-label','Язык / Լեզու / Language');
- select.style.cssText='font:14px system-ui;width:auto;min-width:72px;max-width:130px;min-height:36px;padding:5px 8px;margin:5px 0;border-radius:20px;border:1px solid #dac3cc;background:#fffc;color:#482332';
+ select.style.cssText='font:14px system-ui;width:auto;min-width:72px;max-width:130px;min-height:36px;padding:5px 8px;margin:5px 0;border-radius:20px;border:1px solid #c0c9c8;background:#fbf9f5ed;color:#22303b';
  for(const [id,label] of [['ru','Русский'],['hy','Հայերեն'],['en','English']])select.add(new Option(label,id));
  select.value=document.documentElement.lang;
  select.onchange=()=>{

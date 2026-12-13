@@ -1,44 +1,44 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Néva · Финансы</title>
 <style>
-*{box-sizing:border-box}body{font:16px/1.5 system-ui;color:#30232a;background:#fff8fa;margin:auto;padding:20px;max-width:980px}
-a{color:#703450}nav,.row{display:flex;flex-wrap:wrap;gap:14px;align-items:center}label{display:grid;min-width:0;margin:10px 0;gap:5px}
-input,select,button{font:inherit;min-width:0;max-width:100%;border:1px solid #d5bec9;padding:10px;border-radius:10px}
-button{background:#30232a;color:white;cursor:pointer;margin:4px}button:disabled{opacity:.5}
-article,details,form{padding:16px;background:white;border:1px solid #eadde2;border-radius:16px;margin:12px 0;overflow-wrap:anywhere}
+*{box-sizing:border-box}body{font:16px/1.5 system-ui;color:#22303b;background:#f4efe8;margin:auto;padding:20px;max-width:980px}
+a{color:#8a5a24}nav,.row{display:flex;flex-wrap:wrap;gap:14px;align-items:center}label{display:grid;min-width:0;margin:10px 0;gap:5px}
+input,select,button{font:inherit;min-width:0;max-width:100%;border:1px solid #c0c9c8;padding:10px;border-radius:10px}
+button{background:#22303b;color:white;cursor:pointer;margin:4px}button:disabled{opacity:.5}
+article,details,form{padding:16px;background:white;border:1px solid #d9d5cb;border-radius:16px;margin:12px 0;overflow-wrap:anywhere}
 summary{cursor:pointer;font-weight:600}h1,h2{font-weight:500}#summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
-#summary article{margin:0;background:#f6dfe6}strong{display:block;font-size:21px}
-#msg:not(:empty){position:sticky;top:0;background:#f7dfe7;padding:12px;border-radius:12px}
+#summary article{margin:0;background:#dde4e3}strong{display:block;font-size:21px}
+#msg:not(:empty){position:sticky;top:0;background:#dde4e3;padding:12px;border-radius:12px}
 [hidden]{display:none!important}
 
-body{background:linear-gradient(#f9e3e9,transparent 380px),#fcf9fa;padding:clamp(14px,4vw,32px);max-width:1080px;font-variant-numeric:tabular-nums}
-nav{gap:6px}nav a{padding:9px 13px;background:#ffffffac;border-radius:24px;text-decoration:none;font-size:14px}
+body{background:linear-gradient(#dde4e3,transparent 380px),#f4efe8;padding:clamp(14px,4vw,32px);max-width:1080px;font-variant-numeric:tabular-nums}
+nav{gap:6px}nav a{padding:9px 13px;background:#fbf9f5ac;border-radius:24px;text-decoration:none;font-size:14px}
 nav a:first-child{margin-right:auto;background:transparent;padding-left:0}
 nav a:hover{text-decoration:underline}
 h1{font-size:clamp(29px,5vw,40px);letter-spacing:-.04em;margin:22px 0 12px}
 h2{margin:36px 0 8px;letter-spacing:-.025em;scroll-margin-top:16px}
-p,#plans,article div{color:#665460;font-size:15px}
-#controls,form,details,article{background:white;border:1px solid #efdee5;border-radius:20px;padding:20px;box-shadow:0 5px 16px #54213306}
+p,#plans,article div{color:#4c636d;font-size:15px}
+#controls,form,details,article{background:white;border:1px solid #d9d5cb;border-radius:20px;padding:20px;box-shadow:0 5px 16px #22303b06}
 .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
 #controls .row{grid-template-columns:minmax(0,2fr) minmax(180px,1fr) auto}
 #controls label,.row label{margin:0}
 label{font-size:14px;font-weight:550;margin:14px 0}
-input,select{width:100%;height:46px;color:#30232a;background:#fcf9fa;font-weight:400}
+input,select{width:100%;height:46px;color:#22303b;background:#f4efe8;font-weight:400}
 button{margin:0;min-height:46px;padding:10px 18px;border:0;border-radius:24px;font-size:15px}
 button:hover{filter:brightness(1.25)}
-:focus-visible{outline:3px solid #b6386e;outline-offset:2px}
+:focus-visible{outline:3px solid #8a5a24;outline-offset:2px}
 #state{width:fit-content;border-radius:20px;padding:6px 12px;background:#dcf4eb;color:#185644;font-size:14px}
-#state.closed{background:#efe6dc;color:#704022}
+#state.closed{background:#d9d5cb;color:#8a5a24}
 #summary{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
-#summary article{background:white;font-size:14px;padding:15px;color:#64505c}
-#summary strong{margin-top:6px;color:#30232a;font-size:clamp(18px,2.1vw,23px)}
+#summary article{background:white;font-size:14px;padding:15px;color:#4c636d}
+#summary strong{margin-top:6px;color:#22303b;font-size:clamp(18px,2.1vw,23px)}
 #summary article:first-child strong{color:#16644f}
-#summary article:last-child,#summary article:last-child strong{color:white;background:#422338}
+#summary article:last-child,#summary article:last-child strong{color:white;background:#22303b}
 form h2{font-size:21px;margin:0 0 10px}
-#entries button,#lock,#export{color:#81324e;background:#fae6ed;min-height:42px;margin-top:10px}
-#entries button{font-size:14px;background:#fff;border:1px solid #e7bdcc}
-#entries:empty:after,#audit:empty:after{display:block;padding:16px 0;content:"За этот месяц записей пока нет.";color:#665460}
-#msg:not(:empty){z-index:2;border-radius:14px;color:#61213f}
+#entries button,#lock,#export{color:#8a5a24;background:#dde4e3;min-height:42px;margin-top:10px}
+#entries button{font-size:14px;background:#fbf9f5;border:1px solid #c0c9c8}
+#entries:empty:after,#audit:empty:after{display:block;padding:16px 0;content:"За этот месяц записей пока нет.";color:#4c636d}
+#msg:not(:empty){z-index:2;border-radius:14px;color:#8a5a24}
 @media(max-width:900px){
  #summary{grid-template-columns:repeat(2,minmax(0,1fr))}
  #summary article:last-child{grid-column:1/-1}

@@ -3,58 +3,58 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#35222b">
+<meta name="theme-color" content="#22303b">
 <link rel="manifest" href="/manifest.webmanifest">
 <title>Néva · Поиск услуг</title>
 <style>
 *{box-sizing:border-box}
-body{margin:auto;max-width:1150px;padding:0 5% 48px;background:#fffafb;color:#30232a;font:16px/1.5 system-ui}
+body{margin:auto;max-width:1150px;padding:0 5% 48px;background:#f4efe8;color:#22303b;font:16px/1.5 system-ui}
 header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
 header{padding:25px 0}header strong{font:42px Georgia;letter-spacing:-3px}
-a{color:#713750;text-underline-offset:4px}
+a{color:#8a5a24;text-underline-offset:4px}
 h1{font:clamp(30px,5vw,52px)/1.1 Georgia;margin:0 0 22px}
-form{padding:clamp(16px,4vw,38px);background:linear-gradient(115deg,#f6d0da,#fce8e4);border-radius:26px}
-input,select,button{font:inherit;color:inherit;min-width:0;border:1px solid #dbc7ce;background:#fffc;border-radius:12px;padding:11px}
+form{padding:clamp(16px,4vw,38px);background:linear-gradient(115deg,#dde4e3,#e6ddd0);border-radius:26px}
+input,select,button{font:inherit;color:inherit;min-width:0;border:1px solid #c0c9c8;background:#fbf9f5cc;border-radius:12px;padding:11px}
 input,select{width:100%}button{cursor:pointer}label{display:grid;font-size:14px;gap:5px}
 .filters,section{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
 .filters{margin:14px 0}section{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
-article{overflow-wrap:anywhere;border:1px solid #efdee3;border-radius:20px;background:white;overflow:hidden}
+article{overflow-wrap:anywhere;border:1px solid #d9d5cb;border-radius:20px;background:white;overflow:hidden}
 img{width:100%;height:210px;object-fit:cover;display:block}
 .content{padding:20px}
 h2{font-size:22px;line-height:1.25;margin:12px 0}
-p{margin:8px 0 14px;color:#65525c}
-.slot{display:block;text-decoration:none;background:#35232d;color:white;padding:12px 16px;border-radius:14px;margin:10px 0}
-summary{cursor:pointer;color:#713750}#status{margin:20px 0}
+p{margin:8px 0 14px;color:#4c636d}
+.slot{display:block;text-decoration:none;background:#22303b;color:white;padding:12px 16px;border-radius:14px;margin:10px 0}
+summary{cursor:pointer;color:#8a5a24}#status{margin:20px 0}
 [hidden]{display:none!important}
-body{background:linear-gradient(#f9e4ea,transparent 420px),#fcf9fa;padding:0 clamp(14px,4vw,46px) 90px}
+body{background:linear-gradient(#dde4e3,transparent 420px),#f4efe8;padding:0 clamp(14px,4vw,46px) 90px}
 header{padding:18px 0;gap:8px}header strong{font-size:36px}nav{gap:8px}
-nav a,.line button{padding:9px 14px;background:#fffc;text-decoration:none;border-radius:24px;font-weight:550;font-size:14px}
-form{position:relative;isolation:isolate;overflow:hidden;border:1px solid #fff9;background:#efb6c5;box-shadow:0 12px 40px #6213320a}
-form:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,#f1d8cb,#efd4c8e6 60%,#f7e2d797),url(/neva-beauty.webp) right top/auto 220%}
+nav a,.line button{padding:9px 14px;background:#fbf9f5cc;text-decoration:none;border-radius:24px;font-weight:550;font-size:14px}
+form{position:relative;isolation:isolate;overflow:hidden;border:1px solid #fbf9f599;background:#c0c9c8;box-shadow:0 12px 40px #22303b0a}
+form:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,#c0c9c8,#c0c9c8e6 60%,#e6ddd097),url(/neva-beauty.webp) right top/auto 220%}
 h1{letter-spacing:-.04em;margin:6px 0 20px}
-#query{font-size:17px;padding:15px 18px;border-radius:28px;background:#fff;border-color:transparent}
+#query{font-size:17px;padding:15px 18px;border-radius:28px;background:#fbf9f5;border-color:transparent}
 .filters label{min-width:0;font-size:14px;font-weight:600}
-.filters input,.filters select{font-size:16px;font-weight:400;border:1px solid #fffa}
+.filters input,.filters select{font-size:16px;font-weight:400;border:1px solid #fbf9f5aa}
 input,button,select,.slot{min-height:44px}
-#free{min-height:18px;width:18px!important;height:18px;accent-color:#6a2b49}
+#free{min-height:18px;width:18px!important;height:18px;accent-color:#8a5a24}
 #quick{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}
-#quick button{padding:8px 14px;border-radius:30px;font-size:14px;background:#fff9;border:1px solid #fff}
-#quick button[aria-pressed=true]{background:#382232;color:white;border-color:#382232}
-#filters>.line{font-size:14px;gap:8px}#filters>.line label{background:#fceedfd9;padding:8px 12px;border-radius:22px}
-#status{font-size:14px;color:#684758}
-article{box-shadow:0 6px 28px #64273908;display:flex;flex-direction:column}
+#quick button{padding:8px 14px;border-radius:30px;font-size:14px;background:#fbf9f599;border:1px solid #fbf9f5}
+#quick button[aria-pressed=true]{background:#22303b;color:white;border-color:#22303b}
+#filters>.line{font-size:14px;gap:8px}#filters>.line label{background:#e6ddd0d9;padding:8px 12px;border-radius:22px}
+#status{font-size:14px;color:#4c636d}
+article{box-shadow:0 6px 28px #8a5a2408;display:flex;flex-direction:column}
 .content{flex:1;display:flex;flex-direction:column;gap:6px}
 .content h2{margin:6px 0;font-size:21px;letter-spacing:-.02em}
 .content .line a{font-weight:650;text-decoration:none}
-.content .line span{background:#fff1db;color:#754918;border-radius:16px;padding:3px 9px;font-size:13px}
-.content>div:not(.line){color:#68545d;font-size:15px;margin-bottom:10px}
+.content .line span{background:#e6ddd0;color:#8a5a24;border-radius:16px;padding:3px 9px;font-size:13px}
+.content>div:not(.line){color:#4c636d;font-size:15px;margin-bottom:10px}
 .slot{font-size:15px;text-align:center;margin:8px 0;border-radius:25px}
 .content>.slot{margin-top:auto}
 .slot:hover,button:hover{filter:brightness(1.09)}
 summary{padding:9px 0}
 .empty{grid-column:1/-1;padding:24px;align-items:start}
-.empty button{background:#392333;color:white;border-radius:24px}
-:focus-visible{outline:3px solid #96325b;outline-offset:3px}
+.empty button{background:#22303b;color:white;border-radius:24px}
+:focus-visible{outline:3px solid #8a5a24;outline-offset:3px}
 @media(max-width:560px){
  .filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
  .filters label:last-child{grid-column:1/-1}
@@ -65,28 +65,28 @@ summary{padding:9px 0}
  .content{padding:16px}
 }
 
-#monthView{width:100%;max-width:540px;margin:16px auto;padding:clamp(8px,2vw,18px);border:1px solid #eadcd4;border-radius:24px;background:white;color:#382721}
+#monthView{width:100%;max-width:540px;margin:16px auto;padding:clamp(8px,2vw,18px);border:1px solid #c0c9c8;border-radius:24px;background:white;color:#22303b}
 #monthView>div:first-child,#monthView footer{display:flex;align-items:center;justify-content:space-between;gap:4px}
 #monthView strong{font:500 18px system-ui;text-transform:capitalize;text-align:center}
 #monthView>div+div{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center;margin:8px 0}
-#monthView span,#monthView small{font:14px/2 system-ui;color:#80513e}
-#monthView button{position:relative;color:#382721;background:white;margin:0;border:0;border-radius:22px;min-width:0;min-height:42px;padding:0;font:15px system-ui;cursor:pointer}
+#monthView span,#monthView small{font:14px/2 system-ui;color:#8a5a24}
+#monthView button{position:relative;color:#22303b;background:white;margin:0;border:0;border-radius:22px;min-width:0;min-height:42px;padding:0;font:15px system-ui;cursor:pointer}
 #monthView>div:first-child button{width:44px;font-size:26px}
-#monthView footer button{color:#885043;padding:0 8px}
-#monthView button:not(:disabled):hover,#monthView button[aria-current]{background:#f6e2d8}
-#monthView button[aria-pressed=true],#monthView button[aria-pressed=true]:hover{background:#382721;color:white}
+#monthView footer button{color:#8a5a24;padding:0 8px}
+#monthView button:not(:disabled):hover,#monthView button[aria-current]{background:#e6ddd0}
+#monthView button[aria-pressed=true],#monthView button[aria-pressed=true]:hover{background:#22303b;color:white}
 #monthView button.openDay:after{content:"";position:absolute;bottom:4px;left:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:currentColor}
 #monthView button:disabled{opacity:.45;cursor:default;text-decoration:none}
-#monthView button:focus-visible{outline:2px solid #885043;outline-offset:0}
+#monthView button:focus-visible{outline:2px solid #8a5a24;outline-offset:0}
 
-body{max-width:1440px;background:#fcf8f5;color:#382721}
+body{max-width:1440px;background:#f4efe8;color:#22303b}
 h1{font:normal clamp(32px,4vw,50px)/1.15 Georgia}
-#quick button[aria-pressed=true],.slot{background:#382721;color:white}
-.datePicker summary{cursor:pointer;padding:12px 0;color:#784534}
-article{border-color:#eadcd4;border-radius:24px}
+#quick button[aria-pressed=true],.slot{background:#22303b;color:white}
+.datePicker summary{cursor:pointer;padding:12px 0;color:#8a5a24}
+article{border-color:#c0c9c8;border-radius:24px}
 .cover{aspect-ratio:1.5;background:url(/neva-beauty.webp) 0 12%/200% auto}
 .kind1{background-position:100% 12%}.kind2{background-position:0 88%}.kind3{background-position:100% 88%}
-.plainCover{height:12px;background:#efd4c8}
+.plainCover{height:12px;background:#c0c9c8}
 </style>
 </head>
 <body>

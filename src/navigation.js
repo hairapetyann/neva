@@ -22,9 +22,9 @@
  css.textContent=`
  body{padding-bottom:calc(116px + env(safe-area-inset-bottom))!important}
  html{scroll-padding-bottom:112px}
- #nevaDock{position:fixed;z-index:20;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(510px,calc(100% - 16px));box-sizing:border-box;display:flex;padding:6px;background:#fffaf6fa;backdrop-filter:blur(18px);border:1px solid #ead9df;border-radius:26px;box-shadow:0 6px 24px #35152a1a}
- #nevaDock a{flex:1;min-width:0;display:grid;justify-items:center;padding:8px 0;gap:4px;font:550 clamp(10px,2.85vw,12px)/1.2 system-ui;text-decoration:none;color:#714f42;border-radius:20px;white-space:nowrap}
- #nevaDock a[aria-current],#nevaDock a:hover{background:#f1d8cb;color:#382721}
+ #nevaDock{position:fixed;z-index:20;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(510px,calc(100% - 16px));box-sizing:border-box;display:flex;padding:6px;background:#fbf9f5fa;backdrop-filter:blur(18px);border:1px solid #d9d5cb;border-radius:26px;box-shadow:0 6px 24px #22303b1a}
+ #nevaDock a{flex:1;min-width:0;display:grid;justify-items:center;padding:8px 0;gap:4px;font:550 clamp(10px,2.85vw,12px)/1.2 system-ui;text-decoration:none;color:#4c636d;border-radius:20px;white-space:nowrap}
+ #nevaDock a[aria-current],#nevaDock a:hover{background:#dde4e3;color:#22303b}
  #nevaDock svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
  @media(max-height:480px){body:focus-within:has(input:focus,textarea:focus) #nevaDock{display:none}}
  `;
