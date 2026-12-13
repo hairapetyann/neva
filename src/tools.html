@@ -28,6 +28,10 @@ iframe{border:0;width:100%;height:330px;border-radius:20px}
 .mapFilters{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:20px 0}
 .mapFilters label{flex:1 1 180px;margin:0}.mapFilters button{margin:0}
 @media(max-width:740px){#mapGrid{display:flex;flex-direction:column-reverse}#map,#places{width:100%;position:static}#map iframe{height:280px}}
+#messages>a,#places>a,#board article>a{display:block;margin-top:12px;width:fit-content;padding:12px 18px;border-radius:30px;background:#22383c;color:white;text-decoration:none}
+#editor[open] #point{border:none;padding:0;box-shadow:none}
+#places:only-child{width:100%}
+#mapGrid:has(#map:empty){grid-template-columns:1fr}
 </style>
 <nav><a href="/home">Главная</a><a href="/booking">Записи</a><a href="/profile">Профиль</a></nav>
 <h1 id="heading"></h1><p role="status" id="msg"></p>
@@ -37,7 +41,7 @@ iframe{border:0;width:100%;height:330px;border-radius:20px}
 <div id="week"></div>
 <label>Мастер<select id="master"></select></label>
 <div id="board"></div>
-<a href="/manage">Добавить смену</a> · <a href="/studio#clients">Клиенты</a>
+<a id="openShift" href="/manage">Добавить смену</a> · <a id="openClients" href="/studio#clients">Клиенты</a>
 <dialog id="phoneBox"><strong id="chosen"></strong>
 <form id="reserve"><label>Телефон<input type="tel" id="phone" list="contacts" maxlength="30" required></label>
 <datalist id="contacts"></datalist><label>Имя клиента<input id="name" required maxlength="80"></label>
@@ -91,6 +95,8 @@ async function api(action,body={},path='modules'){
 }
 function changeDate(date){el('date').value=date;return loadDay()}
 async function loadDay(){
+ el('openShift').href='/manage?salon='+salon();
+ el('openClients').href='/studio?salon='+salon()+'#clients';
  const date=el('date').value,turn=++sequence;
  el('board').replaceChildren();
  if(!date)return;
@@ -137,7 +143,11 @@ function draw(){
    });
   }
  }
- if(!board.children.length)board.textContent='На эту дату окон нет.';
+ if(!board.children.length){
+  const card=add(board,'article','');
+  add(card,'p','На эту дату окон нет.');
+  add(card,'a','Смены и портфолио').href='/manage?salon='+salon();
+ }
 }
 el('date').value=day(Date.now());
 el('date').onchange=el('update').onclick=()=>run(loadDay);
@@ -187,7 +197,12 @@ async function inbox(){
    el('conversation').prepend(new Option('Выберите запись',''));el('conversation').value='';
    el('send').hidden=true;el('text').value='';el('messages').textContent='Запись недоступна';last='';version++;
   }
-  if(!rows.length)el('messages').textContent='Чат появится после отправки заявки.';
+  el('conversation').parentElement.hidden=!rows.length;
+  if(!rows.length){
+   el('send').hidden=true;last='';version++;
+   el('messages').textContent='Чат появится после отправки заявки.';
+   if(workView)add(el('messages'),'a','Записи салона').href='/booking?queue=managed#appointments';
+  }
  }
  await read();
 }
@@ -240,8 +255,16 @@ async function nearby(){
  const turn=++sequence;
  const [all,point]=await Promise.all([api('list'),salon()?api('get'):{}]);
  if(turn!==sequence)return;
- points=all;el('lat').value=point.lat??'';el('lon').value=point.lon??'';
+ points=workView?all.filter(p=>p.id===salon()):all;
+ if(workView&&!points.length&&point.lat!=null&&point.lon!=null){
+  points=[{...point,id:salon(),name:el('salon').selectedOptions[0].text,address:'Координаты видны в поиске только после публикации салона.'}];
+ }
+ el('lat').value=point.lat??'';el('lon').value=point.lon??'';
  el('map').replaceChildren();drawPoints();
+ if(workView&&!points.length){
+  el('places').textContent='Координаты видны в поиске только после публикации салона.';
+  add(el('places'),'a','Смены и портфолио').href='/manage?salon='+salon();
+ }
 }
 el('distance').onclick=()=>locate(p=>{position=p;drawPoints()});
 el('locate').onclick=()=>locate(p=>{el('lat').value=p.latitude;el('lon').value=p.longitude});
@@ -272,7 +295,16 @@ async function init(){
   if(!salons.length&&tab==='calendar')throw Error('Сначала добавьте салон');
   el('salon').replaceChildren(...salons.map(s=>new Option(s.name+' · '+s.address,s.id)));
   el('branch').hidden=!salons.length;el('editor').hidden=!salons.length;
-  el('salon').onchange=()=>run(tab==='calendar'?loadDay:nearby);
+  if(tab==='nearby')el('editor').open=!!salons.length;
+  if(salons.some(s=>String(s.id)===params.get('salon')))el('salon').value=params.get('salon');
+  el('salon').onchange=()=>{
+   params.set('salon',salon());history.replaceState(null,'','/tools?'+params);
+   run(tab==='calendar'?loadDay:nearby);
+  };
+ }
+ if(workView&&tab==='nearby'){
+  document.querySelector('.mapFilters').hidden=true;
+  el('heading').textContent='Координаты филиалов';
  }
  el(tab).hidden=false;
  await ({calendar:loadDay,nearby,chat:inbox,modules:settings})[tab]();

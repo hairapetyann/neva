@@ -1,4 +1,7 @@
 const dictionary=new Map<string,string[]>(`Главная|Գլխավոր|Home
+Редактировать|Խմբագրել|Edit
+Отменить изменения|Չեղարկել փոփոխությունները|Cancel changes
+Предпросмотр|Նախադիտում|Preview
 До, мин|Մինչև, րոպե|Maximum minutes
 Рейтинг салона|Սրահի վարկանիշ|Salon rating
 Любой|Ցանկացած|Any

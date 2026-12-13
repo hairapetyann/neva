@@ -116,6 +116,7 @@ el('discountForm').onsubmit=e=>{
  discountChange({action:'create',code:b.code,threshold:Number(b.threshold),percent:Number(b.percent)});
 };
 function pane(id){
+ if(location.hash!=='#'+id)history.replaceState(null,'','#'+id);
  if(id==='discounts')discountList();
  for(const tab of document.querySelectorAll('[data-pane]')){
   const selected=tab.dataset.pane===id;
@@ -281,7 +282,10 @@ function render(){
   action(controls,'Добавить услугу',()=>{pane('services');service.elements.employee.value=x.id;service.elements.title.focus()});
  }
  el('offers').replaceChildren();
- if(!team.length)el('offers').textContent='Сначала добавьте мастера.';
+ if(!team.length){
+  el('offers').textContent='Сначала добавьте мастера.';
+  action(el('offers'),'Мастера',()=>{pane('team');employee.elements.name.focus()});
+ }
  for(const x of data.services.filter(x=>x.salon===branch())){
   const item=add(el('offers'),'article',x.title+' · '+x.name+' · '+money(x.price)+' · '+x.minutes+' мин');
   const controls=add(item,'div','');
@@ -306,7 +310,9 @@ for(const id of ['employee','service']){
  action(form,'Сбросить',()=>{form.reset();for(const input of form.querySelectorAll('input'))input.readOnly=false});
 }
 el('search').oninput=clients;
-el('salon').onchange=()=>{render();el('discountForm').reset();discountList()};
+el('salon').onchange=()=>{
+ history.replaceState(null,'','/studio?salon='+branch()+location.hash);
+ render();el('discountForm').reset();discountList()};
 el('day').value=dayOf(Date.now());
 el('visitFilter').onchange=visits;
 el('currentDay').onclick=()=>{el('day').value=dayOf(Date.now());visits()};
@@ -323,5 +329,9 @@ async function init(){
  const target=location.hash.slice(1);
  pane(['today','clients','report','services','discounts'].includes(target)?target:'team');render();
 }
+window.addEventListener('hashchange',()=>{
+ const key=location.hash.slice(1);
+ if(['today','team','clients','report','services','discounts'].includes(key))pane(key);
+});
 init().catch(error=>el('message').textContent=error.message);
 </script></html>

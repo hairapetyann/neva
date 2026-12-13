@@ -1,3 +1,4 @@
+import {runInNewContext} from 'node:vm';
 // Local-only release smoke test. No production data or external mail.
 import {mkdtempSync,readdirSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -58,6 +59,54 @@ try{
  assert.equal((await call('discounts',{salon,action:'list'}))[0].code,'TEST');
  assert.equal((await call('plans',{action:'list'})).salons.length,1);
  assert.equal((await call('push',{action:'status'})).enabled,false);
+ // Exercise the actual translated owner menu against the temporary HTTP server.
+ for(const lang of ['hy','ru','en']){
+  const session=cookie+'; neva_lang='+lang;
+  const page=await (await get('/home',session)).text();
+  class Node {
+   children=[];dataset={};classList={add(){}};
+   append(child){if(child.parent)child.parent.children=child.parent.children.filter(c=>c!==child);child.parent=this;this.children.push(child)}
+   prepend(child){this.children.unshift(child)}
+   getAttribute(key){return this[key]}
+   setAttribute(key,value){this[key]=value}
+  }
+  const nodes={},node=id=>nodes[id]??=new Node();
+  const document={getElementById:node,createElement:()=>new Node(),createElementNS:()=>new Node(),body:node('body'),querySelector:node,documentElement:{lang}};
+  const script=page.split('<script>')[1].split('</script>')[0];
+  const context={document,location:{hash:''},window:{addEventListener(){}},fetch:(path,opts)=>get(path,session,opts?.headers)};
+  await runInNewContext(script.slice(0,script.lastIndexOf('start().catch'))+'start()',context);
+  const groups=node('tiles').children;
+  assert.deepEqual(groups.map(g=>g.children.length-1),[4,5,4]);
+  const links=groups.flatMap(g=>g.children.slice(1)).concat(node('metrics').children,node('agenda'),...node('next').children[0].children[1].children,node('salons').children[0].children.slice(2));
+  assert.equal(new Set(links.slice(0,16).map(a=>a.href)).size,16);
+  for(const href of [...links.map(a=>a.href),'/profile#help']){
+   assert.ok(href.startsWith('/'),href);
+   const url=new URL(href,base);
+   const r=await get(href,session);
+   assert.equal(r.status,200,href);
+   const text=await r.text();
+   const target=url.hash.slice(1)||url.searchParams.get('tab');
+   if(target)assert.ok(text.includes('id="'+target+'"'),href);
+   new Function(text.split('<script>')[1].split('</script>')[0]);
+  }
+ }
+ for(const action of ['studio','manage','schedule','inbox','visits','openings']){
+  const response=await get('/api/'+action,cookie,{'X-Neva-Workspace':'business'});
+  assert.equal(response.status,200,action);
+ }
+ const change=await fetch(base+'/api/salons/'+salon,{method:'PUT',headers:{origin,cookie,'Content-Type':'application/json'},body:JSON.stringify({name:'Test Salon',address:'Yerevan 2'})});
+ assert.equal(change.status,200);
+ assert.equal((await (await get('/api/salons/'+salon,cookie)).json()).address,'Yerevan 2');
+ const employee=(await call('studio',{action:'employee',salon,name:'Anna',specialty:'Hair'})).id;
+ await call('studio',{action:'service',salon,employee,title:'Cut',minutes:40,price:5000});
+ const day=new Date(Date.now()+14400000).toISOString().slice(0,10);
+ await call('modules',{module:'calendar',salon,action:'list',day});
+ await call('modules',{module:'nearby',salon,action:'set',lat:40.17,lon:44.52});
+ assert.equal((await call('modules',{module:'nearby',salon,action:'get'})).lon,44.52);
+ await call('modules',{module:'chat',action:'list',workspace:'business'});
+ await call('operations',{salon,action:'overview',days:30});
+ await call('finance',{salon,action:'report',month:day.slice(0,7)});
+ console.log('Owner dashboard links, branch editing and business APIs: OK');
  const times=[];
  await Promise.all(Array.from({length:10},async()=>{
   for(let n=0;n<30;n++){

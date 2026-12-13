@@ -6,18 +6,24 @@ a{color:#8a5a24}nav,.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center
 form,article{background:white;padding:18px;border-radius:18px;border:1px solid #d9d5cb;margin:16px 0}
 label{display:grid;gap:5px;margin:12px 0}input,textarea,select,button{font:inherit;border-radius:10px;padding:9px;border:1px solid #c0c9c8;min-width:0;max-width:100%}
 button{background:#22303b;color:white;cursor:pointer}button:disabled{opacity:.55}h1,h2{font-weight:500}#message:not(:empty){position:sticky;top:0;padding:12px;background:#dde4e3}#gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:8px}img{width:100%;height:175px;object-fit:cover;border-radius:10px}
+#previewSalon{width:min(660px,94vw)}
+#previewSalon form{padding:0;border:none;box-shadow:none;text-align:right}
+#previewBody img{width:min(45%,240px);aspect-ratio:4/3;object-fit:cover;border-radius:14px;margin:4px}
+#previewBody article{padding:16px;margin:14px 0}
+#previewBody h2{margin-top:0}
 </style>
 <link rel="stylesheet" href="/cabinet.css">
 <nav><a href="/studio">Управление салоном</a><a href="/booking?queue=managed#appointments">Записи салона</a></nav>
 <h1>Портфолио и смены</h1>
 <p id="message" role="status"></p>
+<dialog id="previewSalon" aria-labelledby="previewName"><form method="dialog"><button>Закрыть</button></form><div id="previewBody"></div></dialog>
 <main hidden>
 <label>Салон<select id="salon"></select></label>
 <form id="profile">
 <h2>Страница салона</h2>
 <label>Описание<textarea id="description" maxlength="1000" rows="4"></textarea></label>
 <label style="display:block"><input type="checkbox" id="published"> Открыть всем название, адрес, описание, профили мастеров, услуги, цены и фотографии</label>
-<div class="row"><button>Сохранить</button><a id="link" hidden>Открыть страницу</a></div>
+<div class="row"><button>Сохранить</button><button type="button" id="link">Предпросмотр</button></div>
 </form>
 <form id="photo">
 <h2>Работы мастеров</h2>
@@ -92,8 +98,23 @@ function render(){
  const profile=info.profiles.find(x=>x.salon===id);
  el('description').value=profile?.description||'';
  el('published').checked=!!profile?.published;
- el('link').hidden=!profile?.published;
- el('link').href='/salon?id='+id;
+ el('link').onclick=()=>{
+  const body=el('previewBody');body.replaceChildren();
+  add(body,'h2',el('salon').selectedOptions[0].text).id='previewName';
+  add(body,'p',el('description').value);
+  for(const member of team){
+   const card=add(body,'article','');
+   add(card,'strong',member.name);
+   add(card,'p',member.specialty);
+   for(const photo of info.photos.filter(p=>p.salon===id&&p.employee===member.id)){
+    const img=add(card,'img','');img.alt=photo.caption;img.src='/photo/'+photo.id;
+   }
+   for(const s of services.filter(s=>s.employee===member.id)){
+    add(card,'p',s.title+' · '+s.minutes+' мин · '+s.price+' ֏');
+   }
+  }
+  el('previewSalon').showModal();el('previewSalon').scrollTop=0;
+ };
  const team=studio.team.filter(x=>x.salon===id);
  el('photo').hidden=!team.length;
  el('person').replaceChildren(...team.map(x=>new Option(x.name,x.id)));

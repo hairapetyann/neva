@@ -511,6 +511,10 @@ function emptyState(parent,title,description,filtered){
  else if(timesMode)add(actions,'button','Опубликовать свободное время').onclick=()=>{
   el('studio').open=true;el('studio').scrollIntoView();
  };
+ if(workView&&!timesMode&&!filtered){
+  add(actions,'a','Смены и портфолио').href='/manage';
+  if(fixedQueue)add(actions,'a','Записи салона').href='/booking?queue=managed#appointments';
+ }
  if(filtered)add(actions,'button','Сбросить').onclick=()=>{
   el('day').value=el('branch').value=el('staff').value='';
   if(timesMode){
@@ -627,6 +631,7 @@ function queueMatch(row,key,now){
 const fixedQueue=queueMode&&queueMode!=='managed';
 if(queueMode){
  el('showVisits').textContent=queueNames[queueMode];
+ if(fixedQueue)document.querySelector('h1').textContent=queueNames[queueMode];
  el('allManaged').hidden=!fixedQueue;
  el('visitTabs').hidden=!!fixedQueue;
 }
@@ -726,6 +731,7 @@ async function refresh(){
  }
  fillCatalog();
  if(first&&focusId.startsWith('visit-'))visitScope='all';
+ if(first&&workView&&focusId==='studio')el('studio').open=true;
  render();
  if(first&&focusId)requestAnimationFrame(()=>{const target=el(focusId);if(target)(target.closest('details')||target).scrollIntoView()});
 }

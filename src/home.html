@@ -154,6 +154,48 @@ body.owner{background:#faf8f3}
 #salons p{padding:10px 0;border-bottom:1px solid #ddd8cd}
 #salons a{display:inline-block;margin-left:14px;text-decoration:underline}
 @media(max-width:850px){.owner #salonForm,.owner #metrics{grid-template-columns:1fr}.owner #metrics a{display:flex;align-items:center;justify-content:space-between;padding:10px 44px 10px 16px}.owner #metrics strong{font-size:20px}.owner .grid{grid-template-columns:1fr}}
+body.owner{max-width:1600px;padding:0 clamp(16px,4vw,68px) 100px;color:#20363a}
+.owner header{min-height:78px;padding:10px 0}
+.owner .hero{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px 20px;background:linear-gradient(100deg,#173037 8%,#213b3ee8 46%,#18303760),url(/welcome.webp) center 48%/cover;padding:clamp(24px,3.4vw,54px);border-radius:26px}
+.owner .hero h1{margin:0;font-size:clamp(30px,3.4vw,54px);letter-spacing:-.035em;overflow-wrap:anywhere}
+.owner #caption{grid-column:1/-1;font-size:14px}
+.owner #agenda{background:#fff3df;border:0;padding:14px 22px;font-weight:600}
+.owner #agenda:after{content:' →'}
+.owner #metrics{gap:14px}
+.owner #metrics a{display:flex;gap:14px;align-items:center;text-align:left;padding:18px 32px 18px 20px;color:#31494a;background:#fff;border:1px solid #e7e3da;line-height:1.4;font-weight:550}
+.owner #metrics strong{order:-1;font:500 30px/1 system-ui;min-width:56px;text-align:center;padding:12px;border-radius:16px;background:#eee9e1}
+.owner #metrics a:first-child strong{background:#f9e6d0;color:#874620}
+.owner #metrics a:nth-child(2) strong{background:#daede4;color:#245b4a}
+.owner #metrics a:after{top:12px;right:14px;color:#82623c}
+.owner #nextTitle,.owner #toolsTitle{font:500 clamp(22px,2vw,30px)/1.25 Georgia,serif;letter-spacing:-.02em;margin:24px 0 14px}
+.owner #next article{padding:16px 20px;border-radius:16px;background:#e8efeb;border:none}
+.owner #next a,.owner #extras a{background:#fff;border:1px solid #d9e1dc;font-weight:550}
+.owner #branches{padding:0 20px;border:1px solid #e1ded5;margin:14px 0 0;background:white;border-radius:16px}
+.owner #branches summary{display:flex;align-items:center;justify-content:space-between;min-height:58px;list-style:none}
+.owner summary:after{content:'+';font-size:23px;font-weight:400}
+.owner details[open] summary:after{content:'−'}
+.owner #branches[open]{padding-bottom:18px}
+.owner #salons article{border:0;border-radius:0;background:none;border-bottom:1px solid #e5e1da;padding:14px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.owner #salons article div{margin-right:auto;min-width:min(230px,100%);overflow-wrap:anywhere}
+.owner #salons a,.owner #salons button{margin:0;text-decoration:none;border:0;border-radius:24px;padding:11px 15px;background:#f4f2eb;font-size:14px}
+.owner #salons button{color:white;background:#20383a}
+.owner #tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:start}
+.owner .toolGroup{background:#fff;border:1px solid #e7e3db;border-radius:22px;padding:8px;min-width:0;box-shadow:0 8px 26px #2f322805}
+.toolGroup h3{margin:0;padding:15px 13px 14px;color:#6f5436;font-size:15px}
+.owner .tile{display:grid;grid-template-columns:44px 1fr 14px;gap:4px 14px;border:none;border-radius:14px;padding:16px 12px;background:white;align-items:center;min-height:92px}
+.owner .tile strong{font:600 16px/1.35 system-ui;letter-spacing:0;align-self:end;overflow-wrap:anywhere}
+.owner .tile small{grid-column:2;margin:0;font:400 13px/1.45 system-ui;color:#55666a;align-self:start}
+.owner .tile strong:after{display:none}
+.owner .tile:after{content:'›';grid-column:3;grid-row:1/3;color:#647875;font:24px Georgia}
+.owner .tile svg{grid-row:1/3;background:#e5efeb;color:#315b55;border-radius:14px;width:44px;height:44px;padding:10px}
+.toolGroup:nth-child(2) svg{background:#f6e9e1;color:#86523b}
+.toolGroup:nth-child(3) svg{background:#edeaf5;color:#625182}
+.owner .tile:hover,.owner #metrics a:hover{outline:none;background:#f5f6f2;box-shadow:none}
+.owner #extras{margin-top:20px}
+@media(prefers-reduced-motion:no-preference){.owner .tile:hover:after{transform:translateX(3px)}.owner .tile:after{transition:transform .2s}.owner .toolGroup{animation:arrive .35s backwards}.owner .toolGroup:nth-child(2){animation-delay:.06s}.owner .toolGroup:nth-child(3){animation-delay:.12s}}
+@media(max-width:1080px){.owner #tiles{grid-template-columns:1fr}.owner .toolGroup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.toolGroup h3{grid-column:1/-1}.owner #metrics a{padding:12px 26px 12px 12px;gap:8px}}
+@media(max-width:850px){.owner #metrics{gap:8px}.owner #metrics a{justify-content:flex-start}.owner #metrics strong{font-size:20px;min-width:42px;padding:8px}.owner .hero{grid-template-columns:1fr}.owner #agenda{justify-self:start;margin-top:10px}}
+@media(max-width:650px){.owner .toolGroup{display:block}.owner .tile{min-height:76px;padding:12px 8px}.owner .tile strong{font-size:15px}.owner #branches{padding:0 14px}.owner #tiles{gap:12px}.owner #next a{width:100%;text-align:center}}
 </style></head>
 <body>
 <header><strong>Néva</strong><span id="languageSlot"></span><button id="logout">Выйти</button></header>
@@ -171,7 +213,7 @@ body.owner{background:#faf8f3}
 <div id="metrics"></div>
 <details id="branches"><summary id="branchTitle">Добавить салон</summary>
 <div id="salons"></div>
-<form id="salonForm"><label>Название салона<input name="name" required maxlength="100"></label><label>Адрес<input name="address" required maxlength="200"></label><button class="primary">Добавить салон</button></form><p id="salonError" role="alert"></p>
+<form id="salonForm"><label>Название салона<input name="name" required maxlength="100"></label><label>Адрес<input name="address" required maxlength="200"></label><button class="primary">Добавить салон</button></form><button type="button" id="stopEdit" hidden>Отменить изменения</button><p id="salonError" role="alert"></p>
 </details>
 </section>
 <h2 id="nextTitle">Ближайшая запись</h2><div id="next"></div>
@@ -193,6 +235,26 @@ async function request(path,body,workspace){
  const data=await res.json();
  if(!res.ok)throw Error(data.error);
  return data;
+}
+const tools=[
+ ['Расписание',[['calendar','M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M8 15h3'],['clients','M14 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M3 21v-2q0-5 7-5t7 5v2M17 5q6 3 0 6m2 4q3 1 3 5'],['notices','M5 16v-6a7 7 0 0 1 14 0v6l2 2H3zM10 21h4'],['chat','M3 4h18v14H9l-6 4zM8 9h8m-8 4h5']]],
+ ['Управление салоном',[['team','M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21q0-7 8-7t8 7'],['services','M3 6h12M3 12h18M3 18h12M19 3v6m-3-3h6'],['manage','M3 4h18v16H3zM3 17l6-6 4 4 3-3 5 5M15 8h1'],['nearby','M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13M15 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0'],['operations','M3 6h6m4 0h8M3 18h10m4 0h4M9 3h4v6H9zM13 15h4v6h-4z']]],
+ ['Финансы',[['finance','M3 6h18v14H3zM3 6l14-4v4m4 5h-6v4h6'],['report','M3 3v18h18M8 16v-5m5 5V5m5 11V8'],['discounts','M5 19 19 5M9 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M19 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0'],['plans','M3 5h18v14H3zM3 10h18M7 15h4']]]
+];
+function arrangeTools(){
+ const root=el('tiles'),links=Array.from(root.children);
+ for(const [title,items] of tools){
+  const group=add(root,'section','');group.className='toolGroup';
+  add(group,'h3',title);
+  for(const [key,path] of items){
+   const a=links.find(link=>link.getAttribute('href').split(/[/?#=&]/).includes(key));
+   if(!a)continue;
+   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+   svg.setAttribute('aria-hidden','true');svg.setAttribute('viewBox','0 0 24 24');
+   svg.innerHTML='<path stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none" d="'+path+'"/>';
+   a.prepend(svg);group.append(a);
+  }
+ }
 }
 function tile(href,title,sub){
  const link=add(el('tiles'),'a','');link.href=href;link.className='tile';
@@ -280,7 +342,7 @@ async function start(){
  const [visits,info]=await Promise.all([request('/api/visits',undefined,business?'business':'client'),business?request('/api/salons'):request('/api/profile',{action:'get'})]);
  const now=Date.now();
  const rows=visits.filter(v=>business?v.managing:v.mine);
- const upcoming=rows.filter(v=>v.starts>now&&['confirmed','pending'].includes(v.status));
+ const upcoming=rows.filter(v=>v.starts>now&&['confirmed','pending'].includes(v.status)).sort((a,b)=>a.starts-b.starts);
  el('staffLink').hidden=!user.roles.includes('staff');
  el('admin').hidden=!user.roles.includes('admin');
  if(!business){
@@ -306,7 +368,17 @@ async function start(){
   el('branchTitle').textContent=salons.length?'Салоны и адреса · '+salons.length:'Создать салон';
   el('branches').open=!salons.length;
   for(const s of salons){
-   const row=add(el('salons'),'p',s.name+' · '+s.address);
+   const row=add(el('salons'),'article','');
+   const detail=add(row,'div','');add(detail,'strong',s.name);add(detail,'small',s.address);
+   const edit=add(row,'button','Редактировать');
+   edit.type='button';edit.onclick=()=>{
+    const f=el('salonForm');f.dataset.id=s.id;
+    f.elements.name.value=s.name;f.elements.address.value=s.address;
+    f.querySelector('button').textContent='Сохранить';
+    el('stopEdit').hidden=false;el('salonError').textContent='';f.elements.name.focus();
+   };
+   if(enabled.includes('calendar'))add(row,'a','Календарь').href='/tools?tab=calendar&salon='+s.id;
+   if(enabled.includes('nearby'))add(row,'a','На карте').href='/tools?tab=nearby&workspace=business&salon='+s.id;
    add(row,'a','Мастера').href='/studio?salon='+s.id+'#team';
    add(row,'a','Услуги').href='/studio?salon='+s.id+'#services';
    add(row,'a','Смены и портфолио').href='/manage?salon='+s.id;
@@ -319,6 +391,7 @@ async function start(){
    return;
   }
   el('branches').open=location.hash==='#branches';
+  if(el('branches').open)requestAnimationFrame(()=>el('branches').scrollIntoView({block:'center'}));
   const pending=upcoming.filter(v=>v.status==='pending').sort((a,b)=>a.expires-b.expires);
   const today=rows.filter(v=>day(v.starts)===day(now));
   for(const [title,n,url] of [['Ждут ответа',pending.length,'/booking?queue=pending#appointments'],['Подтверждено на сегодня',today.filter(v=>v.status==='confirmed').length,'/booking?queue=confirmed#appointments'],['Завершено сегодня',today.filter(v=>v.status==='completed').length,'/booking?queue=completed#appointments']]){
@@ -326,7 +399,13 @@ async function start(){
   }
   el('nextTitle').textContent=pending.length?'Ждут ответа':'Ближайшие визиты';
   for(const row of (pending.length?pending:upcoming).slice(0,3))showVisit(row,true);
-  if(!el('next').children.length)add(el('next'),'article',salons.length?'Предстоящих записей пока нет.':'Укажите название и адрес, затем добавьте мастера и услуги.');
+  if(!el('next').children.length){
+   const box=add(el('next'),'article','');
+   add(box,'strong','Предстоящих записей пока нет.');
+   const actions=add(box,'div','');actions.className='line';
+   link(actions,'/booking?queue=managed#studio','Опубликовать свободное время');
+   link(actions,'/manage','Смены и портфолио');
+  }
   el('toolsTitle').textContent='Управление бизнесом';
   el('agenda').href='/booking?queue=managed#appointments';
   el('agenda').textContent='Записи салона';
@@ -362,15 +441,27 @@ async function start(){
  }
  if(!business)tile('/operations?family=1','Семья и приглашения','Профили и реферальная ссылка');
  if(enabled.includes('chat'))tile(business?'/tools?tab=chat&workspace=business':'/tools?tab=chat','Сообщения','Чаты по записям');
+ if(business)arrangeTools();
  document.querySelector('main').hidden=false;el('msg').textContent='';
 }
+el('stopEdit').onclick=()=>{
+ const f=el('salonForm');delete f.dataset.id;f.reset();f.querySelector('button').textContent='Добавить салон';
+ el('stopEdit').hidden=true;el('salonError').textContent='';
+};
 el('salonForm').onsubmit=async e=>{
  e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;
  el('salonError').textContent='';
  try{
-  const salon=await request('/api/salons',Object.fromEntries(new FormData(e.target)));
+  const fields=Object.fromEntries(new FormData(e.target));
+  if(e.target.dataset.id){
+   el('stopEdit').disabled=true;
+   const r=await fetch('/api/salons/'+e.target.dataset.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(fields)});
+   if(!r.ok)throw Error((await r.json()).error);
+   history.replaceState(null,'','/home#branches');location.reload();return;
+  }
+  const salon=await request('/api/salons',fields);
   location.assign('/studio?salon='+salon.id+'#team');
- }catch(error){el('salonError').textContent=error.message;b.disabled=false}
+ }catch(error){el('stopEdit').disabled=false;el('salonError').textContent=error.message;b.disabled=false}
 };
 el('logout').onclick=async()=>{
  try{await request('/logout',{});location.replace('/?login')}
