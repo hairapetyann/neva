@@ -224,6 +224,7 @@ try{
   await page.goto(base+'/profile');
   await page.locator('#profile').waitFor();
   await fit();
+  await page.locator('#verify').waitFor({state:'hidden'});
   await page.click('#send');
   await page.locator('#msg').filter({hasText:'Код отправлен'}).waitFor();
   const letter=mail.find(m=>m.to.includes('client'+width+'@example.test')&&m.subject.includes('Подтверждение'));
@@ -235,6 +236,9 @@ try{
   await page.click('#profile button');
   await page.getByText('Профиль сохранён').waitFor();
   const subject='Вопрос '+width;
+  await page.click('#help');
+  await page.locator('#support').waitFor();
+  await fit();
   await page.fill('#new [name=subject]',subject);
   await page.fill('#new textarea','Как перенести запись?');
   await page.click('#new button');

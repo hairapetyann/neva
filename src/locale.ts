@@ -1,4 +1,11 @@
 const dictionary=new Map<string,string[]>(`Главная|Գլխավոր|Home
+Настройки профиля|Պրոֆիլի կարգավորումներ|Profile settings
+Личные данные|Անձնական տվյալներ|Personal details
+Новое обращение|Նոր դիմում|New support request
+Обращения|Դիմումներ|Support requests
+Запросить новый код|Ստանալ նոր կոդ|Request another code
+Срок действия кода истёк.|Կոդի ժամկետը լրացել է։|This code has expired.
+Не удалось выйти|Չհաջողվեց դուրս գալ|Could not sign out
 Фильтры|Զտիչներ|Filters
 Прайс и запись|Գներ և գրանցում|Prices and booking
 Для прямой записи уточните время в салоне.|Անմիջական գրանցման համար ժամը ճշտեք սրահից։|Contact the salon directly for availability.

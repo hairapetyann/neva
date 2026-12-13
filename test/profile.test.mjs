@@ -92,3 +92,22 @@ test('HTTP profile and tickets with an isolated server and database',async t=>{
  assert.equal((await post('/api/support',{action:'list',staff:true},b)).status,403);
  assert.equal((await (await post('/api/support',{action:'list'},b)).json()).rows.length,1);
 });
+
+test('Only live codes can reopen verification and no code material reaches the profile',async t=>{
+ const db=setup(t);
+ const call=(action,send=async()=>{})=>profile(db,1,'here',{action},send,true);
+ assert.equal((await call('get'))[1].codeRemaining,0);
+ assert.equal((await call('send',async()=>{throw Error('offline')}))[0],503);
+ assert.equal((await call('get'))[1].codeRemaining,0);
+ assert.equal((await call('send'))[0],429);
+ db.exec('UPDATE verification_codes SET created=0');
+ assert.equal((await call('send'))[0],200);
+ const info=(await call('get'))[1];
+ assert.ok(info.codeRemaining>0&&info.codeRemaining<=600000);
+ assert.ok(!('code' in info)&&!('digest' in info));
+ assert.equal((await profile(db,2,'stranger',{action:'get'}))[1].codeRemaining,0);
+ db.exec('UPDATE verification_codes SET attempts=5');
+ assert.equal((await call('get'))[1].codeRemaining,0);
+ db.exec('UPDATE verification_codes SET created=0,attempts=0');
+ assert.equal((await call('get'))[1].codeRemaining,0);
+});

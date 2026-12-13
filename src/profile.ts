@@ -11,7 +11,8 @@ export async function profile(db:DatabaseSync,id:number,session:string,b:any,sen
  const bad:[number,object]=[400,{error:'Проверьте данные'}];
  if(b.action==='get'){
   const other=db.prepare('SELECT count(*) n FROM sessions WHERE account=? AND expires>? AND token<>?').get(id,now,session);
-  return [200,{...row,other:other?.n,admin:isAdmin(db,id),ready}];
+  const pending=db.prepare('SELECT created FROM verification_codes WHERE account=? AND attempts<5 AND created>?').get(id,now-600000);
+  return [200,{...row,other:other?.n,admin:isAdmin(db,id),ready,codeRemaining:pending?Number(pending.created)+600000-now:0}];
  }
  if(b.action==='logoutOthers'){
   db.prepare('DELETE FROM sessions WHERE account=? AND token<>?').run(id,session);
@@ -36,8 +37,11 @@ export async function profile(db:DatabaseSync,id:number,session:string,b:any,sen
   try{
    await send(String(row.email),{subject:'Néva · Подтверждение почты',text:'Код подтверждения Néva: '+code+'. Действует 10 минут. Никому его не сообщайте.',
     html:'<div style="padding:28px;background:#fcebf1;color:#392330;font:16px Arial"><h2>Néva</h2>Введите код в профиле<p style="font-size:30px;letter-spacing:6px">'+code+'</p>Код действует 10 минут. Никому его не сообщайте.</div>'});
-  }catch{return [503,{error:'Ошибка отправки. Повторите через минуту.'}]}
-  return [200,{ok:true}];
+  }catch{
+   db.prepare('UPDATE verification_codes SET attempts=5 WHERE account=? AND digest=?').run(id,key);
+   return [503,{error:'Ошибка отправки. Повторите через минуту.'}];
+  }
+  return [200,{ok:true,codeRemaining:Math.max(0,now+600000-Date.now())}];
  }
  if(b.action==='verify'&&typeof b.code==='string'&&/^\d{6}$/.test(b.code)){
   const check=db.prepare(`UPDATE verification_codes SET attempts=attempts+1 WHERE account=? AND attempts<5

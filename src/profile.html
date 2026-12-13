@@ -1,60 +1,202 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Профиль и поддержка · Néva</title><link rel="stylesheet" href="/cabinet.css">
 <style>
-body{margin:auto;max-width:800px;font:16px/1.5 system-ui}form,article,details{margin:14px 0}
-label{display:grid;margin-bottom:12px}button,summary{cursor:pointer}button:disabled{opacity:.5}
-h1,h2{font-weight:500}#msg:not(:empty){position:sticky;top:4px;background:#dde4e3;padding:14px}
-p{white-space:pre-wrap}small{color:#4c636d}.answer{background:#dde4e3}#list button{text-align:left;border-radius:16px;width:100%;padding:16px}
-</style>
-<nav><a href="/">Аккаунт</a><a href="/booking">Мои записи</a><a href="#help">Поддержка</a><a id="admin" hidden href="/admin">Админка</a></nav>
+body{margin:auto;max-width:1560px;padding:0 clamp(16px,5vw,80px) 48px;background:#faf8f3;color:#22303b;font:16px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
+header,.identity,.tabs,.rowTitle,.actionRow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{min-height:76px;border-bottom:1px solid #e2ded6;padding:10px 0}
+.brand{font:38px Georgia;letter-spacing:-2px;color:inherit;text-decoration:none;margin-right:auto}
+header #nevaDock{position:static;transform:none;box-shadow:none;backdrop-filter:none;background:none;border:none;width:auto;margin-right:auto;padding:0;gap:4px}
+header #nevaDock a{display:flex;align-items:center;gap:7px;flex:auto;font:500 14px system-ui;padding:12px 15px}
+header #nevaDock a[aria-current]{background:#22303b;color:white}
+h1,h2,h3,p{margin:0}
+.identity{margin:26px 0 20px;padding:clamp(22px,3.6vw,52px);gap:clamp(14px,2vw,30px);background:linear-gradient(100deg,#172b30f5 0%,#243637d9 48%,#45281718 100%),url(/welcome.webp) center 40%/cover;color:white;border-radius:24px}
+.identity>div{min-width:0;flex:1}
+#avatar{display:grid;place-items:center;border-radius:50%;width:clamp(64px,7vw,96px);aspect-ratio:1;background:#f9e3c2;color:#49382a;font:36px Georgia;border:3px solid #ffffff75;box-shadow:0 0 0 5px #ffffff24}
+h1{font-size:clamp(30px,3.4vw,50px);line-height:1.18}
+#identityName{color:#ffebce;margin-top:6px}
+#signOut{color:#22303b;background:#fffaf2;padding:11px 22px}
+.tabs{gap:clamp(16px,3vw,38px);border-bottom:1px solid #ddd9cf;margin-bottom:24px}
+.tabs a{color:#52626b;font-size:16px;font-weight:550;text-decoration:none;border-bottom:3px solid transparent;padding:10px 0 14px}
+.tabs a[aria-current],.tabs a:hover{color:#22303b;border-color:#b6793b}
+#admin{margin-left:auto}
+.columns{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:22px;align-items:start}
+.stack{display:grid;gap:20px;min-width:0}
+.panel{background:white;border:1px solid #e6e1d9;border-radius:20px;padding:clamp(20px,2.1vw,32px);box-shadow:0 4px 16px #39290705;display:grid;gap:18px;min-width:0}
+h2{font-size:clamp(23px,2vw,30px);line-height:1.18;letter-spacing:-.025em}
+.rowTitle{justify-content:space-between}
+.rowTitle svg{width:24px;height:24px;fill:none;stroke:#8a5a24;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.fields{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.fields label:first-child{grid-column:1/-1}
+label{display:grid;gap:7px;font-size:14px;font-weight:550}
+input,select,textarea{font:400 16px/1.5 system-ui;background:#fbfaf7;border:1px solid #d8d5ce;border-radius:12px;padding:12px 14px;width:100%}
+input:focus,select:focus,textarea:focus{background:white}
+button{cursor:pointer;justify-self:start;margin:0;max-width:100%;padding:12px 20px;line-height:1.4;min-height:46px}
+button:disabled{opacity:.6;cursor:wait}
+.secondary{background:#f1efea;color:#22303b}
+#logout{background:#fff3ec;color:#88381f}
+.actionRow{justify-content:space-between}
+p,small{font-size:15px;color:#4c6068}
+small{font-size:14px}
+#email{font-size:17px}
+#state{margin-top:6px}
+#state[data-verified=true]{color:#236248}
+#state[data-verified=true]:before{content:"✓ ";font-weight:700}
+#verification{display:grid;gap:12px;min-width:0}
+#verification form,#thread form{border:0;padding:0;box-shadow:none;background:none;display:grid;gap:12px}
+#verify input{font-size:20px;letter-spacing:.35em;max-width:250px}
+#send.resend{background:none;color:#81501d;padding:0;text-decoration:underline;text-underline-offset:4px;order:2}
+#msg:empty{display:none}
+#msg{position:sticky;top:8px;padding:14px 20px;background:#deebe4;color:#224938;border-radius:14px;margin:14px 0;box-shadow:0 4px 18px #22303b10}
+#msg.error{background:#fce9e2;color:#85391e}
+#support.staff{grid-template-columns:minmax(0,1fr)}
+#list,#thread,#messages{display:grid;gap:12px;min-width:0}
+#list button{text-align:left;border-radius:14px;width:100%;padding:14px;background:#f4f2ec;color:#22303b}
+#list button[aria-current]{background:#22303b;color:white}
+#messages article{background:#f6f3ee;box-shadow:none;border:0;padding:14px 18px}
+#messages .answer{background:#e1edea}
+#messages p{white-space:pre-wrap;margin-top:6px}
+#thread{scroll-margin-top:80px}
+#subject{font-size:20px}
+@media(max-width:960px){
+ header #nevaDock{width:100%;order:3}
+ header #nevaDock a{display:grid;justify-items:center;gap:3px;padding:7px 0;font-size:clamp(10px,2.8vw,13px);white-space:normal;text-align:center;flex:1}
+ .columns{grid-template-columns:minmax(0,1fr)}
+ .identity{background-position:65% center}
+}
+@media(max-width:600px){
+ .fields{grid-template-columns:1fr}
+ .tabs{gap:12px;margin-bottom:16px}
+ .tabs a{font-size:14px}
+ .panel,.stack,.columns{gap:16px}
+ .identity{margin:16px 0 10px;padding:20px 16px;background-image:linear-gradient(90deg,#172b30f5,#172b3099),url(/welcome.webp)}
+ #avatar{font-size:26px;width:52px}
+ #signOut{min-height:44px;padding:8px 14px;font-size:14px}
+ h1{font-size:26px}
+ .brand{font-size:32px}
+ .actionRow button,#send,#verify button,#pushToggle,#new button{width:100%}
+}
+@media(prefers-reduced-motion:no-preference){
+ button,.tabs a{transition:background .2s,border-color .2s,box-shadow .2s}
+ .columns{animation:enter .22s ease-out}
+ @keyframes enter{from{opacity:0;transform:translateY(5px)}}
+}
+</style></head><body>
+<header><a class="brand" href="/home">Néva</a><span id="languageSlot"></span></header>
 <p role="status" id="msg"></p>
 <main hidden>
-<section id="personal">
-<h1>Мой профиль</h1>
-<form id="profile">
+<section class="identity">
+<span id="avatar" aria-hidden="true"></span>
+<div><h1>Мой профиль</h1><p id="identityName"></p></div>
+<button id="signOut">Выйти</button>
+</section>
+<div class="tabs">
+<a href="#personal" id="personalTab">Настройки профиля</a>
+<a href="#help" id="help">Поддержка</a>
+<a id="admin" hidden href="/admin">Админка</a>
+</div>
+<section id="personal" class="columns">
+<div class="stack">
+<form id="profile" class="panel">
+<div class="rowTitle"><h2>Личные данные</h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div>
+<div class="fields">
 <label>Имя<input name="name" autocomplete="name" maxlength="80"></label>
 <label>Город<input name="city" autocomplete="address-level2" maxlength="80"></label>
 <label>Телефон<input name="phone" autocomplete="tel" type="tel" maxlength="30" placeholder="+374 …"></label>
-<small>Эти данные видны только вам.</small><br><button>Сохранить профиль</button>
+</div>
+<div class="actionRow"><small>Эти данные видны только вам.</small><button>Сохранить профиль</button></div>
 </form>
-<article><strong>Уведомления о записях</strong><p id="pushStatus"></p><button hidden id="pushToggle"></button></article><h2>Безопасность</h2>
-<article><strong id="email"></strong><p id="state"></p>
+<article class="panel">
+<div class="rowTitle"><h2>Уведомления о записях</h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7M10 21h4"/></svg></div>
+<p id="pushStatus"></p><button class="secondary" hidden id="pushToggle"></button></article>
+</div>
+<div class="stack">
+<article class="panel">
+<div class="rowTitle"><h2>Электронная почта</h2><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></svg></div>
+<div><strong id="email"></strong><p id="state" role="status"></p></div>
 <div id="verification"><button id="send">Получить код на почту</button>
-<form id="verify"><label>Код из письма<input autocomplete="one-time-code" name="code" inputmode="numeric" pattern="[0-9]{6}" required maxlength="6"></label><button>Подтвердить почту</button></form></div>
-<p id="sessions"></p><button id="logout">Выйти из других сеансов</button>
-</article></section>
-<h2 id="help">Поддержка</h2>
-<form id="new">
+<form id="verify" hidden><label>Код из письма<input autocomplete="one-time-code" name="code" inputmode="numeric" pattern="[0-9]{6}" required maxlength="6"></label><button>Подтвердить почту</button></form></div>
+</article>
+<article class="panel">
+<div class="rowTitle"><h2>Безопасность</h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5Zm-4 10 3 3 5-6"/></svg></div>
+<p id="sessions"></p><button id="logout" hidden>Выйти из других сеансов</button>
+<a href="/recovery">Восстановление пароля</a>
+</article>
+</div></section>
+<section class="columns" id="support" hidden>
+<form id="new" class="panel">
+<h2>Новое обращение</h2>
 <label>Категория<select name="category"><option value="Запись">Запись</option><option value="Жалоба">Жалоба</option><option value="Аккаунт">Аккаунт</option><option value="Другое">Другое</option></select></label>
 <label>Тема<input name="subject" maxlength="120" required></label>
 <label>Что произошло?<textarea name="message" maxlength="1500" required placeholder="Укажите салон и дату визита, если это важно"></textarea></label>
 <p>Не отправляйте пароли, коды из писем и данные карт.</p><button>Создать обращение</button>
 </form>
-<button id="refresh">Обновить обращения</button>
+<section class="panel"><div class="rowTitle"><h2>Обращения</h2><button class="secondary" id="refresh">Обновить обращения</button></div>
 <div id="list"></div>
 <section id="thread" hidden><h2 id="subject"></h2><div id="messages"></div>
 <form id="reply"><label>Ответ<textarea name="message" required maxlength="1500"></textarea></label><button>Ответить</button></form>
 <button id="close"></button></section>
-</main>
+</section></section></main>
 <script>
 const el=id=>document.getElementById(id);
 const staff=new URLSearchParams(location.search).get('staff')==='1';
-let active,busy=false;
+let active,busy=false,accountEmail='',codeTimer,resendTimer;
+function setPage(){
+ const support=staff||location.hash==='#help';
+ el('personal').hidden=support;
+ el('support').hidden=!support;
+ el('personalTab').hidden=staff;
+ el('new').hidden=staff;
+ el('support').classList.toggle('staff',staff);
+ for(const tab of ['personalTab','help']){
+  if((tab==='help')===support)el(tab).setAttribute('aria-current','page');
+  else el(tab).removeAttribute('aria-current');
+ }
+}
+window.addEventListener('hashchange',setPage);
+function updateIdentity(name){
+ const text=name?.trim()||accountEmail.split('@')[0];
+ el('identityName').textContent=text;
+ el('avatar').textContent=text.split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join('').toLocaleUpperCase();
+}
+function codeState(remaining,ready){
+ clearTimeout(codeTimer);clearTimeout(resendTimer);
+
+ const pending=remaining>0;
+ el('verify').hidden=!pending;
+ el('send').classList.toggle('resend',pending);
+ el('send').textContent=pending?'Запросить новый код':'Получить код на почту';
+ const wait=remaining-540000;
+ el('send').disabled=wait>0;
+ el('send').hidden=!ready||wait>0;
+ if(wait>0)resendTimer=setTimeout(()=>{el('send').disabled=false;el('send').hidden=!ready},wait);
+ if(pending){
+  codeTimer=setTimeout(()=>{
+   el('verify').reset();codeState(0,ready);
+   el('state').textContent='Срок действия кода истёк.';
+  },remaining);
+ }
+}
+el('signOut').onclick=()=>run(async()=>{
+ const r=await fetch('/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+ if(r.ok||r.status===401)location.replace('/?login');
+ else throw Error('Не удалось выйти');
+});
 function add(parent,tag,text){
  const item=document.createElement(tag);item.textContent=text;parent.append(item);return item;
 }
 async function api(action,params={},path='profile'){
  const response=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,staff,...params})});
  const data=await response.json();
+ if(response.status===401)location.replace('/?login');
  if(!response.ok)throw Error(data.error);
  return data;
 }
 const ticket=(action,params)=>api(action,params,'support');
 async function run(fn){
  if(busy)return;
- busy=true;el('msg').textContent='';
+ busy=true;el('msg').textContent='';el('msg').className='';
  document.querySelector('main').inert=true;
- try{el('msg').textContent=await fn()||''}catch(error){el('msg').textContent=error.message}
+ try{el('msg').textContent=await fn()||''}catch(error){el('msg').className='error';el('msg').textContent=error.message}
  finally{busy=false;document.querySelector('main').inert=false}
 }
 async function pushSettings(){
@@ -89,29 +231,36 @@ async function load(){
  const p=await api('get');
  if(staff&&!p.admin)throw Error('Нужны права администратора');
  el('admin').hidden=!p.admin;
- el('personal').hidden=el('new').hidden=staff;
+ accountEmail=p.email;
+ updateIdentity(p.name);
+ setPage();
  if(!staff)pushSettings().catch(()=>el('pushStatus').textContent='Настройки уведомлений недоступны');
  if(staff)el('help').textContent='Обращения и жалобы';
  for(const key of ['name','city','phone'])el('profile').elements.namedItem(key).value=p[key]||'';
  el('email').textContent=p.email;
  el('state').textContent=p.verified?'Почта подтверждена':p.ready?'Почта не подтверждена. Код действует 10 минут.':'Почта не подтверждена. Отправка временно недоступна.';
- el('verification').hidden=!!p.verified;
- el('send').disabled=!p.ready;
+ el('state').dataset.verified=String(!!p.verified);
+ el('verification').hidden=!!p.verified||(!p.ready&&!p.codeRemaining);
+ codeState(p.codeRemaining||0,p.ready);
  el('sessions').textContent='Других активных сеансов: '+p.other;
- el('logout').disabled=!p.other;
+ el('logout').hidden=!p.other;
  document.querySelector('main').hidden=false;
 }
 async function show(row){
  const {messages}=await ticket('read',{ticket:row.id});
  if(active?.id!==row.id)el('reply').reset();
  active=row;
+ for(const item of el('list').children){
+  if(item.dataset.ticket===String(row.id))item.setAttribute('aria-current','true');
+  else item.removeAttribute('aria-current');
+ }
  el('thread').hidden=false;
  el('subject').textContent='№'+row.id+' · '+row.subject;
  el('messages').replaceChildren();
  for(const m of messages){
   const box=add(el('messages'),'article','');
   if(m.staff)box.className='answer';
-  add(box,'small',(m.staff?'Поддержка':'Пользователь')+' · '+new Date(m.recorded).toLocaleString('ru'));
+  add(box,'small',(m.staff?'Поддержка':'Пользователь')+' · '+new Date(m.recorded).toLocaleString(document.documentElement.lang,{timeZone:'Asia/Yerevan'}));
   add(box,'p',m.message);
  }
  el('reply').hidden=!!row.closed;
@@ -121,8 +270,9 @@ async function list(selected=active?.id){
  const {rows}=await ticket('list');
  el('list').replaceChildren();
  for(const row of rows){
-  const label='№'+row.id+' · '+row.category+' · '+row.subject+(row.closed?' · Закрыто':' · Открыто');
-  add(el('list'),'button',label).onclick=()=>run(async()=>{await show(row);el('thread').scrollIntoView()});
+  const category=Array.from(el('new').elements.namedItem('category').options).find(o=>o.value===row.category);
+  const label='№'+row.id+' · '+(category?.textContent||row.category)+' · '+row.subject+(row.closed?' · Закрыто':' · Открыто');
+  const choice=add(el('list'),'button',label);choice.dataset.ticket=row.id;choice.onclick=()=>run(async()=>{await show(row);el('thread').scrollIntoView()});
  }
  if(!rows.length)el('list').textContent='Обращений пока нет';
  const row=rows.find(r=>r.id===selected);
@@ -131,13 +281,17 @@ async function list(selected=active?.id){
 function submit(id,fn){
  el(id).onsubmit=e=>{e.preventDefault();const fields=Object.fromEntries(new FormData(e.target));run(()=>fn(fields))};
 }
-submit('profile',async fields=>{await api('save',fields);return 'Профиль сохранён'});
-el('send').onclick=()=>run(async()=>{await api('send');return 'Код отправлен. Проверьте почту.'});
-submit('verify',async fields=>{await api('verify',fields);el('verify').reset();el('verification').hidden=true;el('state').textContent='Почта подтверждена';return 'Почта подтверждена'});
-el('logout').onclick=()=>run(async()=>{await api('logoutOthers');el('sessions').textContent='Других активных сеансов: 0';el('logout').disabled=true;return 'Остальные сеансы завершены'});
-submit('new',async fields=>{const result=await ticket('create',fields);el('new').reset();await list(result.ticket);return 'Обращение №'+result.ticket+' создано'});
+submit('profile',async fields=>{await api('save',fields);updateIdentity(fields.name);return 'Профиль сохранён'});
+el('send').onclick=()=>run(async()=>{const result=await api('send');el('verify').reset();codeState(result.codeRemaining,true);
+ el('state').textContent='Почта не подтверждена. Код действует 10 минут.';
+ requestAnimationFrame(()=>el('verify').elements.namedItem('code').focus());
+ return 'Код отправлен. Проверьте почту.'});
+submit('verify',async fields=>{await api('verify',fields);codeState(0,false);el('state').dataset.verified='true';el('verify').reset();el('verification').hidden=true;el('state').textContent='Почта подтверждена';return 'Почта подтверждена'});
+el('logout').onclick=()=>run(async()=>{await api('logoutOthers');el('sessions').textContent='Других активных сеансов: 0';el('logout').hidden=true;return 'Остальные сеансы завершены'});
+submit('new',async fields=>{const result=await ticket('create',fields);el('new').reset();await list(result.ticket);el('thread').scrollIntoView();return 'Обращение №'+result.ticket+' создано'});
 submit('reply',async fields=>{await ticket('reply',{ticket:active.id,...fields});el('reply').reset();await list();return 'Ответ сохранён'});
 el('close').onclick=()=>run(async()=>{await ticket('close',{ticket:active.id,closed:!active.closed});await list()});
 el('refresh').onclick=()=>run(()=>list());
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 run(async()=>{await load();await list()});
 </script></html>
