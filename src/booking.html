@@ -1,15 +1,15 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Запись · Néva</title><style>body{background:#f4efe8;color:#22303b;font:16px/1.5 system-ui;margin:auto;max-width:900px;padding:24px}article,form{background:white;border:1px solid #c0c9c8;border-radius:16px;padding:16px;margin:10px 0}label{display:grid;margin:8px 0}button,input,select{font:inherit;padding:8px;border-radius:9px;border:1px solid #c0c9c8}button{background:#22303b;color:white;cursor:pointer;margin:4px}h1,h2{font-weight:500}a{color:#8a5a24}input,select{min-width:0;max-width:100%;box-sizing:border-box}summary{cursor:pointer}article{overflow-wrap:anywhere}#filters{display:flex;flex-wrap:wrap;align-items:center;gap:12px}#msg:not(:empty){position:sticky;top:0;background:#f6e3de;padding:12px}textarea{font:inherit;min-width:0;border-radius:10px;padding:10px}#notices strong{display:block;margin:12px 0}summary{padding:8px 0}article>div{margin:6px 0}</style>
 <link rel="stylesheet" href="/cabinet.css">
-<nav><a href="/discover">Каталог</a><a href="/">Мой аккаунт</a></nav><section id="chosen" hidden></section><h1>Услуги и записи</h1><p role="status" id="msg"></p>
+<nav><a href="/home">Главная</a><a id="findSalon" href="/discover">Каталог</a><a href="/profile">Профиль</a></nav><section id="chosen" hidden></section><h1>Услуги и записи</h1><p role="status" id="msg"></p>
 <details><summary id="noticeTitle">Уведомления</summary><div id="notices"></div></details>
-<details><summary>Избранные салоны</summary><div id="saved"></div></details>
+<div id="personalTools"><details><summary>Избранные салоны</summary><div id="saved"></div></details>
 <details><summary id="waitTitle">Лист ожидания</summary>
 <p>Покажем свободное время у выбранных мастеров. Для бронирования отправьте заявку.</p>
 <form id="waitForm" hidden><label>Салон, мастер и услуга<select id="waitService" required></select></label><button>Добавить в ожидание</button></form>
 <div id="waitList"></div></details>
 <section id="basket" hidden><h2>Выбранные услуги</h2><p>До 12 услуг одного салона. Салон подтверждает каждую запись отдельно.</p><div id="lines"></div><button id="bulk"></button></section>
 <div id="jump"><a href="/operations?family=1">Семейные профили</a><a href="#appointments">Мои записи</a><a href="#available">Свободное время</a><a href="/profile">Профиль</a></div>
-<p id="manage" hidden><a href="/studio">Команда, услуги и клиенты</a></p><details id="studio" hidden><summary>Опубликовать свободное время</summary><form id="offer"><label>Салон<select name="salon"></select></label><label>Сохранённые услуги<select id="catalog"></select></label><label>Услуга<input name="service" required maxlength="100"></label><label>Мастер<input name="master" required maxlength="100"></label><label>Начало по Еревану<input name="date" type="datetime-local" required></label><label>Длительность, мин<input name="minutes" type="number" min="5" max="480" required></label><label>Цена, ֏<input name="price" type="number" min="0" required></label><label>Количество окон<input name="count" type="number" min="1" max="32" required value="1"></label><label>Перерыв между визитами, мин<input name="breakMinutes" type="number" min="0" max="180" required value="0"></label><output id="preview"></output><button>Опубликовать</button></form></details>
+</div><p id="manage" hidden><a href="/studio">Команда, услуги и клиенты</a></p><details id="studio" hidden><summary>Опубликовать свободное время</summary><form id="offer"><label>Салон<select name="salon"></select></label><label>Сохранённые услуги<select id="catalog"></select></label><label>Услуга<input name="service" required maxlength="100"></label><label>Мастер<input name="master" required maxlength="100"></label><label>Начало по Еревану<input name="date" type="datetime-local" required></label><label>Длительность, мин<input name="minutes" type="number" min="5" max="480" required></label><label>Цена, ֏<input name="price" type="number" min="0" required></label><label>Количество окон<input name="count" type="number" min="1" max="32" required value="1"></label><label>Перерыв между визитами, мин<input name="breakMinutes" type="number" min="0" max="180" required value="0"></label><output id="preview"></output><button>Опубликовать</button></form></details>
 <section id="monthView"></section>
 <div id="filters"><label>Календарь по Еревану<input type="date" id="day"></label><label id="branchLabel" hidden>Салон<select id="branch"></select></label><label>Мастер<select id="staff"></select></label><button id="clear">Все даты</button></div>
 <section id="appointments"><h2 id="visitHeading">Мои записи</h2><a id="allManaged" hidden href="/booking?queue=managed#appointments">Все записи салона</a>
@@ -27,11 +27,19 @@
 <script src="/month-view.js"></script>
 <script>
 const el=id=>document.getElementById(id);
+const queueKey=new URLSearchParams(location.search).get('queue');
+const workView=['pending','confirmed','completed','managed'].includes(queueKey);
+const workspace=workView?'business':'client';
+if(workView){
+ el('order').parentElement.hidden=true;
+ el('personalTools').hidden=el('findSalon').hidden=el('savedOnly').parentElement.hidden=true;
+ document.title=document.querySelector('h1').textContent='Записи салона';
+}
 const focusId=location.hash.slice(1);
-if(['saved','waitList','notices'].includes(focusId))el(focusId).closest('details').open=true;
+if((workView?['notices']:['saved','waitList','notices']).includes(focusId))el(focusId).closest('details').open=true;
 let initialized=false,openings=[],mine=new Set();
 const date=v=>new Intl.DateTimeFormat('ru',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Yerevan'}).format(v)+' (Ереван)';
-async function api(path,data){const r=await fetch('/api/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{});const v=await r.json();if(!r.ok)throw Object.assign(Error(v.error),{status:r.status});return v}
+async function api(path,data){const r=await fetch('/api/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(path==='inbox'?{...data,workspace}:data)}:{headers:{'X-Neva-Workspace':workspace}});const v=await r.json();if(!r.ok)throw Object.assign(Error(v.error),{status:r.status});return v}
 function card(parent,lines){const a=document.createElement('article');for(const line of lines){const p=document.createElement('div');p.textContent=line;a.append(p)}parent.append(a);return a}
 const popup=el('quoteBox');
 let choice,revisionPrice=0;
@@ -231,12 +239,12 @@ function draw(){
   const o=group[0];
   const a=card(parent,[o.service+' · '+o.price+' ֏',o.name+' · '+o.address,o.master+' · '+(o.ends-o.starts)/60000+' мин']);
   if(o.published)add(a,'a','Страница салона').href='/salon?id='+o.salon;
-  salonInfo(a,o.salon);
-  if(!mine.has(o.salon))watch(a,o);
+  if(!workView)salonInfo(a,o.salon);
+  if(!workView)watch(a,o);
   for(const slot of group){
    const line=add(a,'div',date(slot.starts)+' ');
-   if(mine.has(o.salon))button(line,'Закрыть окно',{close:slot.id},'schedule');
-   else button(line,'Отправить заявку',{opening:slot.id});
+   if(workView&&mine.has(o.salon))button(line,'Закрыть окно',{close:slot.id},'schedule');
+   else if(!workView)button(line,'Отправить заявку',{opening:slot.id});
   }
  }
  if(!rows.length)parent.textContent='Свободных окон по этим фильтрам нет.';
@@ -307,7 +315,7 @@ setInterval(async()=>{
  if(document.hidden)return;
  const current=revision;
  try{
-  const [,queue,updated,slots]=await Promise.all([notifications(),api('waiting'),api('visits'),api('openings')]);
+  const [,queue,updated,slots]=await Promise.all([notifications(),workView?waiting:api('waiting'),api('visits'),api('openings')]);
   if(current!==revision)return;
   if(!popup.open&&!document.activeElement.closest('#visits form,#studio')&&
     (JSON.stringify(updated)!==JSON.stringify(visits)||JSON.stringify(slots)!==JSON.stringify(openings))){
@@ -423,11 +431,10 @@ function visitTools(a,x){
  add(box,'small','При подтверждённом переносе сохраним напоминания, для которых ещё есть время.');
 }
 const drafts=new Map();
-const queueKey=new URLSearchParams(location.search).get('queue');
 const queueNames={pending:'Ждут ответа',confirmed:'Подтверждено на сегодня',completed:'Завершено сегодня',managed:'Записи салона'};
 const queueMode=Object.hasOwn(queueNames,queueKey)?queueKey:'';
 function queueMatch(row,key,now){
- if(!key)return true;
+ if(!key)return !!row.mine;
  if(!row.managing)return false;
  if(key==='managed')return true;
  if(row.status!==key)return false;
@@ -461,23 +468,23 @@ function render(){
   a.id='visit-'+x.id;
   a.dataset.status=x.status;
   if(!x.manual&&['confirmed','pending'].includes(x.status)){
-   const chat=add(a,'a','Чат по записи');chat.dataset.module='chat';chat.href='/tools?tab=chat&visit='+x.id;
+   const chat=add(a,'a','Чат по записи');chat.dataset.module='chat';chat.href='/tools?tab=chat&workspace='+workspace+'&visit='+x.id;
   }
-  if(x.status==='pending')add(a,'small','Ответ салона до '+date(x.expires));
-  salonInfo(a,x.salon);
+  if(x.status==='pending')add(a,'small',(workView?'Ответьте до ':'Ответ салона до ')+date(x.expires));
+  if(!workView)salonInfo(a,x.salon);
   if(x.original&&x.status==='pending'){
    const source=visits.find(v=>v.id===x.original);
    if(source)add(a,'p','Перенос с '+date(source.starts));
   }
-  if(x.mine&&x.status==="confirmed"&&x.starts>Date.now())visitTools(a,x);
-  if(x.mine&&x.status!=='pending')bookAgain(a,x);
-  if(x.mine&&x.status==='completed')review(a,x);
+  if(!workView&&x.mine&&x.status==="confirmed"&&x.starts>Date.now())visitTools(a,x);
+  if(!workView&&x.mine&&x.status!=='pending')bookAgain(a,x);
+  if(!workView&&x.mine&&x.status==='completed')review(a,x);
   if(x.starts<=Date.now())continue;
-  if(x.managing&&x.status==='pending'){
+  if(workView&&x.managing&&x.status==='pending'){
    button(a,'Подтвердить',{id:x.id,status:'confirmed'});
    button(a,'Отказать',{id:x.id,status:'declined'});
   }
-  if(x.mine&&['confirmed','pending'].includes(x.status))button(a,x.original&&x.status==='pending'?'Отозвать перенос':'Отменить запись',{id:x.id,status:'cancelled'});
+  if(!workView&&x.mine&&['confirmed','pending'].includes(x.status))button(a,x.original&&x.status==='pending'?'Отозвать перенос':'Отменить запись',{id:x.id,status:'cancelled'});
  }
  if(!parent.children.length){
   const box=add(parent,'article',!queueMode&&visitScope==='future'?'Нет предстоящих записей по выбранным условиям.':'Записей по выбранным условиям нет.');
@@ -487,7 +494,10 @@ function render(){
 async function refresh(){
  const current=++revision;
  const first=!initialized;
- const [o,v,s,schedule,market,queue,preferences,family]=await Promise.all([api('openings'),api('visits'),api('salons'),api('schedule'),api('market'),api('waiting'),api('reminders'),api('operations',{action:'family'})]);
+ const [o,v,s,schedule,market,queue,preferences,family]=await Promise.all([api('openings'),api('visits'),workView?api('salons'):{salons:[]},
+  workView?api('schedule'):{catalog:[]},workView?directory:api('market'),
+  workView?waiting:api('waiting'),workView?alerts:api('reminders'),
+  workView?{people:[]}:api('operations',{action:'family'})]);
  if(current!==revision)return;
  if(!popup.open)el('person').replaceChildren(new Option('Я',''),...family.people.map(p=>new Option(p.name,p.id)));
  alerts=preferences;
@@ -520,7 +530,7 @@ async function refresh(){
    if(!masters.includes(params.get('master')))el('staff').add(new Option(params.get('master'),params.get('master')));
    el('staff').value=params.get('master');
   }
-  if(params.has('opening')){
+  if(!workView&&params.has('opening')){
    const selected=o.find(row=>row.id===Number(params.get('opening'))&&row.published&&
      row.salon===Number(params.get('salon'))&&row.master===params.get('master')&&row.service===params.get('service'));
    if(selected&&!mine.has(selected.salon)){

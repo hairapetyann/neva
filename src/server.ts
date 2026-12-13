@@ -116,7 +116,8 @@ export const server = createServer(async(req,res)=>{
      ON a.id=s.account WHERE s.token=? AND s.expires>?`).get(digest(token),Date.now());
    if(!user)return reply(401,{error:'Требуется вход'});
    if(bookingRoute){
-    let body={};
+    const workspace=req.headers['x-neva-workspace'];
+    let body=workspace==='client'||workspace==='business'?{workspace}:{};
     if(req.method==='POST'){
      if(req.headers.origin!==origin)return reply(403,{error:'Недопустимый источник запроса'});
      const parts=[];let size=0;

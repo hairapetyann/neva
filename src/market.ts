@@ -39,15 +39,16 @@ export function market(db:DatabaseSync,user:number,method:string,body:any) {
 }
 
 export function inbox(db:DatabaseSync,user:number,method:string,body:any){
+ const role=body?.workspace;
+ const restriction=role==='business'?' AND s.owner=n.recipient':role==='client'?' AND v.client=n.recipient':'';
+ const source=` FROM notices n JOIN visits v ON v.id=n.visit JOIN openings o ON o.id=v.opening JOIN salons s ON s.id=o.salon WHERE n.recipient=?${restriction}`;
  if(method==='GET'){
-  const items=db.prepare(`SELECT n.id,n.event,n.seen,o.starts,o.service,s.name FROM notices n
-   JOIN visits v ON v.id=n.visit JOIN openings o ON o.id=v.opening JOIN salons s ON s.id=o.salon
-   WHERE n.recipient=? ORDER BY n.id DESC LIMIT 50`).all(user);
-  const count=db.prepare('SELECT count(*) total FROM notices WHERE recipient=? AND seen=0').get(user);
+  const items=db.prepare(`SELECT n.id,n.event,n.seen,o.starts,o.service,s.name${source} ORDER BY n.id DESC LIMIT 50`).all(user);
+  const count=db.prepare(`SELECT count(*) total${source} AND n.seen=0`).get(user);
   return [200,{items,unread:count?.total}];
  }
  if(method==='POST' && Number.isSafeInteger(body.through)){
-  db.prepare('UPDATE notices SET seen=1 WHERE recipient=? AND id<=?').run(user,body.through);
+  db.prepare(`UPDATE notices SET seen=1 WHERE id IN (SELECT n.id${source} AND n.id<=?)`).run(user,body.through);
   return [200,{ok:true}];
  }
  return [400,{error:'Проверьте запрос'}];

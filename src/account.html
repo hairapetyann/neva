@@ -341,7 +341,7 @@ function render(){
  el('form').elements.password.autocomplete=login?'current-password':'new-password';
 }
 el('mode').onclick=()=>{login=!login;render();reveal(el('form'))};
-el('form').onsubmit=async e=>{e.preventDefault();el('mode').disabled=el('submit').disabled=true;el('form').setAttribute('aria-busy','true');el('message').textContent='';try{const r=await fetch(login?'/login':'/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});const d=await r.json();if(r.ok){e.target.reset();await loadAccount()}else el('message').textContent=d.error}catch{el('message').textContent='Проверьте подключение'}finally{el('mode').disabled=el('submit').disabled=false;el('form').removeAttribute('aria-busy')}};
+el('form').onsubmit=async e=>{e.preventDefault();el('mode').disabled=el('submit').disabled=true;el('form').setAttribute('aria-busy','true');el('message').textContent='';try{const r=await fetch(login?'/login':'/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});const d=await r.json();if(r.ok){e.target.reset();sessionStorage.removeItem('nevaMode');await loadAccount()}else el('message').textContent=d.error}catch{el('message').textContent='Проверьте подключение'}finally{el('mode').disabled=el('submit').disabled=false;el('form').removeAttribute('aria-busy')}};
 async function request(path, body){
  const options=body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)};
  const r=await fetch(path,options);
@@ -353,10 +353,10 @@ async function loadAccount(){
  await request('/api/me');
  const selection=new URLSearchParams(location.search);
  if(selection.has('salon')&&selection.has('service')){
+  sessionStorage.setItem('nevaMode','client');
   location.replace('/booking?'+selection.toString());
   return;
  }
- sessionStorage.removeItem('nevaMode');
  location.replace('/home');
 }
 guidance();

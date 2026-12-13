@@ -29,13 +29,18 @@ export function booking(db:DatabaseSync, user:number, method:string, path:string
  if(path==='/api/studio')return studio(db,user,method,body);
  const now=Date.now();
  const joins=' FROM visits v JOIN openings o ON o.id=v.opening JOIN salons s ON s.id=o.salon ';
+ // Workspace only narrows the authenticated user's existing access.
+ const role=body?.workspace;
+ const scoped=role==='business'||role==='client';
+ const slots=role==='business'?' AND s.owner=?':role==='client'?' AND s.owner<>?':'';
+ const visits=role==='business'?'s.owner=?':role==='client'?'v.client=?':'v.client=? OR s.owner=?';
  if(method==='GET' && path==='/api/openings')
-  return [200,db.prepare('SELECT o.*,s.name,s.address,(SELECT published FROM showcases WHERE salon=s.id) published'+available+' ORDER BY o.starts').all(now,now,user)];
+  return [200,db.prepare('SELECT o.*,s.name,s.address,(SELECT published FROM showcases WHERE salon=s.id) published'+available+slots+' ORDER BY o.starts').all(now,now,user,...(scoped?[user]:[]))];
  if(method==='GET' && path==='/api/visits')
   return [200,db.prepare(`SELECT v.id,v.opening,v.expires,(SELECT original FROM transfers WHERE proposal=v.id) AS original,
    o.salon,o.service,o.master,COALESCE((SELECT price FROM visit_prices WHERE visit=v.id),o.price) price,o.starts,o.ends,s.name,s.address,
    CASE WHEN v.status='pending' AND v.expires<=? THEN 'expired' ELSE COALESCE((SELECT result FROM outcomes WHERE visit=v.id),v.status) END status,
-   (SELECT r.name FROM passengers p JOIN relatives r ON r.id=p.relative WHERE p.visit=v.id) person,v.client<0 AS manual,s.owner=? AS managing,v.client=? AS mine ${joins} WHERE v.client=? OR s.owner=? ORDER BY o.starts`).all(now,user,user,user,user)];
+   (SELECT r.name FROM passengers p JOIN relatives r ON r.id=p.relative WHERE p.visit=v.id) person,v.client<0 AS manual,s.owner=? AS managing,v.client=? AS mine ${joins} WHERE ${visits} ORDER BY o.starts`).all(now,user,user,user,...(scoped?[]:[user]))];
  if(path==='/api/waiting'){
   if(method==='GET'){
    const list=db.prepare(`SELECT w.opening,o.salon,o.master,o.service,s.name

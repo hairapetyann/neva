@@ -20,13 +20,15 @@ export function modules(db:DatabaseSync,user:number,b:any):Result{
  }
  if(!features(db).includes(b.module))return [403,{error:'Раздел отключён администратором'}];
  if(b.module==='chat'){
+  const participants=b.workspace==='business'?'s.owner=?':b.workspace==='client'?'v.client=?':'s.owner=? OR v.client=?';
+  const args=b.workspace==='business'||b.workspace==='client'?[user,now]:[user,user,now];
   const scope=` FROM visits v JOIN openings o ON o.id=v.opening JOIN salons s ON s.id=o.salon
-   WHERE v.client>0 AND (s.owner=? OR v.client=?) AND (v.status='confirmed' OR (v.status='pending' AND v.expires>?) OR EXISTS(SELECT 1 FROM messages m WHERE m.visit=v.id))`;
+   WHERE v.client>0 AND (${participants}) AND (v.status='confirmed' OR (v.status='pending' AND v.expires>?) OR EXISTS(SELECT 1 FROM messages m WHERE m.visit=v.id))`;
   if(b.action==='list')return [200,db.prepare(`SELECT v.id,v.status,s.name,o.service,o.starts,o.master,
    (SELECT count(*) FROM messages m WHERE m.visit=v.id AND m.author<>? AND m.seen=0) unread,
-   (SELECT max(created) FROM messages m WHERE m.visit=v.id) latest ${scope} ORDER BY latest DESC,o.starts DESC`).all(user,user,user,now)];
+   (SELECT max(created) FROM messages m WHERE m.visit=v.id) latest ${scope} ORDER BY latest DESC,o.starts DESC`).all(user,...args)];
   if(!Number.isSafeInteger(b.visit))return bad;
-  const row=db.prepare(`SELECT v.status,v.expires ${scope} AND v.id=?`).get(user,user,now,b.visit);
+  const row=db.prepare(`SELECT v.status,v.expires ${scope} AND v.id=?`).get(...args,b.visit);
   if(!row)return denied;
   const writable=row.status==='confirmed'||(row.status==='pending'&&Number(row.expires)>now);
   if(b.action==='send'){

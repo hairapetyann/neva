@@ -6,7 +6,49 @@
  const rules=document.createElement('style');
  rules.textContent=['calendar','nearby','chat'].filter(m=>!enabled.includes(m)).map(m=>'[data-module="'+m+'"]{display:none!important}').join('');
  document.head.append(rules);
- const business=user.accountType==='business'&&sessionStorage.getItem('nevaMode')!=='client';
+ const path=location.pathname,params=new URLSearchParams(location.search);
+ const owner=user.accountType==='business';
+ const needsSalon=['/manage','/studio','/finance'].includes(path)||
+  (path==='/booking'&&['managed','pending','confirmed','completed'].includes(params.get('queue')))||
+  (path==='/tools'&&(params.get('tab')==='calendar'||params.get('workspace')==='business'));
+ const personal=['/discover','/salon','/booking'].includes(path)||
+  (path==='/operations'&&params.has('family'))||
+  (path==='/tools'&&['chat','nearby'].includes(params.get('tab')));
+ if(needsSalon&&!user.roles.includes('owner')){
+  if(owner)sessionStorage.setItem('nevaMode','business');
+  location.replace('/home');return;
+ }
+ if(owner){
+  if(needsSalon||path==='/plans'||(path==='/operations'&&!params.has('family')))sessionStorage.setItem('nevaMode','business');
+  else if(personal)sessionStorage.setItem('nevaMode','client');
+ }
+ const business=owner&&sessionStorage.getItem('nevaMode')!=='client';
+ const connect=document.getElementById('connect');
+ if(connect&&path==='/profile'&&!owner&&!params.has('staff'))connect.hidden=false;
+ const workUrl='/booking?queue=managed#appointments';
+ if(business){
+  for(const a of document.querySelectorAll('nav a[href="/booking"]')){
+   a.hidden=!user.roles.includes('owner');
+   a.href=workUrl;
+   a.textContent=({en:'Salon bookings',hy:'Սրահի այցեր'})[document.documentElement.lang]||'Записи салона';
+  }
+ }
+ if(owner&&path!=='/home'){
+  const nav=document.querySelector('nav');
+  if(nav){
+   const toggle=document.createElement('button');
+   toggle.type='button';
+   const titles=business?['Перейти в режим клиента','Switch to client','Անցնել հաճախորդի ռեժիմի']:['Мой бизнес','My business','Իմ բիզնեսը'];
+   const index=({en:1,hy:2})[document.documentElement.lang]||0;
+   const label=document.createElement('strong');
+   label.textContent=(business?['Бизнес','Business','Բիզնես']:['Клиент','Client','Հաճախորդ'])[index];
+   nav.prepend(label);
+   toggle.textContent=titles[index];
+   toggle.onclick=()=>{sessionStorage.setItem('nevaMode',business?'client':'business');location.assign('/home')};
+   nav.append(toggle);
+  }
+ }
+ window.addEventListener('pageshow',event=>{if(event.persisted&&path!=='/home')location.reload()});
  const icons={
   home:'M3 10 12 3l9 7v11h-6v-7H9v7H3Z',
   discover:'M20 20l-5-5 M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0',
@@ -34,7 +76,7 @@
  for(const [key,title] of links){
   if(business&&!user.roles.includes('owner')&&!['home','profile'].includes(key))continue;
   const link=document.createElement('a');
-  link.href=business&&key==='booking'?'/booking?queue=managed#appointments':'/'+key;
+  link.href=business&&key==='booking'?workUrl:'/'+key;
   link.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[key]+'"/></svg>';
   const words={en:{home:'Home',discover:'Explore',booking:'Bookings',finance:'Finance',studio:'Salon',profile:'Profile'},hy:{home:'Գլխավոր',discover:'Որոնում',booking:'Այցեր',finance:'Ֆինանս',studio:'Սրահ',profile:'Պրոֆիլ'}};
   link.append(words[document.documentElement.lang]?.[key]||title);

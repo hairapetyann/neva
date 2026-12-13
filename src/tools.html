@@ -54,6 +54,7 @@ iframe{border:0;width:100%;height:330px;border-radius:20px}
 const el=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 const tab=params.get('tab')||'calendar';
+const workView=tab==='calendar'||params.get('workspace')==='business';
 const titles={calendar:'Календарь',nearby:'Салоны рядом',chat:'Сообщения',modules:'Модули'};
 const locale=()=>document.documentElement.lang||'ru';
 const day=n=>new Date(n+14400000).toISOString().slice(0,10);
@@ -73,7 +74,7 @@ function button(parent,title,fn){
  return n;
 }
 async function api(action,body={},path='modules'){
- const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module:tab,action,salon:salon(),...body})});
+ const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module:tab,workspace:workView?'business':'client',action,salon:salon(),...body})});
  const data=await r.json();
  if(!r.ok)throw Error(data.error);
  return data;
@@ -245,7 +246,7 @@ async function init(){
  if(!response.ok){location.replace('/?login');return}
  const me=await response.json();
  if(tab==='modules'&&!me.roles.includes('admin'))throw Error('Нет доступа');
- if(tab==='calendar'||tab==='nearby'){
+ if(workView&&(tab==='calendar'||tab==='nearby')){
   const {salons}=await (await fetch('/api/salons')).json();
   if(!salons.length&&tab==='calendar')throw Error('Сначала добавьте салон');
   el('salon').replaceChildren(...salons.map(s=>new Option(s.name+' · '+s.address,s.id)));
