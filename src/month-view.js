@@ -1,16 +1,22 @@
-function monthView(box,selected,free,pick,month,history=false){
+function monthView(box,selected,free,pick,month,history=false,marker){
  const lang=document.documentElement.lang||'ru';
  const words=({
   en:['Previous month','Next month','Available times','Today'],
   hy:['Նախորդ ամիս','Հաջորդ ամիս','Ազատ ժամեր','Այսօր'],
   ru:['Предыдущий месяц','Следующий месяц','Есть свободное время','Сегодня']
  })[lang]||['Previous','Next','Available','Today'];
+ if(marker)words[2]=marker;
  const iso=x=>x.toISOString().slice(0,10);
  const today=iso(new Date(Date.now()+14400000));
  const start=new Date((month||selected||today).slice(0,7)+'-01T00:00:00Z');
  const y=start.getUTCFullYear(),m=start.getUTCMonth();
  const dayAt=(day,shift=0)=>new Date(Date.UTC(y,m+shift,day));
- const format=(x,opts)=>x.toLocaleDateString(lang,{...opts,timeZone:'UTC'});
+ const format=(x,opts)=>{
+  if(lang!=='hy')return x.toLocaleDateString(lang,{...opts,timeZone:'UTC'});
+  const monthName=['Հունվար','Փետրվար','Մարտ','Ապրիլ','Մայիս','Հունիս','Հուլիս','Օգոստոս','Սեպտեմբեր','Հոկտեմբեր','Նոյեմբեր','Դեկտեմբեր'][x.getUTCMonth()];
+  if(opts.weekday)return ['Կիր','Երկ','Երք','Չրք','Հնգ','Ուրբ','Շբթ'][x.getUTCDay()];
+  return (opts.dateStyle?x.getUTCDate()+' ':'')+monthName+' '+x.getUTCFullYear();
+ };
  const make=(parent,tag,label)=>{
   const node=document.createElement(tag);
   node.textContent=label;
@@ -27,7 +33,7 @@ function monthView(box,selected,free,pick,month,history=false){
  for(const [node,shift] of [[prev,-1],[next,1]]){
   node.setAttribute('aria-label',words[shift<0?0:1]);
   node.onclick=()=>{
-   monthView(box,selected,free,pick,iso(dayAt(1,shift)),history);
+   monthView(box,selected,free,pick,iso(dayAt(1,shift)),history,marker);
    const buttons=box.firstChild.querySelectorAll('button');
    buttons[shift<0&&!buttons[0].disabled?0:1].focus();
   };

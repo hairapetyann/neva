@@ -1,24 +1,109 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Запись · Néva</title><style>body{background:#f4efe8;color:#22303b;font:16px/1.5 system-ui;margin:auto;max-width:900px;padding:24px}article,form{background:white;border:1px solid #c0c9c8;border-radius:16px;padding:16px;margin:10px 0}label{display:grid;margin:8px 0}button,input,select{font:inherit;padding:8px;border-radius:9px;border:1px solid #c0c9c8}button{background:#22303b;color:white;cursor:pointer;margin:4px}h1,h2{font-weight:500}a{color:#8a5a24}input,select{min-width:0;max-width:100%;box-sizing:border-box}summary{cursor:pointer}article{overflow-wrap:anywhere}#filters{display:flex;flex-wrap:wrap;align-items:center;gap:12px}#msg:not(:empty){position:sticky;top:0;background:#f6e3de;padding:12px}textarea{font:inherit;min-width:0;border-radius:10px;padding:10px}#notices strong{display:block;margin:12px 0}summary{padding:8px 0}article>div{margin:6px 0}</style>
 <link rel="stylesheet" href="/cabinet.css">
-<nav><a href="/home">Главная</a><a id="findSalon" href="/discover">Каталог</a><a href="/profile">Профиль</a></nav><section id="chosen" hidden></section><h1>Услуги и записи</h1><p role="status" id="msg"></p>
+<style>body{background:#faf8f3;max-width:1560px;padding:0 clamp(14px,4.5vw,76px) 40px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:76px;padding:10px 0;border-bottom:1px solid #e2ded6}
+.brand{font:38px Georgia;letter-spacing:-2px;color:#22303b;text-decoration:none;margin-right:auto}
+header #nevaDock{position:static;transform:none;box-shadow:none;backdrop-filter:none;background:none;border:none;width:auto;gap:4px;margin-right:auto;padding:0}
+header #nevaDock a{display:flex;align-items:center;gap:7px;flex:auto;font:500 14px system-ui;padding:12px 15px}
+header #nevaDock a[aria-current]{background:#22303b;color:white}
+.pageTitle,.mode,.dateRow,.tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.pageTitle{margin:28px 0 22px}
+h1,h2,#msg:empty{margin:0}
+h1{line-height:1.15;font-size:clamp(30px,3.4vw,50px)}
+h2{font-size:26px;line-height:1.2}
+.cta,#visits .empty a{display:inline-block;padding:12px 21px;border-radius:30px;background:#22303b;color:white;text-decoration:none;font-weight:550;font-size:15px}
+.cta:after,#visits .empty a:after{content:" ↗";margin-left:6px}
+.cta:hover,#visits .empty a:hover{background:#3d5958}
+.workspace{display:grid;grid-template-columns:clamp(320px,28vw,385px) minmax(0,1fr);gap:clamp(18px,2.5vw,38px);align-items:start;margin-top:20px}
+.workspace>*{min-width:0}
+aside,.panel,#filters,#visitTabs,article,details{border:1px solid #e7e2d9;background:white;border-radius:20px;box-shadow:0 3px 14px #39290706}
+aside{padding:16px}
+.dateRow{padding:0 2px 10px;border-bottom:1px solid #eee8dd}
+#clear{background:#f3eee6;color:#66421c;font-size:13px;padding:7px 12px;margin:0;min-height:40px}
+#monthView{border:0;padding:0;margin:14px auto 0}
+#monthView footer{flex-wrap:wrap}
+#monthView>div+div button{width:100%;min-height:38px}
+#monthView button.openDay:after{height:5px;width:5px;bottom:3px}
+#monthView strong{font-size:17px}
+#filters{display:grid;grid-template-columns:1fr 1fr;padding:16px;margin:0 0 18px;gap:14px}
+#filters>label,#available>label{min-width:0;margin:0;font-size:14px}
+#filters select,#available select,#available input:not([type=checkbox]){width:100%;background:#fbfaf7;border-color:#dedbd3}
+.mode{justify-content:start;gap:22px;border-bottom:1px solid #dedbd3;margin-bottom:16px}
+.mode button{color:#52616a;background:none;margin:0;padding:6px 0 12px;border:none;border-bottom:3px solid transparent;border-radius:0;font-size:18px;font-weight:550;box-shadow:none}
+.mode button[aria-pressed=true]{border-color:#a86b30;color:#22303b}
+#visitTabs{display:inline-flex;background:#eeeae2;gap:3px;border:0;margin:0 0 16px;padding:4px;border-radius:26px}
+#visitTabs button{background:none;color:#344451;border:none;min-height:40px;padding:9px 15px}
+#visitTabs button[aria-pressed=true]{background:#22303b;color:white}
+#visits .empty{grid-column:1/-1;padding:clamp(24px,4vw,54px) 34% clamp(24px,4vw,54px) 5%;background:linear-gradient(90deg,#fffaf3 12%,#fffaf3ed 50%,#fffaf314 96%),url(/welcome.webp) right center/cover;font-size:18px;min-height:210px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+#visits .empty button{margin-top:18px}
+#available{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:14px;align-items:end}
+#available label:first-of-type,#slots{grid-column:1/-1}
+#available #savedOnly{accent-color:#22303b;width:20px;height:20px;margin-right:8px}
+#slots{margin-top:6px}
+#slots>article,#visits>article{padding:20px}
+.tools{margin-top:20px;justify-content:start;align-items:stretch;gap:10px}
+#personalTools{display:contents}.tools details[open] details{padding:14px}
+.tools details,.tools>a,#personalTools>a{flex:1 1 175px;min-width:0;padding:0;border:1px solid #e6e0d6;border-radius:16px;background:white;color:#263640;font-size:14px;font-weight:500}
+.tools summary,#personalTools>a{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;min-height:54px;cursor:pointer;text-decoration:none}
+.tools summary:after{content:"+";font-size:18px;color:#805627}
+.tools details[open]{flex-basis:100%;padding:0 16px 16px;font-weight:400}
+.tools details[open]>summary{padding-inline:0}
+.tools details[open]>summary:after{content:"−"}
+#personalTools>a:after{content:"↗"}
+.tools summary::-webkit-details-marker{display:none}
+#studio,#manage,#basket,#chosen{margin:12px 0}
+#msg:not(:empty){margin:12px 0}
+@media(max-width:940px){
+ header #nevaDock{width:100%;order:3;display:flex}
+ header #nevaDock a{display:grid;justify-items:center;padding:7px 0;gap:3px;font-size:clamp(10px,2.8vw,13px);white-space:normal;text-align:center;flex:1}
+ .workspace{grid-template-columns:1fr}
+ aside{padding:12px}
+ #monthView{max-width:410px}
+ .tools details,#personalTools>a{flex-basis:42%}
+ .pageTitle{margin:18px 0}
+}
+@media(max-width:600px){
+ .pageTitle{gap:10px}.cta{padding:10px 14px;font-size:14px}
+ #filters{padding:10px;gap:8px}
+ #filters select{padding:7px;font-size:14px}
+ .mode{gap:12px;flex-wrap:nowrap}
+ .mode button{flex:1;font-size:15px;line-height:1.25}
+ #visitTabs{display:flex;border-radius:17px}
+ #visitTabs button{flex:auto;font-size:13px;padding:8px}
+ #visits .empty{padding:24px 22% 24px 16px;font-size:16px}
+ .tools summary,#personalTools>a{padding:9px 10px;font-size:13px}
+ .brand{font-size:32px}
+}
+@media(prefers-reduced-motion:no-preference){button,.cta,.tools summary{transition:color .2s,background .2s,border-color .2s}}
+</style>
+<body>
+<header><a class="brand" href="/home">Néva</a><span id="languageSlot"></span></header>
+<div class="pageTitle"><h1>Мои записи</h1><a class="cta" id="findSalon" href="/discover">Выбрать услугу</a></div>
+<p role="status" id="msg"></p><section id="chosen" hidden></section>
+<div class="tools">
 <details><summary id="noticeTitle">Уведомления</summary><div id="notices"></div></details>
 <div id="personalTools"><details><summary>Избранные салоны</summary><div id="saved"></div></details>
 <details><summary id="waitTitle">Лист ожидания</summary>
 <p>Покажем свободное время у выбранных мастеров. Для бронирования отправьте заявку.</p>
 <form id="waitForm" hidden><label>Салон, мастер и услуга<select id="waitService" required></select></label><button>Добавить в ожидание</button></form>
 <div id="waitList"></div></details>
+<a href="/operations?family=1">Семейные профили</a></div></div>
 <section id="basket" hidden><h2>Выбранные услуги</h2><p>До 12 услуг одного салона. Салон подтверждает каждую запись отдельно.</p><div id="lines"></div><button id="bulk"></button></section>
-<div id="jump"><a href="/operations?family=1">Семейные профили</a><a href="#appointments">Мои записи</a><a href="#available">Свободное время</a><a href="/profile">Профиль</a></div>
-</div><p id="manage" hidden><a href="/studio">Команда, услуги и клиенты</a></p><details id="studio" hidden><summary>Опубликовать свободное время</summary><form id="offer"><label>Салон<select name="salon"></select></label><label>Сохранённые услуги<select id="catalog"></select></label><label>Услуга<input name="service" required maxlength="100"></label><label>Мастер<input name="master" required maxlength="100"></label><label>Начало по Еревану<input name="date" type="datetime-local" required></label><label>Длительность, мин<input name="minutes" type="number" min="5" max="480" required></label><label>Цена, ֏<input name="price" type="number" min="0" required></label><label>Количество окон<input name="count" type="number" min="1" max="32" required value="1"></label><label>Перерыв между визитами, мин<input name="breakMinutes" type="number" min="0" max="180" required value="0"></label><output id="preview"></output><button>Опубликовать</button></form></details>
-<section id="monthView"></section>
-<div id="filters"><label>Календарь по Еревану<input type="date" id="day"></label><label id="branchLabel" hidden>Салон<select id="branch"></select></label><label>Мастер<select id="staff"></select></label><button id="clear">Все даты</button></div>
-<section id="appointments"><h2 id="visitHeading">Мои записи</h2><a id="allManaged" hidden href="/booking?queue=managed#appointments">Все записи салона</a>
+<p id="manage" hidden><a href="/studio">Команда, услуги и клиенты</a></p><details id="studio" hidden><summary>Опубликовать свободное время</summary><form id="offer"><label>Салон<select name="salon"></select></label><label>Сохранённые услуги<select id="catalog"></select></label><label>Услуга<input name="service" required maxlength="100"></label><label>Мастер<input name="master" required maxlength="100"></label><label>Начало по Еревану<input name="date" type="datetime-local" required></label><label>Длительность, мин<input name="minutes" type="number" min="5" max="480" required></label><label>Цена, ֏<input name="price" type="number" min="0" required></label><label>Количество окон<input name="count" type="number" min="1" max="32" required value="1"></label><label>Перерыв между визитами, мин<input name="breakMinutes" type="number" min="0" max="180" required value="0"></label><output id="preview"></output><button>Опубликовать</button></form></details>
+<div class="workspace"><aside>
+<div class="dateRow"><strong id="selectedDay">Календарь</strong><button id="clear">Все даты</button></div>
+<input type="hidden" id="day"><section id="monthView"></section>
+</aside><main>
+<div class="mode"><button id="showVisits" type="button" aria-controls="appointments" aria-pressed="true">Записи</button><button id="showTimes" type="button" aria-controls="available" aria-pressed="false">Свободное время</button></div>
+<div id="filters"><label id="branchLabel" hidden>Салон<select id="branch"></select></label><label>Мастер<select id="staff"></select></label></div>
+<section id="appointments"><h2 hidden id="visitHeading">Мои записи</h2><a id="allManaged" hidden href="/booking?queue=managed#appointments">Все записи салона</a>
 <div id="visitTabs"><button type="button" data-scope="future" aria-pressed="true">Предстоящие</button><button type="button" data-scope="history" aria-pressed="false">История</button><button type="button" data-scope="all" aria-pressed="false">Все</button></div>
 <section id="visits"></section></section>
-<div id="available"><h2>Свободное время</h2><label>Поиск услуги, мастера или салона<input type="search" id="query"></label><label>Порядок предложений<select id="order"><option value="time">Ближайшее время</option><option value="price">Сначала дешевле</option><option value="rating">По рейтингу салона</option></select></label>
+<div id="available" hidden><label>Поиск услуги, мастера или салона<input type="search" id="query"></label><label>Порядок предложений<select id="order"><option value="time">Ближайшее время</option><option value="price">Сначала дешевле</option><option value="rating">По рейтингу салона</option></select></label>
 <label>Цена до, ֏<input id="budget" type="number" min="0"></label>
 <label style="display:block"><input type="checkbox" id="savedOnly"> Только избранные салоны</label>
 <section id="slots"></section></div>
+</main></div>
 <dialog id="quoteBox" aria-labelledby="qtitle"><h2 id="qtitle">Проверка записи</h2>
 <p id="serviceInfo"></p><p id="loyalty"></p>
 <label id="who">Для кого<select id="person"></select></label><label>Промокод, если есть<input id="promo" maxlength="32"></label><button id="applyCode">Проверить</button>
@@ -36,6 +121,17 @@ if(workView){
  document.title=document.querySelector('h1').textContent='Записи салона';
 }
 const focusId=location.hash.slice(1);
+let timesMode=focusId==='available';
+function selectPanel(times){
+ timesMode=times;
+ el('appointments').hidden=times;
+ el('available').hidden=!times;
+ el('showVisits').setAttribute('aria-pressed',String(!times));
+ el('showTimes').setAttribute('aria-pressed',String(times));
+}
+el('showVisits').onclick=()=>{selectPanel(false);render()};
+el('showTimes').onclick=()=>{selectPanel(true);render()};
+selectPanel(timesMode);
 if((workView?['notices']:['saved','waitList','notices']).includes(focusId))el(focusId).closest('details').open=true;
 let initialized=false,openings=[],mine=new Set();
 const date=v=>new Intl.DateTimeFormat('ru',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Yerevan'}).format(v)+' (Ереван)';
@@ -102,7 +198,7 @@ el('bulk').onclick=async()=>{
  sending=el('bulk').disabled=el('more').disabled=true;
  try{
   await api('visits',{items:basket.map(x=>x.item)});
-  basket=[];renderBasket();visitScope='future';el('chosen').hidden=true;
+  basket=[];renderBasket();visitScope='future';selectPanel(false);el('day').value=el('branch').value=el('staff').value='';el('chosen').hidden=true;
   el('msg').textContent='Заявки отправлены';
  }catch(e){el('msg').textContent=e.message}
  finally{sending=el('bulk').disabled=false;await refresh().catch(()=>{})}
@@ -113,7 +209,7 @@ el('reserve').onclick=async()=>{
  popup.oncancel=e=>e.preventDefault();
  try{
   await api('visits',data);
-  visitScope='future';
+  visitScope='future';selectPanel(false);
   el('day').value=el('branch').value=el('staff').value='';
   popup.close();
   el('chosen').hidden=true;
@@ -220,13 +316,19 @@ function draw(){
   && (!limit||o.price<=Number(limit))
   && (!el('savedOnly').checked||directory.favorites.some(f=>f.id===o.salon)));
  const availableDays=new Set(eligible.filter(o=>o.starts>Date.now()).map(o=>new Date(o.starts+14400000).toISOString().slice(0,10)));
- monthView(el('monthView'),el('day').value,key=>availableDays.has(key),key=>{
+ const now=Date.now();
+ const marked=timesMode?availableDays:new Set(visits.filter(v=>matchesTeam(v)&&queueMatch(v,queueMode,now)).map(v=>new Date(v.starts+14400000).toISOString().slice(0,10)));
+ const selected=el('day').value;
+ el('selectedDay').textContent=selected?selected.split('-').reverse().join('.'):'Календарь по Еревану';
+ monthView(el('monthView'),selected,key=>marked.has(key),key=>{
   el('day').value=key;
-  visitScope=key<new Date(Date.now()+14400000).toISOString().slice(0,10)?'history':'future';
+  const today=new Date(Date.now()+14400000).toISOString().slice(0,10);
+  visitScope=key<today?'history':key===today?'all':'future';
   render();
-  el('monthView').querySelector('[data-day="'+key+'"]').focus({preventScroll:true});
- },null,true);
- const rows=eligible.filter(matches);
+  el("monthView").querySelector("[data-day="+JSON.stringify(key)+"]")?.focus({preventScroll:true});
+ },null,true,timesMode?undefined:'Записи');
+ if(!timesMode)return;
+ const rows=eligible.filter(o=>o.starts>now&&matches(o));
  if(sort==='price')rows.sort((a,b)=>a.price-b.price);
  if(sort==='rating')rows.sort((a,b)=>(rating(b.salon)?.score||0)-(rating(a.salon)?.score||0));
  const groups=new Map();
@@ -247,7 +349,14 @@ function draw(){
    else if(!workView)button(line,'Отправить заявку',{opening:slot.id});
   }
  }
- if(!rows.length)parent.textContent='Свободных окон по этим фильтрам нет.';
+ if(!rows.length){
+  const empty=add(parent,'article','Свободных окон по этим фильтрам нет.');
+  add(empty,'button','Сбросить').onclick=()=>{
+   for(const key of ['day','branch','staff','query','budget'])el(key).value='';
+   el('savedOnly').checked=false;el('order').value='time';render();
+  };
+  if(!workView)add(empty,'a','Каталог').href='/discover';
+ }
 }
 function review(parent,visit){
  const prior=directory.reviewed.find(item=>item.visit===visit.id);
@@ -286,7 +395,7 @@ function favorites(){
    for(const id of ['query','day','staff','budget'])el(id).value='';
    el('branch').value=item.id;
    el('savedOnly').checked=false;
-   render();
+   selectPanel(true);render();
    el('slots').scrollIntoView();
   };
  }
@@ -444,7 +553,7 @@ function queueMatch(row,key,now){
 }
 const fixedQueue=queueMode&&queueMode!=='managed';
 if(queueMode){
- el('visitHeading').textContent=queueNames[queueMode];
+ el('showVisits').textContent=queueNames[queueMode];
  el('allManaged').hidden=!fixedQueue;
  el('visitTabs').hidden=!!fixedQueue;
 }
@@ -488,7 +597,10 @@ function render(){
  }
  if(!parent.children.length){
   const box=add(parent,'article',!queueMode&&visitScope==='future'?'Нет предстоящих записей по выбранным условиям.':'Записей по выбранным условиям нет.');
-  if(!queueMode&&visitScope==='future')add(box,'a','Выбрать услугу').href='/discover';
+  box.className='empty';
+  if(el('day').value||el('branch').value||el('staff').value){
+   add(box,'button','Сбросить').onclick=()=>{el('day').value=el('branch').value=el('staff').value='';render()};
+  }else if(!queueMode&&visitScope==='future')add(box,'button','Свободное время').onclick=()=>{selectPanel(true);render();el('showTimes').focus()};
  }
 }
 async function refresh(){
@@ -525,7 +637,7 @@ async function refresh(){
    if(!locations.has(Number(params.get('salon'))))el('branch').add(new Option('Выбранный салон',params.get('salon')));
    el('branch').value=params.get('salon');
   }
-  if(params.has('service'))el('query').value=params.get('service');
+  if(params.has('service')){el('query').value=params.get('service');if(!params.has('opening'))selectPanel(true)}
   if(params.has('master')){
    if(!masters.includes(params.get('master')))el('staff').add(new Option(params.get('master'),params.get('master')));
    el('staff').value=params.get('master');
@@ -542,8 +654,9 @@ async function refresh(){
      (selected.ends-selected.starts)/60000+' мин · '+selected.price+' ֏']);
     const submit=add(summary,'button','Проверить стоимость');
     submit.onclick=()=>choose({opening:selected.id});
-    add(summary,'button','Выбрать другое время').onclick=()=>{box.hidden=true};
+    add(summary,'button','Выбрать другое время').onclick=()=>{box.hidden=true;selectPanel(true);render();el('showTimes').focus()};
    }else el('msg').textContent='Выбранное время недоступно. Проверьте другие окна.';
+   if(el('chosen').hidden)selectPanel(true);
    history.replaceState(null,'','/booking');
   }
   initialized=true;
@@ -554,7 +667,7 @@ async function refresh(){
  if(first&&focusId)requestAnimationFrame(()=>{const target=el(focusId);if(target)(target.closest('details')||target).scrollIntoView()});
 }
 for(const key of ['day','branch','staff'])el(key).onchange=render;
-el('clear').onclick=()=>{el('day').value='';render()};
+el('clear').onclick=()=>{el('day').value='';visitScope='future';render()};
 for(const key of ['query','order','budget','savedOnly'])el(key).oninput=draw;
 form.onsubmit=async e=>{
  e.preventDefault();
@@ -563,6 +676,7 @@ form.onsubmit=async e=>{
  submit.disabled=true;
  try{
   const result=await api('openings',{...d,salon:+d.salon,minutes:+d.minutes,price:+d.price,count:+d.count,breakMinutes:+d.breakMinutes,starts:Date.parse(d.date+':00+04:00')});
+  selectPanel(true);
   el('day').value=d.date.slice(0,10);
   el('branch').value=d.salon;
   el('staff').value=el('query').value=el('budget').value='';

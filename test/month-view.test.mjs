@@ -29,3 +29,32 @@ for(const lang of ['ru','hy','en'])test('Month navigation and availability in '+
  draw(root,'2020-01-01',()=>false,()=>{});
  assert.ok(days().every(d=>d.disabled));
 });
+
+import {localize} from '../src/locale.ts';
+for(const lang of ['hy','en','ru'])test('Booking panels preserve selected date and change calendar markers in '+lang,()=>{
+ const html=localize(readFileSync('src/booking.html','utf8'),'neva_lang='+lang);
+ const script=html.split('<script>')[1].split('</script>')[0];
+ const elements={},get=id=>elements[id]??=Object.assign(new Element(),{value:'',elements:{salon:{}},parentElement:{}});
+ const box=get('monthView');
+ box.querySelector=()=>null;
+ const ctx={document:{documentElement:{lang},getElementById:get,createElement:()=>new Element()},
+  location:{search:'',hash:''},setInterval(){},URLSearchParams};
+ const api=runInNewContext(source+'\n'+script.split('function reload(){')[0]+
+  "\nvisits=[{mine:true,starts:Date.UTC(2026,11,14,12)}];el('day').value='2026-12-13';draw();({selectPanel,draw})",ctx);
+ const days=()=>box.children[1].querySelectorAll();
+ if(lang==='hy'){
+  assert.equal(box.firstChild.children[1].textContent,'Դեկտեմբեր 2026');
+  assert.equal(box.children[1].children[0].textContent,'Երկ');
+  assert.equal(box.children[2].firstChild.textContent,'● Այցեր');
+ }
+ assert.equal(days()[13].mark,'openDay');
+ api.selectPanel(true);api.draw();
+ assert.equal(days()[13].mark,undefined);
+ assert.equal(days()[12].attrs['aria-pressed'],'true');
+ assert.equal(get('appointments').hidden,true);
+ assert.equal(get('available').hidden,false);
+ api.selectPanel(false);api.draw();
+ assert.equal(get('day').value,'2026-12-13');
+ assert.equal(get('available').hidden,true);
+ assert.equal(get('appointments').hidden,false);
+});
