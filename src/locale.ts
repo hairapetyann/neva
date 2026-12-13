@@ -1,4 +1,16 @@
 const dictionary=new Map<string,string[]>(`Главная|Գլխավոր|Home
+Услуги красоты|Գեղեցկության ծառայություններ|Beauty services
+Уход за лицом|Դեմքի խնամք|Facials
+Уход за волосами|Մազերի խնամք|Hair care
+Маникюр|Մատնահարդարում|Manicure
+Массаж и спа|Մերսում և սպա|Massage and spa
+Пауза|Դադար|Pause slideshow
+Воспроизвести|Շարունակել|Play slideshow
+Предыдущее фото|Նախորդ լուսանկարը|Previous photo
+Следующее фото|Հաջորդ լուսանկարը|Next photo
+Войдите, чтобы продолжить.|Մուտք գործեք՝ շարունակելու համար։|Sign in to continue.
+Добавьте услуги и откройте запись для клиентов.|Ավելացրեք ծառայություններ և ընդունեք ամրագրումներ։|List your services and start taking bookings.
+Выберите мастера и удобное время для визита.|Ընտրեք մասնագետ և այցելության հարմար ժամ։|Choose a specialist and a time that suits you.
 Профиль|Պրոֆիլ|Profile
 Клиент|Հաճախորդ|Client
 Бизнес|Բիզնես|Business
