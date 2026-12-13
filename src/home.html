@@ -196,6 +196,25 @@ body.owner{max-width:1600px;padding:0 clamp(16px,4vw,68px) 100px;color:#20363a}
 @media(max-width:1080px){.owner #tiles{grid-template-columns:1fr}.owner .toolGroup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.toolGroup h3{grid-column:1/-1}.owner #metrics a{padding:12px 26px 12px 12px;gap:8px}}
 @media(max-width:850px){.owner #metrics{gap:8px}.owner #metrics a{justify-content:flex-start}.owner #metrics strong{font-size:20px;min-width:42px;padding:8px}.owner .hero{grid-template-columns:1fr}.owner #agenda{justify-self:start;margin-top:10px}}
 @media(max-width:650px){.owner .toolGroup{display:block}.owner .tile{min-height:76px;padding:12px 8px}.owner .tile strong{font-size:15px}.owner #branches{padding:0 14px}.owner #tiles{gap:12px}.owner #next a{width:100%;text-align:center}}
+#overview{margin:24px 0;background:#fffdf8;border:1px solid #e3ded3;border-radius:24px;overflow:hidden}
+#overview .bar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:18px 24px;border-bottom:1px solid #e3ded3}
+#overview h2{margin:0 auto 0 0;font:28px Georgia}
+#overview :is(select,input){width:auto;min-width:0;max-width:100%;border:1px solid #ccc9bd;border-radius:12px;padding:10px;background:white;font:inherit}
+#reportBody{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(280px,1fr)}
+#reportBody>div{padding:clamp(16px,2vw,32px);min-width:0}
+#reportBody>div+div{background:#e3ece2;display:flex;flex-direction:column;gap:8px;overflow-wrap:anywhere}
+#reportBody h3{margin:0 0 8px}
+#reportBody>div+div a{display:block;border-bottom:1px solid #c5d4c8;padding:9px 0;color:#21443b}
+#reportBody>div+div a:hover{text-decoration:underline}
+#reportBody strong{display:block;font:38px Georgia;margin:8px 0}
+#reportBody .bars{display:flex;height:108px;background:repeating-linear-gradient(0deg,#e8e3dc 0 1px,transparent 1px 34px)}
+#reportBody .bars button{display:flex;align-items:end;flex:1;min-width:0;padding:0 1%;border:0;border-radius:0;background:none}
+#reportBody .bars span{width:100%;background:#346256;border-radius:6px 6px 0 0;transition:background .18s}
+#reportBody .bars button:is(:hover,:focus) span{background:#b86940}
+#reportBody output{display:block;margin-top:8px;font-size:14px}
+.figures{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:16px;margin:22px 0;font-size:13px}
+.figures b{display:block;font-size:18px;margin-top:5px}
+@media(max-width:760px){#reportBody{grid-template-columns:100%}#overview .bar{padding:16px}#overview h2{width:100%}}
 </style></head>
 <body>
 <header><strong>Néva</strong><span id="languageSlot"></span><button id="logout">Выйти</button></header>
@@ -211,6 +230,7 @@ body.owner{max-width:1600px;padding:0 clamp(16px,4vw,68px) 100px;color:#20363a}
 <p role="status" id="directoryStatus"></p><div id="studios"></div><button hidden id="more">Ещё салоны</button></section>
 <section id="business" hidden>
 <div id="metrics"></div>
+<section id="overview"><div class="bar"><h2>Сводка филиала</h2><select id="unit" aria-label="Салон"></select><select id="period" aria-label="Период"><option value="7">7 дней</option><option value="30">30 дней</option></select></div><div id="reportBody" aria-live="polite"></div></section>
 <details id="branches"><summary id="branchTitle">Добавить салон</summary>
 <div id="salons"></div>
 <form id="salonForm"><label>Название салона<input name="name" required maxlength="100"></label><label>Адрес<input name="address" required maxlength="200"></label><button class="primary">Добавить салон</button></form><button type="button" id="stopEdit" hidden>Отменить изменения</button><p id="salonError" role="alert"></p>
@@ -335,6 +355,62 @@ async function explore(cards){
   add(status,'button','Повторить').onclick=()=>explore(cards);
  }
 }
+let revision=0;
+async function dashboard(){
+ const ticket=++revision,id=Number(el('unit').value),days=Number(el('period').value)||7;
+ const panel=el('reportBody');
+ panel.replaceChildren();add(panel,'p','Загружаем…');
+ try{
+  const r=await request('/api/operations',{salon:id,action:'overview',calendarDays:true,days});
+  if(ticket!==revision)return;
+  const {daily,rating,available,profile}=r.dashboard,a=r.analytics;
+  panel.replaceChildren();
+  const graph=add(panel,'div',''),tasks=add(panel,'div','');
+  const money=n=>n.toLocaleString(document.documentElement.lang)+' ֏';
+  add(graph,'small','Стоимость завершённых визитов');
+  add(graph,'strong',money(a.total));
+  const bars=add(graph,'div','');bars.className='bars';
+  const peak=Math.max(1,...daily.map(d=>d.total));
+  const output=add(graph,'output','');
+  for(const d of daily){
+   const b=add(bars,'button','');
+   const date=new Date(d.starts).toLocaleDateString(document.documentElement.lang,{timeZone:'Asia/Yerevan',day:'numeric',month:'short'});
+   const label=date+' · '+money(d.total)+' · '+'Завершено визитов'+' '+d.count;
+   b.setAttribute('aria-label',label);
+   add(b,'span','').style.height=Math.max(3,d.total/peak*100)+'%';
+   b.onfocus=b.onmouseenter=b.onclick=()=>{output.textContent=label};
+   output.textContent=label;
+  }
+  const summary=add(graph,'div','');summary.className='figures';
+  for(const [label,value] of [['Средний чек',money(a.average)],['Завершено визитов',a.completed],['Клиенты',a.clients],['Повторные клиенты',a.repeat],['Неявки',a.absent],['Отзывы',(rating.stars??'—')+' ★ · '+rating.n]]){
+   add(add(summary,'div',label),'b',value);
+  }
+  const base='/operations?salon='+id;
+  link(graph,base+'#analytics','Аналитика салона');
+  const steps=[['Мастера',r.team.length,'/studio?salon='+id+'#team'],['Услуги',r.services.length,'/studio?salon='+id+'#services'],['Свободные окна',available,'/manage?salon='+id],['Публикация',profile?.published,'/manage?salon='+id+'#preview']];
+  add(tasks,'h3','Готовность салона'+' · '+steps.filter(x=>x[1]).length+'/4');
+  for(const [label,n,url] of steps)add(tasks,'a',(n?'✓  ':'＋  ')+label+'  ↗').href=url;
+  const low=r.items.filter(m=>m.balance<=m.minimum);
+  add(tasks,'a','Пополнить склад'+' · '+low.length+'  ↗').href=base+'#warehouse';
+  if(low.length)add(tasks,'small',low.map(m=>m.name+' · '+m.balance+' '+m.unit).join(', '));
+  if(profile?.published){
+   add(tasks,'h3','Открытия по ссылкам');
+   const views=new Map(r.dashboard.channels.map(x=>[x.source,x.views]));
+   add(tasks,'small',['Instagram','Telegram','WhatsApp'].map(name=>name+' '+(views.get(name.toLowerCase())||0)).join(' · '));
+   const field=add(tasks,'input','');field.readOnly=true;field.setAttribute('aria-label','Ссылка для записи');
+   const source=add(tasks,'select','');source.setAttribute('aria-label','Источник ссылки');
+   for(const name of ['Прямая ссылка','Instagram','Telegram','WhatsApp'])add(source,'option',name);
+   const copy=add(tasks,'button','Копировать ссылку');
+   source.onchange=()=>{
+    const url=new URL(profile.slug?'/b/'+profile.slug:'/salon?id='+id,location.origin);
+    if(source.selectedIndex>0)url.searchParams.set('utm_source',source.value.toLowerCase());
+    field.value=url.href;copy.textContent='Копировать ссылку';
+   };
+   source.onchange();
+   copy.onclick=async()=>{try{await navigator.clipboard.writeText(field.value);copy.textContent='Скопировано'}catch{field.select();copy.textContent='Скопируйте выделенный текст'}};
+  }
+ }catch(e){if(ticket===revision){panel.replaceChildren();add(panel,'p',e.message);add(panel,'button','Повторить').onclick=dashboard}}
+}
 async function start(){
  const user=await request('/api/me');
  const {enabled}=await request('/api/modules');
@@ -386,7 +462,7 @@ async function start(){
   if(!salons.length&&location.hash!=='#branches'){location.replace('/setup');return}
   link(el('branches'),'/setup','Пошаговая настройка');
   if(!salons.length){
-   for(const id of ['metrics','nextTitle','next','toolsTitle','tiles'])el(id).hidden=true;
+   for(const id of ['overview','metrics','nextTitle','next','toolsTitle','tiles'])el(id).hidden=true;
    el('branchTitle').textContent='Название и адрес салона';
    add(el('branches'),'p','После создания салона добавьте мастера и услуги.');
    document.querySelector('main').hidden=false;el('msg').textContent='';
@@ -443,7 +519,12 @@ async function start(){
  }
  if(!business)tile('/operations?family=1','Семья и приглашения','Профили и реферальная ссылка');
  if(enabled.includes('chat'))tile(business?'/tools?tab=chat&workspace=business':'/tools?tab=chat','Сообщения','Чаты по записям');
- if(business)arrangeTools();
+ if(business){
+  arrangeTools();
+  for(const s of info.salons)add(el('unit'),'option',s.name+' · '+s.address).value=s.id;
+  el('unit').onchange=el('period').onchange=dashboard;
+  dashboard();
+ }
  document.querySelector('main').hidden=false;el('msg').textContent='';
 }
 el('stopEdit').onclick=()=>{

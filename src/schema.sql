@@ -344,3 +344,9 @@ CREATE VIEW IF NOT EXISTS bookable_salons AS
   SELECT 1 FROM salon_brand b WHERE b.salon=s.id
   AND NOT EXISTS (SELECT 1 FROM showcases c WHERE c.salon=b.salon AND c.published=1)
  );
+
+CREATE TABLE IF NOT EXISTS channel_views(
+ salon INTEGER NOT NULL REFERENCES salons(id) ON DELETE CASCADE,
+ day_start INTEGER NOT NULL, source TEXT NOT NULL, views INTEGER NOT NULL,
+ PRIMARY KEY(salon,day_start,source)
+);

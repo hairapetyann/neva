@@ -57,12 +57,14 @@ export const server = createServer(async(req,res)=>{
    res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});
    res.end(localize(page,req.headers.cookie).replace('<script>','<script defer src="/languages.js"></script><script>'));return;
   }
+  const source=new URLSearchParams(req.url?.split('?')[1]).get('utm_source')||'';
+  const tagged=['instagram','telegram','whatsapp'].includes(source);
   const slug=path?.match(/^\/b\/([a-z0-9-]+)$/);
   if(req.method==='GET'&&slug){
    const row=db.prepare('SELECT b.salon,s.owner FROM salon_brand b JOIN visible_salons s ON s.id=b.salon JOIN showcases c ON c.salon=s.id WHERE b.slug=? AND c.published=1').get(slug[1]);
    if(!row)return reply(404,{error:'Страница салона недоступна'});
    const own=db.prepare('SELECT 1 FROM sessions WHERE token=? AND expires>? AND account=?').get(digest(token),Date.now(),row.owner);
-   res.writeHead(303,{Location:(own?'/manage?salon=':'/salon?id=')+row.salon+(own?'#preview':'')});res.end();return;
+   res.writeHead(303,{Location:(own?'/manage?salon=':'/salon?id=')+row.salon+(own?'#preview':tagged?'&utm_source='+source:'')});res.end();return;
   }
   const brand=path?.match(/^\/brand\/(\d+)\/(logo|cover)$/);
   if(req.method==='GET'&&brand){
@@ -135,6 +137,13 @@ export const server = createServer(async(req,res)=>{
      if(path==='/booking'&&params.has('queue'))return redirect('/booking#appointments');
      if(path==='/operations'&&!params.has('family')&&!db.prepare('SELECT 1 FROM staff_access WHERE account=?').get(session.account))return redirect('/home');
     }
+   }
+   if(path==='/salon'&&tagged){
+    const id=Number(new URLSearchParams(req.url?.split('?')[1]).get('id'));
+    const today=Math.floor((Date.now()+14400000)/86400000)*86400000-14400000;
+    if(Number.isSafeInteger(id))db.prepare(`INSERT INTO channel_views(salon,day_start,source,views)
+     SELECT id,?,?,1 FROM bookable_salons WHERE id=?
+     ON CONFLICT(salon,day_start,source) DO UPDATE SET views=views+1`).run(today,source,id);
    }
    res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});const page=readFileSync(new URL('.'+path+'.html',import.meta.url),'utf8');
    res.end(localize(themed(page),req.headers.cookie).replace('<script>','<script defer src="/languages.js"></script>'+(path==='/recovery'?'':'<script defer src="/navigation.js"></script>')+'<script>'));return;

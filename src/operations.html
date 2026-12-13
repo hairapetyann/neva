@@ -159,7 +159,14 @@ async function start(){
   if(!salons.length)throw Error('Нет доступных салонов');
   el('salon').replaceChildren(...salons.map(s=>new Option(s.name+' · '+s.address,s.id)));
  }
+ if(!family){
+  const id=new URLSearchParams(location.search).get('salon');
+  if(id&&Array.from(el('salon').options).some(o=>o.value===id))el('salon').value=id;
+ }
  await run();
+ if(!family&&['#warehouse','#analytics'].includes(location.hash)){
+  const section=el(location.hash.slice(1));section.open=true;section.scrollIntoView();
+ }
 }
 start().catch(e=>el('msg').textContent=e.message);
 </script></html>

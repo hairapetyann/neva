@@ -32,6 +32,19 @@ iframe{border:0;width:100%;height:330px;border-radius:20px}
 #editor[open] #point{border:none;padding:0;box-shadow:none}
 #places:only-child{width:100%}
 #mapGrid:has(#map:empty){grid-template-columns:1fr}
+#timeline{overflow:auto;border-radius:18px;background:white;border:1px solid #dbdad0;margin:12px 0;max-height:55vh}
+#timeline>div>div{display:flex;border-bottom:1px solid #ede9df}
+#timeline>div>div:first-child{position:sticky;top:0;background:#f6f2ea;z-index:3}
+#timeline b{position:sticky;left:0;background:#23473e;color:white;width:120px;flex:none;padding:12px;overflow-wrap:anywhere;z-index:2;font-size:14px;box-sizing:border-box}
+#timeline small{box-sizing:border-box;padding:10px}
+#timeline>div>div>div{position:relative;flex:1;background-image:linear-gradient(90deg,#ddd 1px,transparent 1px)}
+#timeline button{position:absolute;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0;min-width:0;box-sizing:border-box;padding:0 4px;font-size:13px;height:50px;background:#e6efe8;color:#20473d;border-radius:8px;border:0}
+#timeline button[data-state=confirmed]{background:#284e44;color:white}
+#timeline button[data-state=pending]{background:#ffd6ad;color:#653914}
+#timeline button:is([data-state=completed],[data-state=absent]){background:#efe9e0;color:#514d48}
+#timeline i{position:absolute;height:100%;width:2px;background:#bb5435;pointer-events:none}
+#timeline button:is(:hover,:focus),#board article:focus{outline:3px solid #a35a31;outline-offset:-3px}
+#scale input{max-width:240px;padding:0;accent-color:#245547}
 </style>
 <nav><a href="/home">Главная</a><a href="/booking">Записи</a><a href="/profile">Профиль</a></nav>
 <h1 id="heading"></h1><p role="status" id="msg"></p>
@@ -40,6 +53,7 @@ iframe{border:0;width:100%;height:330px;border-radius:20px}
 <div class="row"><label>Дата по Еревану<input id="date" type="date" required></label><button id="today">Сегодня</button><button id="update">Обновить</button></div>
 <div id="week"></div>
 <label>Мастер<select id="master"></select></label>
+<label id="scale" hidden><span>Масштаб расписания</span><input type="range" id="zoom" min="2" max="7" value="3"></label><div id="timeline" hidden></div>
 <div id="board"></div>
 <a id="openShift" href="/manage">Добавить смену</a> · <a id="openClients" href="/studio#clients">Клиенты</a>
 <dialog id="phoneBox"><strong id="chosen"></strong>
@@ -98,7 +112,7 @@ async function loadDay(){
  el('openShift').href='/manage?salon='+salon();
  el('openClients').href='/studio?salon='+salon()+'#clients';
  const date=el('date').value,turn=++sequence;
- el('board').replaceChildren();
+ el('board').replaceChildren();el('timeline').hidden=el('scale').hidden=true;entries=[];
  if(!date)return;
  const data=await api('list',{day:date});
  if(turn!==sequence)return;
@@ -115,7 +129,42 @@ async function loadDay(){
  if(entries.some(x=>x.master===prev))el('master').value=prev;
  draw();
 }
+function timeline(groups,labels){
+ const view=el('timeline'),offset=view.scrollLeft;
+ view.replaceChildren();view.hidden=!groups.size;el('scale').hidden=view.hidden;
+ if(!groups.size)return;
+ const unit=Number(el('zoom').value),midnight=Date.parse(el('date').value+'T00:00:00+04:00');
+ const rows=[...groups.values()].flat();
+ const hour=3600000;
+ const start=midnight+Math.floor((Math.min(...rows.map(r=>r.x.starts))-midnight)/hour)*hour;
+ const end=Math.ceil((Math.max(...rows.map(r=>r.x.ends))-start)/hour);
+ const grid=add(view,'div','');grid.style.width=(120+end*60*unit)+'px';
+ const head=add(grid,'div','');add(head,'b','Мастер');
+ for(let h=0;h<end;h++){
+  const mark=add(head,'small',clock(start+h*hour));mark.style.width=60*unit+'px';
+ }
+ for(const [master,slots] of groups){
+  const line=add(grid,'div','');add(line,'b',master);
+  const lane=add(line,'div','');lane.style.backgroundSize=60*unit+'px 100%';
+  const ends=[];
+  for(const {x,item} of slots){
+   let idx=ends.findIndex(t=>t<=x.starts);
+   if(idx<0)idx=ends.length;
+   ends[idx]=x.ends;
+   const label=clock(x.starts)+' · '+x.service+' · '+labels[x.status];
+   const slot=button(lane,label,()=>{item.focus({preventScroll:true});item.scrollIntoView({block:'center'})});
+   slot.title=label;slot.dataset.state=x.status;
+   Object.assign(slot.style,{left:(x.starts-start)/60000*unit+'px',top:idx*58+4+'px',width:Math.max(1,(x.ends-x.starts)/60000*unit-2)+'px'});
+  }
+  lane.style.height=ends.length*58+'px';
+  const now=Date.now();
+  if(now>=start&&now<start+end*hour)add(lane,'i','').style.left=(now-start)/60000*unit+'px';
+ }
+ view.scrollLeft=offset;
+}
+el('zoom').oninput=()=>{if(entries.length)draw()};
 function draw(){
+ const lanes=new Map();
  const board=el('board');board.replaceChildren();
  const labels={free:'Свободно',pending:'На подтверждении',confirmed:'Подтверждено',completed:'Завершено',absent:'Неявка'};
  const groups=new Map();
@@ -124,7 +173,9 @@ function draw(){
   if(!groups.has(x.master)){
    const col=add(board,'div','');groups.set(x.master,col);add(col,'h2',x.master);
   }
-  const item=add(groups.get(x.master),'article','');item.dataset.state=x.status;
+  const item=add(groups.get(x.master),'article','');item.dataset.state=x.status;item.tabIndex=-1;
+  if(!lanes.has(x.master))lanes.set(x.master,[]);
+  lanes.get(x.master).push({x,item});
   add(item,'strong',clock(x.starts)+' – '+clock(x.ends));
   add(item,'small',labels[x.status]);add(item,'p',x.service+' · '+x.price+' ֏');
   if(x.name||x.email)add(item,'p',[x.name,x.phone||x.email].filter(Boolean).join(' · '));
@@ -143,6 +194,7 @@ function draw(){
    });
   }
  }
+ timeline(lanes,labels);
  if(!board.children.length){
   const card=add(board,'article','');
   add(card,'p','На эту дату окон нет.');
@@ -309,7 +361,7 @@ async function init(){
  el(tab).hidden=false;
  await ({calendar:loadDay,nearby,chat:inbox,modules:settings})[tab]();
  if(tab==='chat'||tab==='calendar')setInterval(()=>{
-  if(document.hidden||el('phoneBox').open)return;
+  if(document.hidden||el('phoneBox').open||el('calendar').contains(document.activeElement))return;
   run(tab==='chat'?inbox:loadDay);
  },tab==='chat'?5000:30000);
 }

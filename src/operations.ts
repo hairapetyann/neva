@@ -56,7 +56,7 @@ export function operations(db:DatabaseSync,user:number,b:any):Reply{
   }
   if(stats){
    const days=[7,30,90,365].includes(b.days)?b.days:30;
-   const from=now-days*86400000;
+   const from=b.calendarDays===true?Math.floor((now+14400000)/86400000)*86400000-14400000-(days-1)*86400000:now-days*86400000;
    const rows=db.prepare(`SELECT o.master,o.service,coalesce(p.price,o.price) price,o.starts,o.ends,v.client,x.result,
     EXISTS(SELECT 1 FROM visits prev JOIN outcomes y ON y.visit=prev.id JOIN openings old ON old.id=prev.opening
      WHERE prev.client=v.client AND old.salon=o.salon AND y.result='completed' AND old.starts<o.starts) returningClient
@@ -72,6 +72,21 @@ export function operations(db:DatabaseSync,user:number,b:any):Reply{
     const minutes=(xs:any[])=>xs.reduce((n,r)=>n+r.ends-r.starts,0);
     return {name,completed:completed.length,total:sum(completed),occupancy:Math.round(100*minutes(group.filter(r=>r.client))/minutes(group))};
    });
+   if(owner&&b.calendarDays===true){
+    const daily=Array.from({length:days},(_,i)=>({starts:from+i*86400000,total:0,count:0}));
+    for(const row of done){
+     const bucket=daily[Math.floor((row.starts-from)/86400000)];
+     bucket.total+=Number(row.price);bucket.count++;
+    }
+    const rating=db.prepare(`SELECT count(*) n,round(avg(r.stars),1) stars FROM visible_reviews r
+     JOIN visits v ON v.id=r.visit JOIN openings o ON o.id=v.opening WHERE o.salon=? AND r.created BETWEEN ? AND ?`).get(salon,from,now);
+    const profile=db.prepare(`SELECT s.published,b.slug FROM showcases s LEFT JOIN salon_brand b ON b.salon=s.salon WHERE s.salon=?`).get(salon);
+    const available=db.prepare(`SELECT count(*) n FROM openings o WHERE salon=? AND starts>?
+     AND id NOT IN (SELECT opening FROM unavailable)
+     AND NOT EXISTS(SELECT 1 FROM visits v WHERE v.opening=o.id AND (v.status='confirmed' OR (v.status='pending' AND v.expires>?)))`).get(salon,now,now);
+    const channels=db.prepare('SELECT source,sum(views) views FROM channel_views WHERE salon=? AND day_start BETWEEN ? AND ? GROUP BY source').all(salon,from,now);
+    result.dashboard={daily,rating,profile,channels,available:available!.n};
+   }
    result.analytics={clients,repeat,completed:done.length,absent:rows.filter(x=>x.result==='absent').length,
     total:sum(done),average:done.length?Math.round(sum(done)/done.length):0,masters:split('master'),services:split('service')};
   }

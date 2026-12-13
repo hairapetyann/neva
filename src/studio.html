@@ -54,6 +54,7 @@ button,summary{cursor:pointer}button{background:#22303b;color:white}button:disab
 </section>
 <section id="clients" hidden>
 <label>Поиск по имени, телефону или почте<input id="search" type="search"></label>
+<label>Сегмент клиентов<select id="segment"><option value="all">Все клиенты</option><option value="repeat">Повторные клиенты</option><option value="lost">Без визитов 60 дней</option><option value="first">Один визит</option></select></label>
 <div id="customers"></div>
 </section>
 <section id="today" hidden>
@@ -195,6 +196,8 @@ function clients(){
   const person=rows[0];
   const detail=add(list,'details','');
   const done=rows.filter(v=>v.status==='completed');
+  const filter=el('segment').value;
+  if((filter==='first'&&done.length!==1)||(filter==='repeat'&&done.length<2)||(filter==='lost'&&(!done.length||done.some(v=>v.starts>Date.now()-60*86400000)||rows.some(v=>v.starts>Date.now()&&v.status==='confirmed')))){detail.remove();continue}
   add(add(detail,'summary',person.email),'span','Завершено: '+done.length+' · Услуги на '+money(done.reduce((sum,v)=>sum+v.price,0)));
   for(const row of rows)add(detail,'p',visitText(row));
   const note=add(add(detail,'label','Заметка салона'),'textarea','');
@@ -202,7 +205,7 @@ function clients(){
   note.maxLength=500;
   action(detail,'Сохранить заметку',()=>save({action:'note',client:person.client,note:note.value}));
  }
- if(!list.children.length)list.textContent=el('search').value.trim()?'По этому адресу клиентов не найдено.':'Клиенты появляются после подтверждения записи.';
+ if(!list.children.length)list.textContent=el('segment').value!=='all'?'Нет совпадений':el('search').value.trim()?'По этому адресу клиентов не найдено.':'Клиенты появляются после подтверждения записи.';
 }
 function visits(){
  const list=el('visits');
@@ -309,7 +312,7 @@ for(const id of ['employee','service']){
  };
  action(form,'Сбросить',()=>{form.reset();for(const input of form.querySelectorAll('input'))input.readOnly=false});
 }
-el('search').oninput=clients;
+el('segment').onchange=el('search').oninput=clients;
 el('salon').onchange=()=>{
  history.replaceState(null,'','/studio?salon='+branch()+location.hash);
  render();el('discountForm').reset();discountList()};

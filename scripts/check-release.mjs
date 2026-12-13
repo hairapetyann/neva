@@ -64,7 +64,7 @@ try{
   const session=cookie+'; neva_lang='+lang;
   const page=await (await get('/home',session)).text();
   class Node {
-   children=[];dataset={};classList={add(){}};
+   style={};replaceChildren(){this.children=[]}children=[];dataset={};classList={add(){}};
    append(child){if(child.parent)child.parent.children=child.parent.children.filter(c=>c!==child);child.parent=this;this.children.push(child)}
    prepend(child){this.children.unshift(child)}
    getAttribute(key){return this[key]}
@@ -73,8 +73,11 @@ try{
   const nodes={},node=id=>nodes[id]??=new Node();
   const document={getElementById:node,createElement:()=>new Node(),createElementNS:()=>new Node(),body:node('body'),querySelector:node,documentElement:{lang}};
   const script=page.split('<script>')[1].split('</script>')[0];
-  const context={document,location:{hash:''},window:{addEventListener(){}},fetch:(path,opts)=>get(path,session,opts?.headers)};
+  node('unit').value=salon;
+  const context={document,location:{hash:''},window:{addEventListener(){}},fetch:(path,opts)=>opts?.body?post(path,JSON.parse(opts.body),session):get(path,session,opts?.headers)};
   await runInNewContext(script.slice(0,script.lastIndexOf('start().catch'))+'start()',context);
+  await node('unit').onchange();
+  assert.equal(node('reportBody').children[0].children[2].children.length,7);
   const groups=node('tiles').children;
   assert.deepEqual(groups.map(g=>g.children.length-1),[4,5,4]);
   const links=groups.flatMap(g=>g.children.slice(1)).concat(node('metrics').children,node('agenda'),...node('next').children[0].children[1].children,node('salons').children[0].children.slice(2));
@@ -104,7 +107,9 @@ try{
  await call('modules',{module:'nearby',salon,action:'set',lat:40.17,lon:44.52});
  assert.equal((await call('modules',{module:'nearby',salon,action:'get'})).lon,44.52);
  await call('modules',{module:'chat',action:'list',workspace:'business'});
- await call('operations',{salon,action:'overview',days:30});
+ const info=await call('operations',{salon,action:'overview',days:30,calendarDays:true});
+ assert.equal(info.dashboard.daily.length,30);
+ assert.equal(info.dashboard.daily.reduce((n,x)=>n+x.total,0),info.analytics.total);
  await call('finance',{salon,action:'report',month:day.slice(0,7)});
  console.log('Owner dashboard links, branch editing and business APIs: OK');
  const setupPage=await get('/setup',cookie);
@@ -118,6 +123,13 @@ try{
  assert.equal((await call('setup',{slug:setup.slug,check:true})).available,true);
  const launch=await call('setup',setup);
  assert.equal(launch.created,4);
+ const taggedTarget=(await get('/b/test-iris?utm_source=telegram',personal)).headers.get('location');
+ assert.equal(taggedTarget,'/salon?id='+launch.salon+'&utm_source=telegram');
+ assert.equal((await get(taggedTarget,personal)).status,200);
+ const summary=await call('operations',{salon:launch.salon,action:'overview',days:7,calendarDays:true});
+ assert.deepEqual(summary.dashboard.channels,[{source:'telegram',views:1}]);
+ assert.equal(summary.dashboard.profile.slug,setup.slug);
+ assert.equal(summary.dashboard.available,4);
  assert.equal((await get('/b/test-iris',personal)).headers.get('location'),'/salon?id='+launch.salon);
  assert.equal((await get('/b/test-iris',cookie)).headers.get('location'),'/manage?salon='+launch.salon+'#preview');
  assert.equal((await post('/api/setup',setup,cookie)).status,409);
