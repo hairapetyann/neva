@@ -31,11 +31,16 @@
   for(const item of rows.slice(0,10)){
    const a=add(menu,'a','');
    a.className='offer';
-   const query=new URLSearchParams({salon:item.salon,master:item.staff_key,service:item.service});
-   a.href=item.listing?'/discover?listing='+item.listing:'/discover?'+query;
-   if(slots.has(item.serviceId)){
-    a.href='#book';
-    a.onclick=()=>{select.value=String(item.serviceId);showDates()};
+   a.href='#book';
+   a.onclick=()=>{
+    const listing=listings.find(x=>x.id===item.listing);
+    salon.value=String(item.listing||item.salon);
+    const index=listing?listing.services.findIndex(s=>s.service===item.service&&s.minutes===item.minutes&&s.price===item.price):item.serviceId;
+    chooseSalon(String(index));
+   };
+   if(!item.listing&&!slots.has(item.serviceId)){
+    a.onclick=null;
+    a.href='/discover?'+new URLSearchParams({salon:item.salon,master:item.staff_key,service:item.service});
    }
    add(a,'strong',item.service);
    add(a,'b',price(item.price));
@@ -64,6 +69,66 @@
    if(item.score&&item.total)add(card,'span',item.name+' · ★ '+item.score+' · '+reviews+' '+item.total);
   }
  }
+ const salon=by('visitSalon');
+ const [external,phoneOnly,book,call,direct,unavailable,reload]=({
+  ru:['Выберите услугу и время на странице салона в Emly.','Уточните дату и время по телефону салона.','Выбрать время в Emly ↗','Позвонить','Запись в салон','Салон ещё не открыл запись. Выберите другой салон или обновите расписание.','Обновить'],
+  hy:['Ընտրեք ծառայությունն ու ժամը սրահի Emly էջում։','Ամսաթիվը և ժամը ճշտեք հեռախոսով։','Ընտրել ժամը Emly-ում ↗','Զանգահարել','Այցի ամրագրում','Սրահը դեռ չի բացել ամրագրումը։ Ընտրեք այլ սրահ կամ թարմացրեք ժամանակացույցը։','Թարմացնել'],
+  en:['Select the service and time on the salon’s Emly page.','Call the salon to arrange the date and time.','Choose time on Emly ↗','Call','Book a visit','No times published. Choose another salon or refresh the schedule.','Refresh']
+ })[lang];
+ const nativeTitle=by('bookTitle').textContent;
+ const nativeText=by('bookHint').textContent;
+ const entry=()=>listings.find(s=>s.id===salon.value);
+ function setDatesVisible(visible){
+  by('dateLabel').hidden=date.hidden=!visible;
+  date.disabled=!visible;
+ }
+ function showExternal(s){
+  const box=by('choices'),offer=s.services[Number(select.value)];
+  box.replaceChildren();
+  by('bookTitle').textContent=direct;
+  by('bookHint').textContent=s.booking?external:phoneOnly;
+  add(box,'strong',price(offer.price)+' · '+offer.minutes+' '+min);
+  add(box,'small',s.address);
+  if(s.booking){
+   const link=add(box,'a',book);
+   link.href=s.booking;link.target='_blank';link.rel='noopener noreferrer';
+  }
+  add(box,'a',call+' '+s.phone).href='tel:'+s.phone;
+ }
+ function chooseSalon(preferred=''){
+  const listing=entry();
+  select.replaceChildren();
+  if(listing){
+   listing.services.forEach((s,i)=>select.add(new Option(s.service+' · '+price(s.price)+' · '+s.minutes+' '+min,String(i))));
+  }else{
+   for(const item of items.filter(x=>String(x.salon)===salon.value)){
+    select.add(new Option([item.service,item.master].join(' · '),item.serviceId));
+   }
+  }
+  select.disabled=!select.options.length;
+  if(select.disabled)select.add(new Option(unknown,''));
+  if([...select.options].some(o=>o.value===preferred))select.value=preferred;
+  showDates();
+ }
+ function buildSalons(){
+  const previous=salon.value,service=select.value,previousDay=date.value;
+  salon.replaceChildren();
+  const active=new Map();
+  for(const x of items)if(slots.has(x.serviceId))active.set(x.salon,x);
+  for(const x of active.values())salon.add(new Option(x.name+' · Néva',x.salon));
+  for(const s of listings)salon.add(new Option(s.name,s.id));
+  const others=new Map(items.map(x=>[x.salon,x]));
+  for(const x of others.values())if(!active.has(x.salon))salon.add(new Option(x.name,x.salon));
+  salon.disabled=!salon.options.length;
+  if([...salon.options].some(o=>o.value===previous))salon.value=previous;
+  chooseSalon(previous===salon.value?service:'');
+  if(!entry()&&previous===salon.value&&service===select.value&&[...date.options].some(o=>o.value===previousDay)){
+   date.value=previousDay;showTimes();
+  }
+ }
+ salon.onchange=()=>chooseSalon();
+ by('refreshTimes').textContent=reload;
+ by('refreshTimes').onclick=load;
  const current=()=>slots.get(Number(select.value))||[];
  function showTimes(){
   const box=by('choices');
@@ -77,15 +142,26 @@
   if(!box.children.length)box.textContent=none;
  }
  function showDates(){
-  const days=new Set(current().filter(x=>x.starts>Date.now()).map(x=>day.format(x.starts)));
   date.replaceChildren();
+  setDatesVisible(false);
+  by('refreshTimes').hidden=true;
+  const listing=entry();
+  if(listing)return showExternal(listing);
+  by('bookTitle').textContent=nativeTitle;
+  by('bookHint').textContent=nativeText;
+  if(!current().some(x=>x.starts>Date.now())){
+   by('refreshTimes').hidden=false;
+   by('choices').textContent=items.length?unavailable:empty;
+   by('bookHint').textContent=items.length?none:empty;
+   return;
+  }
+  setDatesVisible(true);
+  const days=new Set(current().filter(x=>x.starts>Date.now()).map(x=>day.format(x.starts)));
   for(const key of days)date.add(new Option(key,key));
-  date.disabled=!days.size;
-  if(!days.size)date.add(new Option('—',''));
   showTimes();
  }
  async function load(){
-  by('retry').hidden=true;
+  by('retry').hidden=true;by('refreshTimes').disabled=true;
   try{
    const res=await fetch('/api/directory',{cache:'no-store'});
    if(!res.ok)throw Error();
@@ -98,22 +174,15 @@
     if(!slots.has(slot.serviceId))slots.set(slot.serviceId,[]);
     slots.get(slot.serviceId).push(slot);
    }
-   const previous=select.value,previousDay=date.value;
-   select.replaceChildren();
-   for(const item of items.filter(x=>slots.has(x.serviceId))){
-    select.add(new Option([item.service,item.master,item.name].join(' · '),item.serviceId));
-   }
-   select.disabled=!select.options.length;
-   if(select.disabled)select.add(new Option(unknown,''));
-   if(slots.has(Number(previous)))select.value=previous;
-   showDates();
-   if(previous===select.value&&[...date.options].some(o=>o.value===previousDay)){date.value=previousDay;showTimes()}
+   items.sort((a,b)=>Number(slots.has(b.serviceId))-Number(slots.has(a.serviceId)));
+   buildSalons();
    showMenu();showPeople();loaded=true;
   }catch{
    loaded=false;by('retry').hidden=false;
    by('feedback').textContent=by('choices').textContent=by('people').textContent=error;
-   by('menu').replaceChildren();select.disabled=date.disabled=true;
-  }
+   by('menu').replaceChildren();salon.disabled=select.disabled=true;
+   setDatesVisible(false);by('refreshTimes').hidden=false;
+  }finally{by('refreshTimes').disabled=false}
  }
  tabs.forEach((button,i)=>button.onclick=()=>{
   filter=i;tabs.forEach((tab,j)=>tab.setAttribute('aria-pressed',String(i===j)));

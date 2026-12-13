@@ -189,6 +189,10 @@ function publicCard(salon){
  const source=node(box,'a','Прайс на Emly ↗');
  source.href=salon.source;source.target='_blank';source.rel='noopener noreferrer';
  source.append(' · '+salon.checked);
+ if(salon.booking){
+  const booking=node(box,'a','Записаться'+' · Emly ↗');
+  booking.href=salon.booking;booking.target='_blank';booking.rel='noopener noreferrer';booking.className='slot';
+ }
  node(box,'a','Позвонить'+' '+salon.phone).href='tel:'+salon.phone;
  box.lastElementChild.className='slot';
 }

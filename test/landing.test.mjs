@@ -10,11 +10,11 @@ class Element{
  setAttribute(key,value){this[key]=value}
 }
 const source=['beauty-services.js','landing.js'].map(file=>readFileSync('src/'+file,'utf8')).join('\n');
-async function setup(lang,services,slots,ok=true){
+async function setup(lang,services,slots,ok=true,listings=[]){
  const elements={},get=id=>elements[id]??=new Element();
  get('kinds').children=Array.from({length:5},()=>new Element());
  const document={documentElement:{lang},getElementById:get,createElement:()=>new Element(),querySelectorAll:()=>[]};
- const fetch=async()=>({ok,json:async()=>({services,slots,signedIn:false})});
+ const fetch=async()=>({ok,json:async()=>({services,slots,listings,signedIn:false})});
  class Option{constructor(text,value){this.text=text;this.value=String(value)}}
  runInNewContext(source,{document,fetch,Option,URLSearchParams,window:{addEventListener(){}}});
  await new Promise(resolve=>setImmediate(resolve));
@@ -38,4 +38,49 @@ test('No invented slots on missing inventory or network errors',async()=>{
  const get=await setup('ru',[service],[]);
  assert.equal(get('visitDay').disabled,true);assert.match(get('menu').children[0].href,/^\/discover/);
  assert.equal((await setup('ru',[],[],false))('retry').hidden,false);
+});
+import {yerevan} from '../src/yerevan.ts';
+for(const locale of ['ru','hy','en'])test('Booking block exposes all salon menus and real contact routes in '+locale,async()=>{
+ const listings=yerevan('neva_lang='+locale);
+ const get=await setup(locale,[],[],true,listings);
+ const salon=get('visitSalon'),treatment=get('treatment');
+ assert.equal(salon.options.length,10);
+ assert.equal(salon.disabled,false);
+ let total=0;
+ for(const listing of listings){
+  salon.value=listing.id;salon.onchange();
+  assert.equal(treatment.disabled,false);
+  assert.equal(treatment.options.length,6);
+  for(const option of treatment.options){
+   treatment.value=option.value;treatment.onchange();
+   const row=listing.services[Number(option.value)];
+   const choices=get('choices').children;
+   assert.equal(get('visitDay').hidden,true);
+   assert.equal(get('dateLabel').hidden,true);
+   assert.ok(choices[0].textContent.includes(row.price.toLocaleString(locale)));
+   assert.equal(choices[1].textContent,listing.address);
+   const links=choices.map(c=>c.href).filter(Boolean);
+   assert.deepEqual(links,[listing.booking,'tel:'+listing.phone].filter(Boolean));
+   total++;
+  }
+ }
+ assert.equal(total,60);
+ assert.equal(listings.filter(s=>s.booking).length,9);
+ for(const a of get('menu').children){
+  a.onclick();
+  assert.equal(a.href,'#book');
+  assert.ok(treatment.options[Number(treatment.value)].text.includes(a.children[0].textContent));
+ }
+});
+test('Switching back from direct booking restores only real times',async()=>{
+ const listings=yerevan(),slot={starts:Date.now()+3600000,price:5000,id:7,minutes:45,serviceId:2};
+ const get=await setup('ru',[service],[slot],true,listings);
+ const salon=get('visitSalon');
+ assert.equal(get('visitDay').hidden,false);
+ salon.value=listings[0].id;salon.onchange();
+ assert.ok(get('visitDay').hidden);
+ salon.value='1';salon.onchange();
+ assert.equal(get('visitDay').hidden,false);
+ assert.equal(get('choices').children.length,1);
+ assert.match(get('choices').children[0].href,/opening=7$/);
 });

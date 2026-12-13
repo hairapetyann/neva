@@ -159,7 +159,14 @@ body:has(dialog[open]){overflow:hidden}
 .choose,.person{padding:clamp(18px,3vw,32px);background:#fbf9f5;color:var(--ink);border-radius:22px;min-width:0}
 .choose select{font:16px system-ui;width:100%;color:inherit;background:white;border-radius:14px;border:1px solid #c0c9c8;padding:14px 10px;margin:7px 0 18px}
 .choose label,.person small{font-size:14px;color:#4c636d}
-#choices a{padding:10px 14px}
+#choices a{padding:10px 14px;text-align:center}
+#choices strong,#choices small{width:100%}
+#choices small{color:#4c636d;margin-bottom:6px}
+#choices a[target],#choices a[href^="tel:"]{width:100%}
+#choices a[target],#choices a[href^="tel:"]:first-of-type{background:#22303b;color:white}
+#choices a[target]:hover,#choices a[href^="tel:"]:first-of-type:hover{background:#83501e}
+#refreshTimes{display:block;color:var(--wine);text-decoration:underline}
+.choose select{overflow:hidden;text-overflow:ellipsis}
 .person{display:flex;flex-direction:column;gap:10px;border:1px solid #ded8ce}
 .person img{aspect-ratio:4/3;height:auto;border-radius:14px}
 .person span{color:var(--wine)}
@@ -247,9 +254,9 @@ footer a:hover{text-decoration:underline}
 <a href="#services" data-kind="1"><img src="/intro-hair.webp" loading="lazy" alt=""><span>Стрижка</span></a>
 <a href="#services" data-kind="2"><img src="/intro-nails.webp" loading="lazy" alt=""><span>Маникюр</span></a>
 </div></div></section>
-<section id="book" class="night band"><div class="wrap split"><div><div class="eyebrow">04　/　Néva</div><h2>Свободное время</h2><p>Время указано по Еревану. Салон подтвердит заявку после отправки.</p></div>
-<div class="choose"><label for="treatment">Услуга</label><select id="treatment" disabled></select><label for="visitDay">Дата</label><select id="visitDay" disabled></select>
-<div id="choices" aria-live="polite"></div><a href="/discover" class="more">Каталог услуг</a></div></div></section>
+<section id="book" class="night band"><div class="wrap split"><div><div class="eyebrow">04　/　Néva</div><h2 id="bookTitle">Свободное время</h2><p id="bookHint">Время указано по Еревану. Салон подтвердит заявку после отправки.</p></div>
+<div class="choose"><label for="visitSalon">Салон</label><select id="visitSalon" disabled></select><label for="treatment">Услуга</label><select id="treatment" disabled></select><label id="dateLabel" for="visitDay" hidden>Дата</label><select id="visitDay" disabled hidden></select>
+<div id="choices" aria-live="polite">Загружаем…</div><button id="refreshTimes" type="button" hidden>Обновить</button><a href="/discover" class="more">Каталог услуг</a></div></div></section>
 <section id="team" class="band"><div class="wrap"><div class="eyebrow">05　/　Néva</div><h2>Мастера</h2><div id="people"></div><a class="more" href="/discover">Каталог услуг</a></div></section>
 <section class="mist band" id="visit"><div class="wrap"><h2>Для бизнеса</h2><p>Добавьте услуги и откройте запись для клиентов.</p><button class="pill gold" id="businessJoin">Создать аккаунт</button></div></section>
 <footer><div class="wrap"><span class="brand">Néva</span><a href="#services">Услуги</a><a href="#team">Мастера</a><a href="#book">Записаться</a><a href="/recovery">Забыли пароль?</a><a href="#top">Наверх</a></div></footer>
