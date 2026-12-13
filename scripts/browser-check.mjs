@@ -28,6 +28,44 @@ let browser;
 try{
  browser=await chromium.launch({channel:'chrome'});
  const errors=[];
+ for(const width of [320,390,1024,1293,1440]){
+  const page=await browser.newPage({viewport:{width,height:850},reducedMotion:'reduce'});
+  page.setDefaultTimeout(7000);
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(base+'/');
+  for(const lang of ['hy','en','ru']){
+   await page.selectOption('#nevaLanguage',lang);
+   await page.locator('html[lang="'+lang+'"] #nevaLanguage').waitFor();
+   const mobile=width<=1210;
+   const menu=page.locator('#navToggle');
+   assert.equal(await menu.isVisible(),mobile);
+   const aligned=await page.locator('#topBar').evaluate(bar=>{
+    const nodes=[...bar.querySelectorAll('a,button,select')].filter(n=>n.offsetWidth);
+    const boxes=nodes.map(n=>n.getBoundingClientRect());
+    return boxes.every(b=>b.left>=0&&b.right<=innerWidth&&Math.abs(b.top+b.height/2-boxes[0].top-boxes[0].height/2)<2)
+      &&bar.scrollWidth<=bar.clientWidth+1;
+   });
+   assert.ok(aligned,'Header wrap or overflow at '+width+' '+lang);
+   for(const section of ['services','about','gallery','team','book']){
+    if(mobile)await menu.click();
+    await page.locator('#topNav a[href="#'+section+'"]').click();
+    await page.waitForURL(base+'/#'+section);
+    await page.locator('#'+section).waitFor();
+    await page.evaluate(()=>window.scrollTo(0,0));
+   }
+   if(mobile)await menu.click();
+   await page.click('#partner');
+   assert.ok(await page.locator('[value=business]').isChecked());
+   await page.keyboard.press('Escape');
+   await page.click('#signin');
+   assert.equal(await page.locator('#types').isVisible(),false);
+   await page.click('#dismiss');
+   await page.click('#join');
+   assert.ok(await page.locator('[value=client]').isChecked());
+   await page.click('#dismiss');
+  }
+  await page.close();
+ }
  for(const width of [360,1280]){
   const business=await browser.newPage({viewport:{width,height:850}});
   business.setDefaultTimeout(10000);

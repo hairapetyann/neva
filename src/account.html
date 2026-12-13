@@ -53,19 +53,28 @@ main{min-height:100vh;min-height:100svh;position:relative;isolation:isolate;over
 main:before{content:"";z-index:-1;background:linear-gradient(180deg,#211f1c44,transparent 27%,#1d242926),linear-gradient(90deg,#182328ad,#27292a88 44%,#301b1110 78%)}
 .bar,.welcome{width:min(1100px,88%);margin-inline:auto}
 .bar,.links,.actions,header,.field,.primary,.hintLine{display:flex;align-items:center}
-.bar{padding:18px 0;gap:24px;justify-content:space-between}
+.bar{padding:16px 0;gap:22px;justify-content:space-between;position:relative;z-index:5;white-space:nowrap;width:min(1220px,94%);line-height:1.2}
+.bar .brand,.bar .actions,.bar .links>*{flex:none}
+.bar .actions{flex-wrap:nowrap;gap:10px}
+.bar .pill{letter-spacing:.025em;text-transform:none;font-size:14px}
+#languageSlot{display:flex;align-items:center}
+#navToggle{display:none}
+.bar a,.bar button{display:inline-flex;align-items:center;min-height:44px}
+.bar .links{justify-content:space-evenly;flex:1}.bar .links button{font:inherit}
+.bar .links a,.bar .links button{position:relative}
+.bar .links :is(a,button):after{content:"";position:absolute;bottom:5px;left:0;right:0;height:1px;background:#ffd89e;transform:scaleX(0);transition:transform .25s ease}
+.bar .links :is(a,button):is(:hover,:focus-visible):after{transform:scaleX(1)}
 .brand{font:34px Georgia;letter-spacing:-1.7px;display:flex;gap:9px;align-items:center}
 .brand svg{width:27px;height:32px;color:#ffd89e}
-.links{gap:clamp(16px,2vw,34px);font-size:14px;font-weight:550}
+.links{gap:12px;font-size:clamp(13px,1vw,14px);font-weight:500}
 main a{color:inherit;text-decoration:none}
 .links a,.links button{padding:12px 0;text-shadow:0 1px 5px #0009}
-.links :hover{text-decoration:underline;text-underline-offset:6px}
-.bar .actions{gap:12px}
-#nevaLanguage{position:static!important;margin:0!important;cursor:pointer;min-width:0!important;background:#fffaf0db!important;border:0!important;color:#382e21!important;min-height:42px!important}
+
+#nevaLanguage{position:static!important;margin:0!important;cursor:pointer;min-width:0!important;background:#fffaf0db!important;border:0!important;color:#382e21!important;min-height:44px!important}
 .pill{display:inline-flex;justify-content:center;align-items:center;padding:0 26px;background:#fffbf5;color:#302a25;min-height:52px;border-radius:40px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;transition:transform .25s,background .25s}
 .gold{background:#f1bf7b;color:#322112}
 .pill:hover{transform:translateY(-3px);background:#ffe4ba}
-.bar .pill{min-height:44px;padding-inline:22px}
+.bar .pill{min-height:44px;padding-inline:19px}
 .welcome{position:relative;margin-block:auto;padding:clamp(44px,8vh,120px) 0 clamp(36px,7vh,110px)}
 .kicker,.edge{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#ffedcb;font-weight:600}
 .kicker{display:flex;align-items:center;gap:14px}
@@ -95,13 +104,13 @@ body:has(dialog[open]){overflow:hidden}
  dialog[open]{animation-duration:.3s}
 }
 @media(max-width:900px){
- .links{display:none}.scene{object-position:85% center}.edge{display:none}
+ .scene{object-position:85% center}.edge{display:none}
  .welcome h1{max-width:100%}.welcome p{max-width:70%}
  .categories a{padding:16px}
 }
 @media(max-width:640px){
- .bar,.welcome{width:90%}.bar{padding:12px 0;gap:6px}.brand{font-size:26px;gap:4px}.brand svg{width:19px}
- .bar .actions{gap:6px;flex-wrap:nowrap}.bar .pill{font-size:10px;padding-inline:13px;letter-spacing:0;text-transform:none;font-size:13px}
+ .welcome{width:90%}.bar{padding:10px 0;gap:6px}.brand{font-size:26px;gap:4px}.brand svg{width:19px}
+ .bar .actions{gap:6px}.bar .pill{padding-inline:11px;letter-spacing:0;font-size:13px}
  #nevaLanguage{max-width:100px!important;font-size:12px!important}
  .scene{object-position:90% center}
  main:before{background:linear-gradient(#19171055,transparent 19%,#261c167a 39%,#20201dd6 87%)}
@@ -160,12 +169,32 @@ footer .wrap{align-items:center;padding:42px 0;gap:12px 28px}
 footer .brand{margin-right:auto}
 footer a{padding-block:10px;font-size:14px}
 footer a:hover{text-decoration:underline}
-@media(max-width:900px){.links{display:flex;order:3;flex:1 0 100%;gap:20px;overflow:auto;white-space:nowrap;scrollbar-width:none}.bar{flex-wrap:wrap;row-gap:0}.links a,.links button{font-size:13px}.links{min-width:0;max-width:100%}#people{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1211px) and (max-width:1350px){.bar{gap:14px}.bar .pill{padding-inline:14px}}
+@media(max-width:1210px){
+ .bar{justify-content:flex-start}
+ .bar .actions{margin-left:auto}
+ #navToggle{display:inline-flex;align-items:center;justify-content:center;width:44px;flex:none;border:1px solid #fff7;border-radius:50%;background:#201b1844}
+ #navToggle[aria-expanded=true]{background:var(--ink)}
+ #navToggle[aria-expanded=true] path{d:path("M5 5L19 19M19 5L5 19")}
+ .bar .links{display:none;position:absolute;right:0;top:100%;width:min(340px,100%);background:#fcf8f3;color:var(--ink);border-radius:20px;box-shadow:0 14px 40px #22150733;padding:10px;gap:0;max-height:calc(100svh - 94px);overflow:auto}
+ .bar[data-open] .links{display:grid;grid-template-columns:100%}
+ .bar .links a,.bar .links button{text-shadow:none;padding:12px 16px;white-space:normal;border-radius:12px;font-size:16px;text-align:left}
+ .bar .links :is(a,button):is(:hover,:focus-visible){background:#f3e6d6;outline-color:var(--wine)}
+}
+@media(max-width:480px){
+ #nevaLanguage{width:58px!important;padding:4px!important}
+ .bar .brand{font-size:24px}
+}
+@media(max-width:375px){
+ .bar .brand svg{display:none}
+ .bar .pill{font-size:12px;padding-inline:8px}
+}
+@media(max-width:900px){#people{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){
  .landing .wrap{width:90%}.split,#menu,#people{grid-template-columns:100%}
  .filters{gap:6px}.filters button{padding:9px 12px;font-size:14px}
  .mosaic{grid-template-columns:1fr 1fr;gap:10px}.mosaic a:first-child{grid-column:1/-1;aspect-ratio:1.4}.mosaic span{padding:50px 10px 14px;font-size:17px}
- .arch{aspect-ratio:1.5}footer .brand{width:100%}.links{gap:16px}
+ .arch{aspect-ratio:1.5}footer .brand{width:100%}
  .welcome{padding-top:clamp(96px,17svh,190px)}
 }
 @media(prefers-reduced-motion:no-preference){
@@ -177,10 +206,10 @@ footer a:hover{text-decoration:underline}
 }
 </style><script defer src="/beauty-services.js"></script><script defer src="/landing.js"></script></head><body id="top"><main>
 <img class="scene" src="/welcome.webp" fetchpriority="high" alt="">
-<div class="bar">
-<div class="brand"><svg viewBox="0 0 28 32" aria-hidden="true"><path d="M4 30Q7 14 23 3M9 21Q0 17 4 7Q12 10 9 21M13 14Q13 3 25 2Q25 12 13 14M8 23Q15 15 24 19Q20 27 8 23"/></svg>Néva</div>
-<div class="links"><a href="#services">Услуги</a><a href="#about">От выбора до визита</a><a href="#gallery">Направления</a><a href="#team">Мастера</a><a href="#book">Запись</a><button id="partner">Для бизнеса</button></div>
-<div class="actions"><span id="languageSlot"></span><button class="pill gold" id="signin">Войти</button></div>
+<div class="bar" id="topBar">
+<a class="brand" href="#top"><svg viewBox="0 0 28 32" aria-hidden="true"><path d="M4 30Q7 14 23 3M9 21Q0 17 4 7Q12 10 9 21M13 14Q13 3 25 2Q25 12 13 14M8 23Q15 15 24 19Q20 27 8 23"/></svg>Néva</a>
+<nav class="links" id="topNav"><a href="#services">Услуги</a><a href="#about">Как это работает</a><a href="#gallery">Направления</a><a href="#team">Мастера</a><a href="#book">Записаться</a><button id="partner">Для бизнеса</button></nav>
+<div class="actions"><span id="languageSlot"></span><button class="pill gold" id="signin">Войти</button><button type="button" id="navToggle" aria-controls="topNav" aria-expanded="false" aria-label="Меню"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6H20M4 12H20M4 18H20"/></svg></button></div>
 </div>
 <section class="welcome">
 <div class="kicker">Красота и уход</div>
@@ -223,7 +252,7 @@ footer a:hover{text-decoration:underline}
 <div id="choices" aria-live="polite"></div><a href="/discover" class="more">Каталог услуг</a></div></div></section>
 <section id="team" class="band"><div class="wrap"><div class="eyebrow">05　/　Néva</div><h2>Мастера</h2><div id="people"></div><a class="more" href="/discover">Каталог услуг</a></div></section>
 <section class="mist band" id="visit"><div class="wrap"><h2>Для бизнеса</h2><p>Добавьте услуги и откройте запись для клиентов.</p><button class="pill gold" id="businessJoin">Создать аккаунт</button></div></section>
-<footer><div class="wrap"><span class="brand">Néva</span><a href="#services">Услуги</a><a href="#team">Мастера</a><a href="#book">Запись</a><a href="/recovery">Забыли пароль?</a><a href="#top">Наверх</a></div></footer>
+<footer><div class="wrap"><span class="brand">Néva</span><a href="#services">Услуги</a><a href="#team">Мастера</a><a href="#book">Записаться</a><a href="/recovery">Забыли пароль?</a><a href="#top">Наверх</a></div></footer>
 </div>
 <dialog id="auth" aria-labelledby="title">
 <section class="panel"><button type="button" id="dismiss" aria-label="Закрыть">×</button><header><h1 id="title">Регистрация</h1><button type="button" id="mode">Войти</button></header><p id="hint">Выберите мастера и удобное время для визита.</p><form id="form"><input type="hidden" id="ref" name="ref"><fieldset id="types"><legend>Тип аккаунта</legend><div class="roles"><label><input type="radio" name="accountType" value="client" required checked><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg> Клиент</label><label><input type="radio" name="accountType" value="business" required><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 11v10h16V11M2 10l3-7h14l3 7a3.4 3.4 0 0 1-6.7 0 3.4 3.4 0 0 1-6.6 0A3.4 3.4 0 0 1 2 10ZM10 21v-6h4v6"/></svg> Бизнес</label></div></fieldset>
@@ -233,7 +262,33 @@ footer a:hover{text-decoration:underline}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 const el=id=>document.getElementById(id);let login=false;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const bar=el('topBar'),toggle=el('navToggle'),nav=el('topNav');
+function showMenu(open,restore=false){
+ bar.toggleAttribute('data-open',open);
+ toggle.setAttribute('aria-expanded',String(open));
+ if(open)nav.querySelector('a').focus({preventScroll:true});
+ else if(restore)toggle.focus({preventScroll:true});
+}
+toggle.onclick=()=>showMenu(!bar.hasAttribute('data-open'));
+nav.addEventListener('click',e=>{
+ const a=e.target.closest('a');
+ if(!a)return;
+ showMenu(false);
+ const section=el(a.hash.slice(1));
+ if(section){section.setAttribute('tabindex','-1');section.focus({preventScroll:true})}
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&bar.hasAttribute('data-open'))showMenu(false,true);
+});
+document.addEventListener('click',e=>{
+ if(bar.hasAttribute('data-open')&&!nav.contains(e.target)&&!toggle.contains(e.target))showMenu(false);
+});
+bar.addEventListener('focusout',e=>{
+ if(e.relatedTarget&&!bar.contains(e.relatedTarget))showMenu(false);
+});
+matchMedia('(max-width:1210px)').addEventListener?.('change',()=>showMenu(false));
 function openAuth(signIn,business=false){
+ if(bar.hasAttribute('data-open'))showMenu(false,true);
  login=signIn;
  if(!login)el('form').elements.accountType.value=business?'business':'client';
  render();

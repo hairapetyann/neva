@@ -10,7 +10,16 @@
   location.reload();
  };
  const slot=document.getElementById('languageSlot');
- if(slot){slot.append(select);return;}
+ if(slot){
+  const compact=matchMedia('(max-width:480px)');
+  const labels=Array.from(select.options,o=>o.text);
+  const resize=()=>Array.from(select.options).forEach((o,i)=>{
+   o.text=compact.matches?o.value.toUpperCase():labels[i];
+   o.setAttribute('aria-label',labels[i]);
+  });
+  resize();compact.addEventListener?.('change',resize);
+  slot.append(select);return;
+ }
  const container=document.querySelector('nav,header');
  if(container)container.append(select);else document.body.prepend(select);
 })();

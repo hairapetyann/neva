@@ -1,4 +1,7 @@
 const dictionary=new Map<string,string[]>(`Главная|Գլխավոր|Home
+Записаться|Գրանցվել այցի|Book a visit
+Как это работает|Ինչպես է գործում|How it works
+Меню|Ցանկ|Menu
 Повторить|Կրկնել|Retry
 Наверх|Վերև|Back to top
 Время указано по Еревану. Салон подтвердит заявку после отправки.|Ժամերը նշված են Երևանի ժամանակով։ Սպասեք սրահի հաստատմանը։|Times are shown in Yerevan time. Wait for the salon to confirm your request.
