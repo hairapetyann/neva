@@ -28,7 +28,7 @@ button{background:#22303b;color:white;cursor:pointer}button:disabled{opacity:.55
 </form>
 <div id="gallery"></div>
 <h2>График работы</h2>
-<p id="empty" hidden>Добавьте мастера и услугу в кабинете салона.</p>
+<p id="empty" hidden>Добавьте мастера и услугу в кабинете салона. <a id="setupTeam" href="/studio">Мастера</a> · <a id="setupService" href="/studio">Услуги</a></p>
 <form id="shift">
 <label>Мастер и услуга<select id="service" required></select></label>
 <div class="row">
@@ -109,6 +109,7 @@ function render(){
  }
  const services=studio.services.filter(x=>x.salon===id&&!x.archived);
  el('empty').hidden=!!services.length;
+ el("setupTeam").href="/studio?salon="+id+"#team";el("setupService").href="/studio?salon="+id+"#services";
  el('shift').hidden=!services.length;
  el('service').replaceChildren(...services.map(x=>new Option(x.name+' · '+x.title+' · '+x.minutes+' мин · '+x.price+' ֏',x.id)));
  el('history').replaceChildren();
@@ -166,6 +167,8 @@ async function init(){
  if(!salons.salons.length)throw Error('Сначала создайте салон в аккаунте');
  info=details;studio=team;
  el('salon').replaceChildren(...salons.salons.map(x=>new Option(x.name+' · '+x.address,x.id)));
+ const selected=new URLSearchParams(location.search).get('salon');
+ if(Array.from(el('salon').options).some(o=>o.value===selected))el('salon').value=selected;
  el('first').min=el('last').min=new Date(Date.now()+14400000).toISOString().slice(0,10);
  document.querySelector('main').hidden=false;
  render();

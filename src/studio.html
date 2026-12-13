@@ -317,6 +317,8 @@ async function init(){
  if(!s.salons.length){el('message').textContent='Добавьте салон в разделе «Мой аккаунт».';return}
  data=studio;
  el('salon').replaceChildren(...s.salons.map(x=>new Option(x.name+' · '+x.address,x.id)));
+ const selected=new URLSearchParams(location.search).get('salon');
+ if(Array.from(el('salon').options).some(o=>o.value===selected))el('salon').value=selected;
  document.querySelector('main').hidden=false;
  const target=location.hash.slice(1);
  pane(['today','clients','report','services','discounts'].includes(target)?target:'team');render();

@@ -89,6 +89,9 @@ try{
   await business.fill('#salonForm [name=name]','New Studio '+width);
   await business.fill('#salonForm [name=address]','Ереван');
   await business.click('#salonForm button');
+  await business.waitForURL(/studio[?]salon=\d+#team$/);
+  await business.locator('#team').waitFor();
+  await business.click('#nevaDock [href="/home"]');
   await business.locator('#title').filter({hasText:'New Studio '+width}).waitFor();
   await business.locator('#nevaDock [href="/finance"]').waitFor();
   assert.ok(await business.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));

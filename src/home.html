@@ -100,10 +100,10 @@ body.client{background:#faf8f3;max-width:1650px;padding:0 clamp(16px,5vw,84px) 4
 .client .tile strong:after,.client .tile small{display:none}
 .client #extras{border-top:1px solid #ddd8cd;padding-top:16px}
 .client #extras>*{border:none;background:transparent;padding:10px}
-@media(min-width:1050px){
-.client header #nevaDock{position:static;transform:none;box-shadow:none;background:none;border:0;backdrop-filter:none;width:auto;gap:6px;margin-right:auto}
-.client header #nevaDock a{flex:auto;display:flex;align-items:center;gap:7px;padding:11px 16px;font:500 15px system-ui}
-.client header #nevaDock a[aria-current]{background:#22303b;color:white}
+@media(min-width:1180px){
+header #nevaDock{position:static;transform:none;box-shadow:none;background:none;border:0;backdrop-filter:none;width:auto;gap:6px;margin-right:auto}
+header #nevaDock a{flex:auto;display:flex;align-items:center;gap:7px;padding:11px 16px;font:500 15px system-ui}
+header #nevaDock a[aria-current]{background:#22303b;color:white}
 }
 @media(max-width:1049px){
 body.client{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
@@ -136,6 +136,24 @@ body.client{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
 .services img{transition:transform .6s}
 .services a:is(:hover,:focus-visible) img{transform:scale(1.07)}
 }
+body.owner{background:#faf8f3}
+.owner .hero{background:#22303b;color:#fff8eb;padding:30px 4%;border-radius:22px}
+.owner #caption{color:#f4d5a2}
+.owner h1{max-width:100%;margin-bottom:12px}
+.owner #agenda{background:#f2cb91;color:#22303b}
+.owner #metrics a:hover,.owner .tile:hover{outline:2px solid #bc864a}
+.owner header strong{margin-right:auto}
+.owner header{gap:8px}
+@media(min-width:1180px){.owner header #nevaDock a{padding:10px 12px;font-size:14px}}
+.owner #metrics a:after{content:"↗";position:absolute;right:12px;top:10px}
+.owner #metrics a{position:relative;padding-right:28px}
+.owner #branches summary{padding:8px 0;font-weight:600}
+.owner #salonForm{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:14px;margin-top:12px}
+.owner #salonForm label{margin:0;min-width:0}
+#salonError{color:#98351f;margin-top:10px}
+#salons p{padding:10px 0;border-bottom:1px solid #ddd8cd}
+#salons a{display:inline-block;margin-left:14px;text-decoration:underline}
+@media(max-width:850px){.owner #salonForm,.owner #metrics{grid-template-columns:1fr}.owner #metrics a{display:flex;align-items:center;justify-content:space-between;padding:10px 44px 10px 16px}.owner #metrics strong{font-size:20px}.owner .grid{grid-template-columns:1fr}}
 </style></head>
 <body>
 <header><strong>Néva</strong><span id="languageSlot"></span><button hidden id="switch"></button><button id="logout">Выйти</button></header>
@@ -153,12 +171,12 @@ body.client{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
 <div id="metrics"></div>
 <details id="branches"><summary id="branchTitle">Добавить салон</summary>
 <div id="salons"></div>
-<form id="salonForm"><label>Название салона<input name="name" required maxlength="100"></label><label>Адрес<input name="address" required maxlength="200"></label><button class="primary">Добавить салон</button></form>
+<form id="salonForm"><label>Название салона<input name="name" required maxlength="100"></label><label>Адрес<input name="address" required maxlength="200"></label><button class="primary">Добавить салон</button></form><p id="salonError" role="alert"></p>
 </details>
 </section>
 <h2 id="nextTitle">Ближайшая запись</h2><div id="next"></div>
 <h2 id="toolsTitle">Мои разделы</h2><div id="tiles" class="grid"></div>
-<div id="extras"><a class="pill" href="/staff">Кабинет мастера</a><a class="pill" href="/profile#help">Поддержка</a><a class="pill" id="admin" href="/admin" hidden>Администрирование</a>
+<div id="extras"><a class="pill" id="staffLink" href="/staff">Кабинет мастера</a><a class="pill" href="/profile#help">Поддержка</a><a class="pill" id="admin" href="/admin" hidden>Администрирование</a>
 <button id="connect" hidden>Подключить бизнес-профиль</button></div>
 </main>
 <script src="/beauty-services.js"></script>
@@ -264,8 +282,9 @@ async function start(){
  const now=Date.now();
  const rows=visits.filter(v=>business?v.managing:v.mine);
  const upcoming=rows.filter(v=>v.starts>now&&['confirmed','pending'].includes(v.status));
- el('switch').hidden=!owner;el('switch').textContent=business?'Я клиент':'Мой бизнес';
+ el('switch').hidden=!owner;el('switch').textContent=business?'Перейти в режим клиента':'Мой бизнес';
  el('switch').onclick=()=>{sessionStorage.setItem('nevaMode',business?'client':'business');location.reload()};
+ el('staffLink').hidden=!user.roles.includes('staff');
  el('connect').hidden=owner;el('admin').hidden=!user.roles.includes('admin');
  if(!business){
   document.body.classList.add('client');
@@ -284,26 +303,44 @@ async function start(){
  el('agenda').hidden=!business||!info.salons?.length;
  el('caption').textContent=(business?'Бизнес':'Клиент')+' · '+new Intl.DateTimeFormat(document.documentElement.lang,{weekday:'long',day:'numeric',month:'long',timeZone:'Asia/Yerevan'}).format(now);
  if(business){
+  document.body.classList.add('owner');
   const salons=info.salons;
   el('title').textContent=salons.length===1?salons[0].name:salons.length?'Мои салоны':'Добавьте первый салон';
   el('branchTitle').textContent=salons.length?'Салоны и адреса · '+salons.length:'Создать салон';
   el('branches').open=!salons.length;
-  for(const s of salons)add(el('salons'),'p',s.name+' · '+s.address);
+  for(const s of salons){
+   const row=add(el('salons'),'p',s.name+' · '+s.address);
+   add(row,'a','Мастера').href='/studio?salon='+s.id+'#team';
+   add(row,'a','Услуги').href='/studio?salon='+s.id+'#services';
+   add(row,'a','Смены и портфолио').href='/manage?salon='+s.id;
+  }
+  if(!salons.length){
+   for(const id of ['metrics','nextTitle','next','toolsTitle','tiles'])el(id).hidden=true;
+   el('branchTitle').textContent='Название и адрес салона';
+   add(el('branches'),'p','После создания салона добавьте мастера и услуги.');
+   document.querySelector('main').hidden=false;el('msg').textContent='';
+   return;
+  }
+  el('branches').open=location.hash==='#branches';
   const pending=upcoming.filter(v=>v.status==='pending').sort((a,b)=>a.expires-b.expires);
   const today=rows.filter(v=>day(v.starts)===day(now));
-  for(const [title,n,url] of [['Заявки',pending.length,'/booking#appointments'],['Сегодня',today.filter(v=>v.status==='confirmed').length,'/booking?today=1#appointments'],['Завершено сегодня',today.filter(v=>v.status==='completed').length,'/studio#today']]){
+  for(const [title,n,url] of [['Ждут ответа',pending.length,'/booking?queue=pending#appointments'],['Подтверждено на сегодня',today.filter(v=>v.status==='confirmed').length,'/booking?queue=confirmed#appointments'],['Завершено сегодня',today.filter(v=>v.status==='completed').length,'/booking?queue=completed#appointments']]){
    const a=link(el('metrics'),url,title);add(a,'strong',n);
   }
   el('nextTitle').textContent=pending.length?'Ждут ответа':'Ближайшие визиты';
   for(const row of (pending.length?pending:upcoming).slice(0,3))showVisit(row,true);
   if(!el('next').children.length)add(el('next'),'article',salons.length?'Предстоящих записей пока нет.':'Укажите название и адрес, затем добавьте мастера и услуги.');
   el('toolsTitle').textContent='Управление бизнесом';
+  el('agenda').href='/booking?queue=managed#appointments';
+  el('agenda').textContent='Записи салона';
   if(enabled.includes('calendar')){
-   el('agenda').href='/tools?tab=calendar';
+   el('agenda').href='/tools?tab=calendar';el('agenda').textContent='Открыть расписание';
    tile('/tools?tab=calendar','Календарь','Запись по телефону и расписание');
   }
   if(enabled.includes('nearby'))tile('/tools?tab=nearby','На карте','Координаты филиалов');
-  tile('/studio','Команда и услуги','Мастера, цены и скидки');
+  tile('/studio#team','Мастера','Добавить мастера или изменить профиль');
+  tile('/studio#services','Услуги','Настроить цены и длительность');
+  tile('/studio#discounts','Скидки','Настроить условия скидок');
   tile('/manage','Смены и портфолио','График и публикация салона');
   tile('/studio#clients','Клиенты','История визитов и заметки');
   tile('/operations','Работа салона','Склад, права, отпуска и показатели');
@@ -325,14 +362,17 @@ async function start(){
   tile('/booking#notices','Уведомления','Ответы и изменения');
 
  }
- tile('/operations?family=1','Семья и приглашения','Профили и реферальная ссылка');
+ if(!business)tile('/operations?family=1','Семья и приглашения','Профили и реферальная ссылка');
  if(enabled.includes('chat'))tile('/tools?tab=chat','Сообщения','Чаты по записям');
  document.querySelector('main').hidden=false;el('msg').textContent='';
 }
 el('salonForm').onsubmit=async e=>{
  e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;
- try{await request('/api/salons',Object.fromEntries(new FormData(e.target)));location.reload()}
- catch(error){el('msg').textContent=error.message;b.disabled=false}
+ el('salonError').textContent='';
+ try{
+  const salon=await request('/api/salons',Object.fromEntries(new FormData(e.target)));
+  location.assign('/studio?salon='+salon.id+'#team');
+ }catch(error){el('salonError').textContent=error.message;b.disabled=false}
 };
 el('connect').onclick=async()=>{
  if(!confirm('Подключить кабинет бизнеса к этому аккаунту?'))return;

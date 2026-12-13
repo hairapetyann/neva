@@ -32,8 +32,9 @@
  const dock=document.createElement('div');
  dock.id='nevaDock';dock.setAttribute('role','navigation');dock.setAttribute('aria-label',({hy:'Գլխավոր ցանկ',en:'Main menu'})[document.documentElement.lang]||'Главное меню');
  for(const [key,title] of links){
+  if(business&&!user.roles.includes('owner')&&!['home','profile'].includes(key))continue;
   const link=document.createElement('a');
-  link.href='/'+key;
+  link.href=business&&key==='booking'?'/booking?queue=managed#appointments':'/'+key;
   link.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[key]+'"/></svg>';
   const words={en:{home:'Home',discover:'Explore',booking:'Bookings',finance:'Finance',studio:'Salon',profile:'Profile'},hy:{home:'Գլխավոր',discover:'Որոնում',booking:'Այցեր',finance:'Ֆինանս',studio:'Սրահ',profile:'Պրոֆիլ'}};
   link.append(words[document.documentElement.lang]?.[key]||title);
@@ -41,6 +42,6 @@
   dock.append(link);
  }
  const slot=document.getElementById('languageSlot');
- if(!business&&slot&&location.pathname==='/home')slot.before(dock);
+ if(slot&&location.pathname==='/home')slot.before(dock);
  else document.body.append(dock);
 })().catch(()=>{});

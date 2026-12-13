@@ -1,4 +1,13 @@
 const dictionary=new Map<string,string[]>(`Главная|Գլխավոր|Home
+Перейти в режим клиента|Անցնել հաճախորդի ռեժիմի|Switch to client
+Название и адрес салона|Սրահի անունը և հասցեն|Salon name and address
+После создания салона добавьте мастера и услуги.|Սրահը ստեղծելուց հետո ավելացրեք մասնագետ և ծառայություններ։|After creating your salon, add a staff member and services.
+Подтверждено на сегодня|Այսօր հաստատված այցեր|Confirmed for today
+Записи салона|Սրահի այցեր|Salon bookings
+Все записи салона|Սրահի բոլոր այցերը|All salon bookings
+Добавить мастера или изменить профиль|Ավելացնել մասնագետ կամ խմբագրել պրոֆիլը|Add staff or edit a profile
+Настроить цены и длительность|Սահմանել գները և տևողությունը|Set prices and duration
+Настроить условия скидок|Սահմանել զեղչերի պայմանները|Set discount rules
 Время|Ժամանակ|Time
 для себя|քեզ համար|for yourself
 Ереван|Երևան|Yerevan
