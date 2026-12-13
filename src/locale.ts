@@ -1,4 +1,11 @@
 const dictionary=new Map<string,string[]>(`Главная|Գլխավոր|Home
+Повторить|Կրկնել|Retry
+Наверх|Վերև|Back to top
+Время указано по Еревану. Салон подтвердит заявку после отправки.|Ժամերը նշված են Երևանի ժամանակով։ Սպասեք սրահի հաստատմանը։|Times are shown in Yerevan time. Wait for the salon to confirm your request.
+Дождитесь подтверждения салона в разделе «Мои записи».|Սպասեք սրահի հաստատմանը «Իմ այցերը» բաժնում։|Check My bookings for the salon’s confirmation.
+Выберите время и отправьте заявку.|Ընտրեք հարմար ժամ և ուղարկեք հայտը։|Choose a time and send a request.
+Сравните цены и работы мастеров.|Համեմատեք գներն ու վարպետների աշխատանքները։|Compare prices and portfolios.
+От выбора до визита|Ընտրությունից մինչև այց|From search to appointment
 Закрыть|Փակել|Close
 Стрижка|Սանրվածք|Haircut
 Все услуги|Բոլոր ծառայությունները|All services

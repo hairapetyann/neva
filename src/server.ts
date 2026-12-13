@@ -45,7 +45,7 @@ export const server = createServer(async(req,res)=>{
     return reply(200,{ok:true});
    }catch{return reply(503,{ok:false})}
   }
-  if(req.method==='GET' && ['/month-view.js','/beauty-services.js'].includes(path)){
+  if(req.method==='GET' && ['/landing.js','/month-view.js','/beauty-services.js'].includes(path)){
    res.writeHead(200,{'Content-Type':'application/javascript;charset=utf-8'});
    res.end(readFileSync(new URL('.'+path,import.meta.url)));return;
   }

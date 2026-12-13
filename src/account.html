@@ -115,18 +115,78 @@ body:has(dialog[open]){overflow:hidden}
  .roles label{font-size:13px;gap:4px}.roles svg{width:16px}.panel h1{font-size:27px}
  .field{padding:0 10px;gap:6px}.field input{height:48px}form>label{margin-top:12px}
 }
-</style></head><body><main>
+.landing{overflow-wrap:anywhere}.landing .person{color:var(--ink)}.landing .offer small{grid-row:2}.landing .offer strong{min-width:0}
+.landing .wrap{width:min(1100px,88%);margin:auto}
+.landing .band{padding:clamp(52px,7vw,108px) 0}
+.landing h2{font:400 clamp(36px,4vw,62px)/1.09 Georgia,"Noto Serif Armenian",serif;letter-spacing:-.035em;margin:16px 0 30px;text-wrap:balance}
+.eyebrow{font:600 12px system-ui;letter-spacing:.24em;text-transform:uppercase;color:var(--wine)}
+.mist{background:#dde4e3}
+.night,.landing footer{background:var(--ink);color:var(--paper)}
+.night .eyebrow{color:#f1bf7b}
+.landing a{text-decoration:none;color:inherit}
+.landing .more{display:inline-flex;align-items:center;gap:12px;border-bottom:1px solid;margin-top:20px;min-height:44px;color:var(--wine)}
+.more:after,.offer:after{content:"↗"}
+.filters,#choices,footer .wrap{display:flex;flex-wrap:wrap;gap:10px}
+.filters button,#choices a,#retry{padding:10px 19px;border-radius:32px;border:1px solid #b9b4aa;font-size:15px}
+.filters button[aria-pressed=true],.filters button:hover,#choices a:hover{background:var(--ink);color:white}
+#menu,.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:6%}
+.split{align-items:center;gap:clamp(32px,6vw,84px)}
+.landing .offer{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px 14px;border-bottom:1px solid var(--line);padding:24px 0}
+.offer strong,.person strong{font:24px Georgia,serif}
+.offer b{color:var(--wine);font-weight:500;white-space:nowrap}
+.offer small{grid-column:1/-1;color:#4c636d}
+.offer:after{grid-column:3;grid-row:1}
+.offer:hover,.person:hover{color:var(--wine)}
+.landing img{display:block;min-width:0;width:100%;height:100%;object-fit:cover}
+.arch{overflow:hidden;aspect-ratio:1.05;border-radius:50% 50% 16px 16px}
+.landing ol{padding:0;list-style:none;counter-reset:step}
+.landing li{counter-increment:step;display:flex;align-items:center;gap:20px;padding:17px 0;border-bottom:1px solid #22303b26}
+.landing li:before{content:counter(step,decimal-leading-zero);font:italic 24px Georgia;color:var(--wine)}
+.mosaic,#people{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.mosaic{grid-template-columns:1.3fr 1fr 1fr;align-items:end}
+.mosaic a{display:block;position:relative;overflow:hidden;border-radius:20px;aspect-ratio:3/4}
+.mosaic a:first-child{border-radius:50% 50% 20px 20px/38% 38% 20px 20px}
+.mosaic span{position:absolute;inset:auto 0 0;padding:60px 18px 22px;color:#fff;background:linear-gradient(transparent,#1c1512cb);font:clamp(20px,2vw,30px) Georgia}
+.choose,.person{padding:clamp(18px,3vw,32px);background:#fbf9f5;color:var(--ink);border-radius:22px;min-width:0}
+.choose select{font:16px system-ui;width:100%;color:inherit;background:white;border-radius:14px;border:1px solid #c0c9c8;padding:14px 10px;margin:7px 0 18px}
+.choose label,.person small{font-size:14px;color:#4c636d}
+#choices a{padding:10px 14px}
+.person{display:flex;flex-direction:column;gap:10px;border:1px solid #ded8ce}
+.person img{aspect-ratio:4/3;height:auto;border-radius:14px}
+.person span{color:var(--wine)}
+#visit{text-align:center}
+#visit button{margin-top:12px}
+footer .wrap{align-items:center;padding:42px 0;gap:12px 28px}
+footer .brand{margin-right:auto}
+footer a{padding-block:10px;font-size:14px}
+footer a:hover{text-decoration:underline}
+@media(max-width:900px){.links{display:flex;order:3;flex:1 0 100%;gap:20px;overflow:auto;white-space:nowrap;scrollbar-width:none}.bar{flex-wrap:wrap;row-gap:0}.links a,.links button{font-size:13px}.links{min-width:0;max-width:100%}#people{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){
+ .landing .wrap{width:90%}.split,#menu,#people{grid-template-columns:100%}
+ .filters{gap:6px}.filters button{padding:9px 12px;font-size:14px}
+ .mosaic{grid-template-columns:1fr 1fr;gap:10px}.mosaic a:first-child{grid-column:1/-1;aspect-ratio:1.4}.mosaic span{padding:50px 10px 14px;font-size:17px}
+ .arch{aspect-ratio:1.5}footer .brand{width:100%}.links{gap:16px}
+ .welcome{padding-top:clamp(96px,17svh,190px)}
+}
+@media(prefers-reduced-motion:no-preference){
+ html{scroll-behavior:smooth}
+ .landing img{transition:transform .8s var(--ease)}.landing a:hover img{transform:scale(1.055)}
+ .landing .arriving{animation:arrive .72s var(--ease) backwards}
+ .person,.offer,.filters button{transition:transform .3s,color .3s,background .3s}
+ .person:hover,.offer:hover{transform:translateY(-3px)}
+}
+</style><script defer src="/beauty-services.js"></script><script defer src="/landing.js"></script></head><body id="top"><main>
 <img class="scene" src="/welcome.webp" fetchpriority="high" alt="">
 <div class="bar">
 <div class="brand"><svg viewBox="0 0 28 32" aria-hidden="true"><path d="M4 30Q7 14 23 3M9 21Q0 17 4 7Q12 10 9 21M13 14Q13 3 25 2Q25 12 13 14M8 23Q15 15 24 19Q20 27 8 23"/></svg>Néva</div>
-<div class="links"><a href="/discover">Услуги</a><a href="#directions">Направления</a><button id="partner">Для бизнеса</button></div>
+<div class="links"><a href="#services">Услуги</a><a href="#about">От выбора до визита</a><a href="#gallery">Направления</a><a href="#team">Мастера</a><a href="#book">Запись</a><button id="partner">Для бизнеса</button></div>
 <div class="actions"><span id="languageSlot"></span><button class="pill gold" id="signin">Войти</button></div>
 </div>
 <section class="welcome">
 <div class="kicker">Красота и уход</div>
 <h1>Ваше время.<em>Для себя.</em></h1>
 <p>Найдите мастера, сравните услуги и выберите удобное время для визита в Ереване.</p>
-<div class="actions"><button class="pill gold" id="join">Регистрация</button><a class="pill" href="/discover">Все услуги</a></div>
+<div class="actions"><button class="pill gold" id="join">Регистрация</button><a class="pill" href="#services">Все услуги</a></div>
 <span class="edge" aria-hidden="true">Néva　 /　 Yerevan</span>
 <div class="categories" id="directions">
 <a href="/discover?q=haircut"><b>01</b>Стрижка</a>
@@ -135,6 +195,36 @@ body:has(dialog[open]){overflow:hidden}
 <a href="/discover?q=massage"><b>04</b>Массаж и спа</a>
 </div>
 </section></main>
+<div class="landing">
+<section id="services" class="band">
+<div class="wrap">
+<div class="eyebrow">01　/　Néva</div>
+<h2>Выберите услугу</h2>
+<div class="filters" id="kinds"><button aria-pressed="true">Все</button><button aria-pressed="false">Стрижка</button><button aria-pressed="false">Маникюр</button><button aria-pressed="false">Уход за лицом</button><button aria-pressed="false">Массаж и спа</button></div>
+<p id="feedback" role="status">Загружаем…</p><button id="retry" hidden>Повторить</button>
+<div id="menu"></div>
+<a href="/discover" class="more">Все услуги</a>
+</div>
+</section>
+<section id="about" class="mist band">
+<div class="wrap split">
+<div class="arch"><img loading="lazy" src="/intro-spa.webp" alt=""></div>
+<div><div class="eyebrow">02　/　Néva</div><h2>От выбора до визита</h2>
+<ol><li>Сравните цены и работы мастеров.</li><li>Выберите время и отправьте заявку.</li><li>Дождитесь подтверждения салона в разделе «Мои записи».</li></ol><a class="more" href="#book">Выбрать время</a></div>
+</div></section>
+<section id="gallery" class="band"><div class="wrap"><div class="eyebrow">03　/　Néva</div><h2>Направления</h2>
+<div class="mosaic">
+<a href="#services" data-kind="3"><img src="/intro-face.webp" loading="lazy" alt=""><span>Уход за лицом</span></a>
+<a href="#services" data-kind="1"><img src="/intro-hair.webp" loading="lazy" alt=""><span>Стрижка</span></a>
+<a href="#services" data-kind="2"><img src="/intro-nails.webp" loading="lazy" alt=""><span>Маникюр</span></a>
+</div></div></section>
+<section id="book" class="night band"><div class="wrap split"><div><div class="eyebrow">04　/　Néva</div><h2>Свободное время</h2><p>Время указано по Еревану. Салон подтвердит заявку после отправки.</p></div>
+<div class="choose"><label for="treatment">Услуга</label><select id="treatment" disabled></select><label for="visitDay">Дата</label><select id="visitDay" disabled></select>
+<div id="choices" aria-live="polite"></div><a href="/discover" class="more">Каталог услуг</a></div></div></section>
+<section id="team" class="band"><div class="wrap"><div class="eyebrow">05　/　Néva</div><h2>Мастера</h2><div id="people"></div><a class="more" href="/discover">Каталог услуг</a></div></section>
+<section class="mist band" id="visit"><div class="wrap"><h2>Для бизнеса</h2><p>Добавьте услуги и откройте запись для клиентов.</p><button class="pill gold" id="businessJoin">Создать аккаунт</button></div></section>
+<footer><div class="wrap"><span class="brand">Néva</span><a href="#services">Услуги</a><a href="#team">Мастера</a><a href="#book">Запись</a><a href="/recovery">Забыли пароль?</a><a href="#top">Наверх</a></div></footer>
+</div>
 <dialog id="auth" aria-labelledby="title">
 <section class="panel"><button type="button" id="dismiss" aria-label="Закрыть">×</button><header><h1 id="title">Регистрация</h1><button type="button" id="mode">Войти</button></header><p id="hint">Выберите мастера и удобное время для визита.</p><form id="form"><input type="hidden" id="ref" name="ref"><fieldset id="types"><legend>Тип аккаунта</legend><div class="roles"><label><input type="radio" name="accountType" value="client" required checked><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg> Клиент</label><label><input type="radio" name="accountType" value="business" required><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 11v10h16V11M2 10l3-7h14l3 7a3.4 3.4 0 0 1-6.7 0 3.4 3.4 0 0 1-6.6 0A3.4 3.4 0 0 1 2 10ZM10 21v-6h4v6"/></svg> Бизнес</label></div></fieldset>
 <label>Электронная почта<span class="field"><i aria-hidden="true">@</i><input name="email" type="email" autocomplete="email" placeholder="name@example.com" required></span></label>
