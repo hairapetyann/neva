@@ -57,6 +57,6 @@
   dock.append(link);
  }
  const slot=document.getElementById('languageSlot');
- if(slot&&location.pathname==='/home')slot.before(dock);
+ if(slot&&['/home','/discover'].includes(location.pathname))slot.before(dock);
  else document.body.append(dock);
 })().catch(()=>{});

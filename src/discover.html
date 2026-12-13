@@ -8,63 +8,90 @@
 <title>Néva · Поиск услуг</title>
 <style>
 *{box-sizing:border-box}
-body{margin:auto;max-width:1150px;padding:0 5% 48px;background:#f4efe8;color:#22303b;font:16px/1.5 system-ui}
-header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
-header{padding:25px 0}header strong{font:42px Georgia;letter-spacing:-3px}
-a{color:#8a5a24;text-underline-offset:4px}
-h1{font:clamp(30px,5vw,52px)/1.1 Georgia;margin:0 0 22px}
-form{padding:clamp(16px,4vw,38px);background:linear-gradient(115deg,#dde4e3,#e6ddd0);border-radius:26px}
-input,select,button{font:inherit;color:inherit;min-width:0;border:1px solid #c0c9c8;background:#fbf9f5cc;border-radius:12px;padding:11px}
-input,select{width:100%}button{cursor:pointer}label{display:grid;font-size:14px;gap:5px}
-.filters,section{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
-.filters{margin:14px 0}section{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
-article{overflow-wrap:anywhere;border:1px solid #d9d5cb;border-radius:20px;background:white;overflow:hidden}
-img{width:100%;height:210px;object-fit:cover;display:block}
-.content{padding:20px}
-h2{font-size:22px;line-height:1.25;margin:12px 0}
-p{margin:8px 0 14px;color:#4c636d}
-.slot{display:block;text-decoration:none;background:#22303b;color:white;padding:12px 16px;border-radius:14px;margin:10px 0}
-summary{cursor:pointer;color:#8a5a24}#status{margin:20px 0}
 [hidden]{display:none!important}
-body{background:linear-gradient(#dde4e3,transparent 420px),#f4efe8;padding:0 clamp(14px,4vw,46px) 90px}
-header{padding:18px 0;gap:8px}header strong{font-size:36px}nav{gap:8px}
-nav a,.line button{padding:9px 14px;background:#fbf9f5cc;text-decoration:none;border-radius:24px;font-weight:550;font-size:14px}
-form{position:relative;isolation:isolate;overflow:hidden;border:1px solid #fbf9f599;background:#c0c9c8;box-shadow:0 12px 40px #22303b0a}
-form:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,#c0c9c8,#c0c9c8e6 60%,#e6ddd097),url(/neva-beauty.webp) right top/auto 220%}
-h1{letter-spacing:-.04em;margin:6px 0 20px}
-#query{font-size:17px;padding:15px 18px;border-radius:28px;background:#fbf9f5;border-color:transparent}
-.filters label{min-width:0;font-size:14px;font-weight:600}
-.filters input,.filters select{font-size:16px;font-weight:400;border:1px solid #fbf9f5aa}
-input,button,select,.slot{min-height:44px}
-#free{min-height:18px;width:18px!important;height:18px;accent-color:#8a5a24}
-#quick{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}
-#quick button{padding:8px 14px;border-radius:30px;font-size:14px;background:#fbf9f599;border:1px solid #fbf9f5}
-#quick button[aria-pressed=true]{background:#22303b;color:white;border-color:#22303b}
-#filters>.line{font-size:14px;gap:8px}#filters>.line label{background:#e6ddd0d9;padding:8px 12px;border-radius:22px}
-#status{font-size:14px;color:#4c636d}
-article{box-shadow:0 6px 28px #8a5a2408;display:flex;flex-direction:column}
-.content{flex:1;display:flex;flex-direction:column;gap:6px}
-.content h2{margin:6px 0;font-size:21px;letter-spacing:-.02em}
-.content .line a{font-weight:650;text-decoration:none}
-.content .line span{background:#e6ddd0;color:#8a5a24;border-radius:16px;padding:3px 9px;font-size:13px}
-.content>div:not(.line){color:#4c636d;font-size:15px;margin-bottom:10px}
-.slot{font-size:15px;text-align:center;margin:8px 0;border-radius:25px}
-.content>.slot{margin-top:auto}
-.slot:hover,button:hover{filter:brightness(1.09)}
-summary{padding:9px 0}
-.empty{grid-column:1/-1;padding:24px;align-items:start}
-.empty button{background:#22303b;color:white;border-radius:24px}
-:focus-visible{outline:3px solid #8a5a24;outline-offset:3px}
-@media(max-width:560px){
- .filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
- .filters label:last-child{grid-column:1/-1}
- .filters input,.filters select{padding:9px 6px}
- #filters>.line label{font-size:13px}
- nav a{font-size:13px;padding:10px}
- #quick button{padding:6px 10px;font-size:13px}
- .content{padding:16px}
+:root{--ink:#22303b;--line:#e6e1d9;--gold:#845321;--muted:#55646a}
+body{background:#faf8f3;color:var(--ink);margin:auto;max-width:1660px;padding:0 clamp(16px,4.5vw,80px) 70px;font:16px/1.48 system-ui,sans-serif;overflow-wrap:anywhere}
+header,nav,.line,.bar,.search,.identity,.topline,#quick,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.bar,.line,.topline{justify-content:space-between}
+header{min-height:78px;border-bottom:1px solid var(--line);padding:10px 0}
+.brand,h1,.externalTitle,dialog h2{font:normal 38px/1.15 Georgia,"Noto Serif Armenian",serif;letter-spacing:-.04em}
+.brand{margin-right:auto;text-decoration:none}
+button,select,input{font:inherit;color:inherit;min-width:0;max-width:100%;border:1px solid var(--line);background:white;border-radius:12px;padding:11px 14px}
+button,a,select,summary{cursor:pointer}
+button,nav a,.slot,summary,.actions a{font-size:14px;font-weight:550}
+a{color:var(--ink);text-underline-offset:4px}
+nav a,.slot,.actions a{text-decoration:none}
+button:hover,select:hover{border-color:#ac8759}
+a:hover,summary:hover{color:var(--gold)}
+:focus-visible{outline:3px solid #a7692e;outline-offset:3px}
+h1,h2,p,ul{margin:0}
+.topline{margin:32px 0 22px}
+h1{font-size:clamp(32px,3.3vw,54px)}
+.search{flex:1 1 380px;max-width:600px;background:white;border:1px solid #dbd6ce;border-radius:32px;padding:5px 12px 5px 20px;flex-wrap:nowrap}
+.search:focus-within{box-shadow:0 0 0 2px #ab7342}
+.search svg{flex:none}
+#query{width:100%;border:none;outline:none;padding:10px 0;background:none}
+#categories{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:32px}
+#categories button{isolation:isolate;position:relative;overflow:hidden;text-align:left;display:flex;align-items:end;justify-content:space-between;gap:6px;padding:clamp(14px,1.5vw,25px);min-height:clamp(112px,10vw,164px);background:#48322b;color:white;border:none;border-radius:18px;font:clamp(20px,1.8vw,30px)/1.15 Georgia,serif}
+#categories img,#categories button:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+#categories button:before{content:"";background:linear-gradient(transparent,#190b05cf);z-index:-1}
+#categories button:after{content:"↗";font:18px system-ui}
+#categories button[aria-pressed=true]{outline:3px solid #995f27;outline-offset:3px}
+#categories button[aria-pressed=true]:after{content:"✓"}
+.layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:clamp(20px,2.3vw,38px);align-items:start}
+#refine,article,dialog{border:1px solid var(--line);background:white;border-radius:20px;box-shadow:0 5px 20px #45321806}
+#refine{padding:18px}
+#refine summary{font-size:18px}
+#quick{margin:16px 0 0;gap:5px}
+#quick button{flex:1 1 auto;padding:9px 6px;font-size:13px;border-radius:25px}
+#quick [aria-pressed=true],.slot,.primary{background:var(--ink);color:white}
+#refine label{display:block;margin:16px 0;font-size:14px;font-weight:500}
+#limit{display:block;width:100%;margin-top:6px;font-size:16px}
+#refine .toggle{display:flex;align-items:center;gap:10px}
+#free{width:20px;height:20px;flex:none;accent-color:var(--ink)}
+#refine button[type=reset]{width:100%;background:#f6f3ed}
+.bar{margin:0 0 16px;gap:8px}
+#status,.address,.note,small{font-size:14px;color:var(--muted)}
+#sort{font-size:14px;max-width:100%}
+#results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch}
+#results>*{min-width:0}
+.externalTitle,.empty,#results>a{grid-column:1/-1}
+.externalTitle{font-size:30px}
+article{display:flex;flex-direction:column;overflow:hidden}
+.content,.empty,dialog{padding:clamp(16px,1.45vw,24px)}
+.content{display:flex;flex-direction:column;gap:12px;flex:1}
+article h2{font-size:19px;line-height:1.25;letter-spacing:-.025em}
+.identity{flex-wrap:nowrap;align-items:start;min-height:74px}
+.monogram{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:#f6e6d8;color:#734324;font:24px Georgia;flex:none}
+article:nth-child(3n) .monogram{background:#dde9e5;color:#254d43}
+article:nth-child(3n+1) .monogram{background:#f4dfe0;color:#753943}
+.address{margin-top:5px}
+ul{list-style:none;padding:0}
+li{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);gap:12px;padding:12px 0;font-size:14px}
+li b{white-space:nowrap;font-weight:600}
+li small{display:block;margin-top:3px;font-size:13px}
+.external .primary{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.primary:after{content:"↗"}
+.primary:hover,.slot:hover{background:#38524e;color:white}
+.slot,.actions a{display:block;padding:12px 15px;border-radius:12px;text-align:center}
+article img,.cover{width:100%;height:175px;object-fit:cover}
+.cover{background:url(/welcome.webp) center/cover}
+.kind0{background-image:url(/intro-hair.webp)}.kind1{background-image:url(/intro-nails.webp)}.kind2{background-image:url(/intro-face.webp)}.kind3{background-image:url(/intro-spa.webp)}
+details .slot,.empty button{margin-top:10px}
+dialog{width:min(540px,94vw);max-height:88dvh;color:inherit}
+dialog::backdrop{background:#13222e80;backdrop-filter:blur(5px)}
+dialog h2{font-size:30px;flex:1}body:has(dialog[open]){overflow:hidden}dialog .line{position:sticky;top:0;background:white;padding-bottom:10px}
+dialog ul{margin:18px 0}
+dialog .note{margin:10px 0}
+.actions{position:sticky;bottom:0;background:white;padding:12px 0 0;margin-top:12px}
+.actions a{flex:auto;border:1px solid var(--line)}
+@media(prefers-reduced-motion:no-preference){
+ #categories img,article,.primary{transition:transform .35s,box-shadow .3s,background .25s}
+ #categories button:is(:hover,:focus-visible) img{transform:scale(1.07)}
+ article:hover{box-shadow:0 9px 24px #48352a12;transform:translateY(-2px)}
+ dialog[open]{animation:enter .22s ease-out}
+ @keyframes enter{from{opacity:0;transform:translateY(14px)}}
 }
-
 #monthView{width:100%;max-width:540px;margin:16px auto;padding:clamp(8px,2vw,18px);border:1px solid #c0c9c8;border-radius:24px;background:white;color:#22303b}
 #monthView>div:first-child,#monthView footer{display:flex;align-items:center;justify-content:space-between;gap:4px}
 #monthView strong{font:500 18px system-ui;text-transform:capitalize;text-align:center}
@@ -79,41 +106,44 @@ summary{padding:9px 0}
 #monthView button:disabled{opacity:.45;cursor:default;text-decoration:none}
 #monthView button:focus-visible{outline:2px solid #8a5a24;outline-offset:0}
 
-body{max-width:1440px;background:#f4efe8;color:#22303b}
-h1{font:normal clamp(32px,4vw,50px)/1.15 Georgia}
-#quick button[aria-pressed=true],.slot{background:#22303b;color:white}
-.datePicker summary{cursor:pointer;padding:12px 0;color:#8a5a24}
-article{border-color:#c0c9c8;border-radius:24px}
-.cover{aspect-ratio:1.5;background:url(/neva-beauty.webp) 0 12%/200% auto}
-.kind1{background-position:100% 12%}.kind2{background-position:0 88%}.kind3{background-position:100% 88%}
-.plainCover{height:12px;background:#c0c9c8}
-
-.external ul{list-style:none;padding:0;margin:2px 0 10px}
-.external li{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #dfdbd3;font-size:15px}
-.external li b{white-space:nowrap;font-weight:600}
-.external small{display:block;color:#4c636d;margin-top:4px}
-.external>small:first-child{color:#825119;font-weight:600}
-.external .note{margin-top:auto}
-.external a:not(.slot){font-size:14px;color:#704713;padding:10px 0}
-.external .slot{margin-top:4px}
-#results .externalTitle{grid-column:1/-1;font:normal 30px Georgia,serif;margin:20px 0 0}
-</style>
-</head>
-<body>
-<header><strong>Néva</strong><nav><a hidden id="near" data-module="nearby" href="/tools?tab=nearby">Рядом</a><a href="/booking" id="visits" hidden>Мои записи</a><a href="/" id="account">Войти</a></nav></header>
+#monthView{padding:0;border:none}#monthView>div+div button{width:100%;padding:0}
+#monthView button{min-height:36px}
+#monthView footer{flex-wrap:wrap}
+@media(min-width:960px){
+ header #nevaDock{position:static;transform:none;box-shadow:none;backdrop-filter:none;background:none;border:none;margin-right:auto;width:auto;gap:5px}
+ header #nevaDock a{display:flex;align-items:center;gap:6px;padding:11px 14px;font-size:14px;flex:auto}
+ header #nevaDock a[aria-current]{background:var(--ink);color:white}
+}
+@media(max-width:1390px){#results{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1040px){.layout{grid-template-columns:minmax(0,1fr)}#refine{padding:14px}#monthView{max-width:380px}}
+@media(max-width:740px){
+ .topline{margin:22px 0 16px}.search{max-width:none;flex-basis:100%}
+ #categories{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:18px}
+ #categories button{min-height:95px;font-size:18px;padding:12px}
+ header{min-height:64px;gap:8px}.brand{font-size:32px}nav{gap:8px}nav a{font-size:13px}
+ #results{grid-template-columns:minmax(0,1fr);gap:12px}
+ .identity{min-height:0}
+ #sort{width:100%}
+ .externalTitle{font-size:26px}
+}
+</style></head><body>
+<header><a class="brand" href="/">Néva</a><nav><a hidden id="near" data-module="nearby" href="/tools?tab=nearby">Рядом</a><a href="/" id="account">Войти</a></nav><span id="languageSlot"></span></header>
 <form id="filters">
-<h1>Выберите услугу</h1>
-<input id="query" type="search" placeholder="Услуга, салон, мастер или адрес" aria-label="Поиск">
+<div class="topline"><h1>Выберите услугу</h1>
+<label class="search"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+<input id="query" type="search" placeholder="Услуга, салон, мастер или адрес" aria-label="Поиск"></label></div>
+<div id="categories"></div>
+<div class="layout">
+<details id="refine" open><summary>Фильтры</summary>
 <div id="quick"><button type="button" data-days="">Все даты</button><button type="button" data-days="0">Сегодня</button><button type="button" data-days="1">Завтра</button></div>
-<details class="datePicker"><summary>Календарь</summary><div id="monthView"></div></details><div class="filters">
-<label>Дата по Еревану<input type="date" id="day"></label>
+<input type="hidden" id="day"><div id="monthView"></div>
 <label>Цена до, ֏<input type="number" min="0" id="limit" placeholder="Любая"></label>
-<label>Сортировка<select id="sort"><option value="time">Ближайшее время</option><option value="price">Сначала дешевле</option><option value="score">По рейтингу</option></select></label>
-</div>
-<div class="line"><label style="display:flex;align-items:center"><input style="width:auto" type="checkbox" id="free"> Только со свободным временем</label><button type="reset">Сбросить</button></div>
-</form>
-<p role="status" id="status">Загружаем услуги…</p>
-<section id="results"></section>
+<label class="toggle"><input type="checkbox" id="free"> Только со свободным временем</label><button type="reset">Сбросить</button>
+</details>
+<main><div class="bar"><p role="status" id="status">Загружаем услуги…</p>
+<select id="sort" aria-label="Сортировка"><option value="time">Ближайшее время</option><option value="price">Сначала дешевле</option><option value="score">По рейтингу</option></select></div>
+<section id="results"></section></main></div></form>
+<dialog id="menu" aria-labelledby="menuName"><div class="line"><h2 id="menuName"></h2><button type="button" id="closeMenu" aria-label="Закрыть" autofocus>✕</button></div><div id="menuBody"></div></dialog>
 <script src="/month-view.js"></script>
 <script src="/beauty-services.js"></script>
 <script>
@@ -121,6 +151,7 @@ const el=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 const clock=new Intl.DateTimeFormat('ru',{timeZone:'Asia/Yerevan',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const localDay=ms=>new Date(ms+14400000).toISOString().slice(0,10);
+let openedListing=false;
 let services=[],listings=[],signedIn=false;
 const synonyms=[['маникюр','manicure','մատնահարդարում'],['стрижка','haircut','սանրվածք'],['педикюр','pedicure','ոտնահարդարում'],['окрашивание','coloring','ներկում'],['уход за лицом','facial','դեմքի խնամք'],['массаж','massage','մերսում']];
 function node(parent,tag,text){
@@ -171,36 +202,75 @@ function show(item){
   };
  }
 }
-function publicCard(salon){
- const card=node(el('results'),'article','');
- const box=node(card,'div','');
- box.className='content external';
- node(box,'small','Ереван · Запись напрямую');
- node(box,'h2',salon.name);
- node(box,'div',salon.address);
- const list=node(box,'ul','');
- for(const s of salon.offers){
+function priceList(parent,offers){
+ const list=node(parent,'ul','');
+ for(const s of offers){
   const row=node(list,'li','');
   const name=node(row,'span',s.service);
   node(name,'small',s.minutes+' мин');
   node(row,'b',s.price.toLocaleString(document.documentElement.lang)+' ֏');
  }
- node(box,'small','Уточните цену и время в салоне.').className='note';
+}
+function openMenu(salon){
+ const box=el('menuBody');
+ box.replaceChildren();
+ el('menuName').textContent=salon.name;
+ node(box,'p',salon.address).className='address';
+ const full=[...salon.offers,...salon.services.filter(s=>!salon.offers.includes(s))];
+ priceList(box,full);
+ node(box,'p','Уточните цену и время в салоне.').className='note';
  const source=node(box,'a','Прайс на Emly ↗');
  source.href=salon.source;source.target='_blank';source.rel='noopener noreferrer';
  source.append(' · '+salon.checked);
+ const actions=node(box,'div','');actions.className='actions';
  if(salon.booking){
-  const booking=node(box,'a','Записаться'+' · Emly ↗');
+  const booking=node(actions,'a','Записаться'+' · Emly ↗');
   booking.href=salon.booking;booking.target='_blank';booking.rel='noopener noreferrer';booking.className='slot';
  }
- node(box,'a','Позвонить'+' '+salon.phone).href='tel:'+salon.phone;
- box.lastElementChild.className='slot';
+ node(actions,'a','Позвонить'+' '+salon.phone).href='tel:'+salon.phone;
+ el('menu').showModal();el('menu').scrollTop=0;
 }
+el('closeMenu').onclick=()=>el('menu').close();
+function publicCard(salon){
+ const card=node(el('results'),'article','');
+ const box=node(card,'div','');
+ box.className='content external';
+ const identity=node(box,'div','');identity.className='identity';
+ const mark=node(identity,'span',salon.name.charAt(0).toUpperCase());
+ mark.className='monogram';mark.setAttribute('aria-hidden','true');
+ const title=node(identity,'div','');
+ node(title,'h2',salon.name);
+ node(title,'p',salon.address).className='address';
+ priceList(box,salon.offers.slice(0,2));
+ const action=node(box,'button','Прайс и запись'+' ('+salon.services.length+')');
+ action.className='primary';action.type='button';
+ action.setAttribute('aria-label',action.textContent+' · '+salon.name);
+ action.onclick=()=>openMenu(salon);
+}
+const categories=beautyNames[document.documentElement.lang]||beautyNames.ru;
+categories.forEach((label,i)=>{
+ const b=node(el('categories'),'button','');b.type='button';
+ const img=node(b,'img','');img.alt='';img.src='/intro-'+['hair','nails','face','spa'][i]+'.webp';
+ node(b,'span',label);
+ b.onclick=()=>{
+  if(params.has('listing')||params.has('salon')||params.has('master')){
+   for(const key of ['listing','salon','master'])params.delete(key);
+   history.replaceState(null,'','/discover');
+  }
+  el('query').value=b.getAttribute('aria-pressed')==='true'?'':label;
+  draw();
+ };
+});
+const compact=matchMedia('(max-width:1040px)');
+el('refine').open=!compact.matches;
+compact.addEventListener?.('change',()=>{el('refine').open=!compact.matches});
 function draw(){
  const query=el('query').value.toLowerCase().trim();
  const terms=synonyms.find(group=>group.includes(query))||[query];
+ for(const b of el('categories').children)b.setAttribute('aria-pressed',String(terms.includes(b.textContent.toLowerCase())));
  const day=el('day').value;
  for(const b of el('quick').children)b.setAttribute('aria-pressed',String(day===(b.dataset.days===''?'':localDay(Date.now()+Number(b.dataset.days)*86400000))));
+ el('refine').querySelector('summary').textContent='Фильтры'+(day?' · '+new Date(day+'T12:00:00Z').toLocaleDateString(document.documentElement.lang,{timeZone:'Asia/Yerevan',day:'numeric',month:'short'}):'');
  const max=el('limit').value===''?Infinity:Number(el('limit').value);
  const rows=[], freeDays=new Set();
  for(const item of services){
@@ -218,7 +288,8 @@ function draw(){
  }
  monthView(el('monthView'),day,key=>freeDays.has(key),key=>{
   el('day').value=key;draw();
-  el('monthView').querySelector('[data-day="'+key+'"]').focus({preventScroll:true});
+  if(compact.matches){el('refine').open=false;el('refine').querySelector('summary').focus()}
+  else el('monthView').querySelector('[data-day="'+key+'"]')?.focus({preventScroll:true});
  });
  const order=el('sort').value;
  rows.sort((a,b)=>order==='price'?a.cost-b.cost:order==='score'?b.score-a.score||a.first-b.first:a.first-b.first);
@@ -231,13 +302,23 @@ function draw(){
  if(external.length){
   node(el('results'),'h2','Салоны Еревана').className='externalTitle';
   external.forEach(publicCard);
-  if(params.has('listing'))node(el('results'),'a','Показать все услуги').href='/discover';
+  if(params.has('listing')){
+   node(el('results'),'a','Показать все услуги').href='/discover';
+   if(!openedListing){openedListing=true;openMenu(external[0])}
+  }
  }
  if(!count){
   const box=node(el('results'),'article','');
   box.className='empty';
   node(box,'h2',day||el('free').checked?'Нет доступных окон':'Измените условия поиска');
-  node(box,'button','Показать все услуги').onclick=()=>location.assign('/discover');
+  if(day||el('free').checked)node(box,'p','Для прямой записи уточните время в салоне.');
+  const reset=node(box,'button',day||el('free').checked?'Все даты':'Показать все услуги');
+  reset.type='button';
+  reset.onclick=()=>{
+   if(day||el('free').checked){
+    el('day').value='';el('free').checked=false;draw();
+   }else el('filters').reset();
+  };
 
  }
 }
@@ -247,8 +328,9 @@ async function load(){
  const data=await response.json();
  listings=data.listings||[];
  signedIn=data.signedIn;
- el('account').textContent=signedIn?'Аккаунт':'Войти';
- el('visits').hidden=el('near').hidden=!signedIn;
+ el('account').hidden=signedIn;
+ el('near').hidden=!signedIn;
+ document.querySelector('.brand').href=signedIn?'/home':'/';
  const grouped=new Map();
  for(const slot of data.slots){
   if(!grouped.has(slot.serviceId))grouped.set(slot.serviceId,[]);
@@ -258,14 +340,20 @@ async function load(){
  draw();
 }
 el('query').value=params.get('service')||params.get('q')||'';
-el('day').min=localDay(Date.now());
+
 for(const b of el('quick').children)b.onclick=()=>{
  el('day').value=b.dataset.days===''?'':localDay(Date.now()+Number(b.dataset.days)*86400000);
  draw();
 };
 el('filters').oninput=draw;
 el('filters').onsubmit=e=>{e.preventDefault();draw()};
-el('filters').onreset=()=>location.assign('/discover');
+el('filters').onreset=e=>{
+ e.preventDefault();
+ for(const key of ['q','service','salon','master','listing'])params.delete(key);
+ history.replaceState(null,'','/discover');
+ el('query').value=el('day').value=el('limit').value='';
+ el('sort').value='time';el('free').checked=false;draw();
+};
 function refresh(){load().catch(()=>{el('status').textContent='Каталог недоступен. Обновите страницу.'})}
 window.addEventListener('pageshow',refresh);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});

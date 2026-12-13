@@ -1,4 +1,7 @@
 const dictionary=new Map<string,string[]>(`Главная|Գլխավոր|Home
+Фильтры|Զտիչներ|Filters
+Прайс и запись|Գներ և գրանցում|Prices and booking
+Для прямой записи уточните время в салоне.|Անմիջական գրանցման համար ժամը ճշտեք սրահից։|Contact the salon directly for availability.
 Перейти в режим клиента|Անցնել հաճախորդի ռեժիմի|Switch to client
 Название и адрес салона|Սրահի անունը և հասցեն|Salon name and address
 После создания салона добавьте мастера и услуги.|Սրահը ստեղծելուց հետո ավելացրեք մասնագետ և ծառայություններ։|After creating your salon, add a staff member and services.
