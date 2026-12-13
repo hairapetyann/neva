@@ -33,11 +33,16 @@ try{
   business.setDefaultTimeout(10000);
   business.on('pageerror',error=>{errors.push(error.message);console.error(error.message)});
   await business.goto(base+'/');
-  assert.equal(await business.locator('a[href="/discover"]').count(),0);
+  assert.equal(await business.locator('#auth').isVisible(),false);
+  await business.locator('.scene').evaluate(img=>img.decode());
   for(const [code,label] of [['hy','Գրանցում'],['en','Sign up'],['ru','Регистрация']]){
+   if(await business.locator('#auth').isVisible())await business.click('#dismiss');
    await business.selectOption('#nevaLanguage',code);
+   await business.click('#join');
    await business.locator('#title').filter({hasText:label}).waitFor();
   }
+  await business.click('#dismiss');
+  await business.click('#join');
   await business.check('[value=business]');
   await business.fill('[name=email]','business'+width+'@example.test');
   await business.fill('[name=password]','example-test-password');

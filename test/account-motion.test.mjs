@@ -8,43 +8,41 @@ function element(){
  const node={style:{},classList:{toggle(k,v){node[k]=v}},setAttribute(k,v){this[k]=v},getAttribute(k){return this[k]},addEventListener(k,fn){this[k]=fn},querySelector(){return this}};
  return node;
 }
-function setup(lang,reduced){
+function setup(lang,search=''){
  const html=localize(source,'neva_lang='+lang);
- const dots=[...html.matchAll(/aria-label="([^"]+)" aria-pressed="(?:true|false)"/g)].map(m=>Object.assign(element(),{'aria-label':m[1]}));
- const photos=dots.map(element),nodes={},get=id=>nodes[id]??=element();
- get('.story').querySelectorAll=s=>s==='.photo'?photos:dots;
+ const nodes={},get=id=>nodes[id]??=element();
  get('form').elements={password:element(),accountType:{value:'client'}};
- let tick=null;
- const context={document:{getElementById:get,querySelector:get,addEventListener(){}},location:{search:''},URLSearchParams,navigator:{},matchMedia:()=>({matches:reduced}),setTimeout:fn=>tick=fn,clearTimeout:()=>tick=null,fetch:()=>new Promise(()=>{})};
+ get('auth').showModal=()=>get('auth').open=true;
+ get('auth').close=()=>get('auth').open=false;
+ const context={document:{getElementById:get,querySelector:get},location:{search},URLSearchParams,navigator:{},matchMedia:()=>({matches:true}),fetch:()=>new Promise(()=>{})};
  runInNewContext(html.split('<script>')[1].split('</script>')[0],context);
- return {get,dots,photos,timer:()=>tick};
+ return get;
 }
-for(const lang of ['ru','hy','en'])test('Account interactions in '+lang,()=>{
- const {get,dots,photos,timer}=setup(lang,false);
- assert.equal(dots.length,4);
- timer()();assert.equal(photos[1].active,true);
- get('.panel').focusin();assert.equal(timer(),null);
- dots[2].onclick();assert.equal(photos[2].active,true);
- dots[1].onclick();assert.equal(dots[1]['aria-pressed'],'true');
- dots[1].onclick();assert.ok(timer());
+for(const lang of ['ru','hy','en'])test('Welcome page and account forms in '+lang,()=>{
+ const get=setup(lang);
+ assert.ok(!get('auth').open);
+ get('join').onclick();
+ assert.ok(get('auth').open);
+ assert.equal(get('form').elements.accountType.value,'client');
  const before=get('hint').textContent;
- get('form').elements.accountType.value='business';
- get('types').onchange();assert.notEqual(get('hint').textContent,before);
+ get('dismiss').onclick();
+ assert.ok(!get('auth').open);
+ get('partner').onclick();
+ assert.equal(get('form').elements.accountType.value,'business');
+ assert.notEqual(get('hint').textContent,before);
  get('mode').onclick();assert.equal(get('types').disabled,true);
  get('mode').onclick();assert.equal(get('types').disabled,false);
  get('form').elements.password.oninput({target:{value:'123456789012'}});
  assert.equal(get('meter').done,true);
- assert.equal(setup(lang,true).timer(),null);
+ get('dismiss').onclick();get('signin').onclick();
+ assert.equal(get('types').disabled,true);
+ assert.ok(setup(lang,'?opening=12&service=1')('auth').open);
+ assert.ok(setup(lang,'?login')('types').disabled);
+ assert.ok(setup(lang,'?ref=invite')('auth').open);
 });
-
-test('Registration uses four individual photos without round controls',()=>{
+test('Welcome photo and service links',()=>{
+ assert.match(source,/src="\/welcome.webp"/);
+ assert.equal(readFileSync('src/welcome.webp').toString('ascii',8,12),'WEBP');
+ assert.equal(source.match(/href="\/discover\?q=/g).length,4);
  assert.doesNotMatch(source,/class="round"|id="(?:motion|prev|next)"|neva-beauty.webp/);
- const photos=[...source.matchAll(/src="(\/intro-[a-z]+\.webp)"/g)];
- assert.equal(photos.length,4);
- for(const [,path] of photos){
-  const data=readFileSync('src'+path);
-  assert.equal(data.toString('ascii',8,12),'WEBP');
-  assert.ok((data.readUInt16LE(26)&16383)>=1100);
-  assert.ok((data.readUInt16LE(28)&16383)>=1400);
- }
 });

@@ -1,4 +1,13 @@
 const dictionary=new Map<string,string[]>(`Главная|Գլխավոր|Home
+Закрыть|Փակել|Close
+Стрижка|Սանրվածք|Haircut
+Все услуги|Բոլոր ծառայությունները|All services
+Найдите мастера, сравните услуги и выберите удобное время для визита в Ереване.|Գտեք մասնագետ, համեմատեք ծառայությունները և ընտրեք այցի հարմար ժամ Երևանում։|Find a specialist, compare services and choose a convenient time for your visit in Yerevan.
+Для себя.|Ձեզ համար։|Just for you.
+Ваше время.|Ձեր ժամանակը։|Your time.
+Красота и уход|Գեղեցկություն և խնամք|Beauty and care
+Для бизнеса|Բիզնեսի համար|For businesses
+Направления|Ուղղություններ|Categories
 Услуги красоты|Գեղեցկության ծառայություններ|Beauty services
 Уход за лицом|Դեմքի խնամք|Facials
 Уход за волосами|Մազերի խնամք|Hair care

@@ -49,7 +49,7 @@ export const server = createServer(async(req,res)=>{
    res.writeHead(200,{'Content-Type':'application/javascript;charset=utf-8'});
    res.end(readFileSync(new URL('.'+path,import.meta.url)));return;
   }
-  if(req.method==='GET' && ['/intro-face.webp','/intro-hair.webp','/intro-nails.webp','/intro-spa.webp'].includes(path)){
+  if(req.method==='GET' && ['/welcome.webp','/intro-face.webp','/intro-hair.webp','/intro-nails.webp','/intro-spa.webp'].includes(path)){
    res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'public,max-age=86400'});
    res.end(readFileSync(new URL('.'+path,import.meta.url)));return;
   }

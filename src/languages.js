@@ -9,11 +9,8 @@
   document.cookie='neva_lang='+select.value+'; Path=/; Max-Age=31536000; SameSite=Lax';
   location.reload();
  };
- if(document.querySelector('.panel header')){
-  const main=document.querySelector('main');
-  main.style.paddingBottom='84px';select.style.position='absolute';select.style.bottom='18px';
-  main.append(select);return;
- }
+ const slot=document.getElementById('languageSlot');
+ if(slot){slot.append(select);return;}
  const container=document.querySelector('nav,header');
  if(container)container.append(select);else document.body.prepend(select);
 })();
