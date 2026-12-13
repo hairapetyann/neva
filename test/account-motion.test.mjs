@@ -24,9 +24,9 @@ for(const lang of ['ru','hy','en'])test('Account interactions in '+lang,()=>{
  assert.equal(dots.length,4);
  timer()();assert.equal(photos[1].active,true);
  get('.panel').focusin();assert.equal(timer(),null);
- get('next').onclick();assert.equal(photos[2].active,true);
- get('prev').onclick();assert.equal(dots[1]['aria-pressed'],'true');
- get('motion').onclick();assert.ok(timer());
+ dots[2].onclick();assert.equal(photos[2].active,true);
+ dots[1].onclick();assert.equal(dots[1]['aria-pressed'],'true');
+ dots[1].onclick();assert.ok(timer());
  const before=get('hint').textContent;
  get('form').elements.accountType.value='business';
  get('types').onchange();assert.notEqual(get('hint').textContent,before);
@@ -35,4 +35,16 @@ for(const lang of ['ru','hy','en'])test('Account interactions in '+lang,()=>{
  get('form').elements.password.oninput({target:{value:'123456789012'}});
  assert.equal(get('meter').done,true);
  assert.equal(setup(lang,true).timer(),null);
+});
+
+test('Registration uses four individual photos without round controls',()=>{
+ assert.doesNotMatch(source,/class="round"|id="(?:motion|prev|next)"|neva-beauty.webp/);
+ const photos=[...source.matchAll(/src="(\/intro-[a-z]+\.webp)"/g)];
+ assert.equal(photos.length,4);
+ for(const [,path] of photos){
+  const data=readFileSync('src'+path);
+  assert.equal(data.toString('ascii',8,12),'WEBP');
+  assert.ok((data.readUInt16LE(26)&16383)>=1100);
+  assert.ok((data.readUInt16LE(28)&16383)>=1400);
+ }
 });

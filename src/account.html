@@ -14,24 +14,17 @@ main{display:grid;grid-template-columns:52% 48%;min-height:100vh;min-height:100s
 .photo,.story:after{position:absolute;inset:0;z-index:-2;pointer-events:none}
 .photo{opacity:0;transition:opacity 1.15s ease;overflow:hidden}
 .photo.active{opacity:1}
-.photo:before{content:"";position:absolute;left:50%;top:50%;width:100%;height:100%;background-image:url(/neva-beauty.webp);background-size:200% 200%;transform:translate(-50%,-50%) scale(1.015)}
-.story{container-type:size}
-@supports(width:1cqh){.photo:before{width:max(101cqw,101cqh);height:max(101cqw,101cqh)}}
-.photo:nth-child(1):before{background-position:left bottom}
-.photo:nth-child(2):before{background-position:left top}
-.photo:nth-child(3):before{background-position:right top}
-.photo:nth-child(4):before{background-position:right bottom}
+.photo{width:100%;height:100%;object-fit:cover;object-position:50% 45%}
+.photo:first-child{object-position:50% 34%}
 .story:after{content:"";z-index:-1;background:linear-gradient(180deg,#230f0866,transparent 32%,transparent 44%,#210f09cb)}
 .brand,h1,.caption{font-family:Georgia,'Times New Roman',serif;font-weight:400;letter-spacing:-.045em;line-height:1.03}
 .brand{font-size:clamp(44px,5vw,84px)}
 .caption{font-size:clamp(42px,4.6vw,92px);max-width:14em;text-wrap:balance;overflow-wrap:anywhere}
-.controls,.steps,.round,header,.field,.primary,.hintLine{display:flex;align-items:center}
+.controls,.steps,header,.field,.primary,.hintLine{display:flex;align-items:center}
 .controls{gap:10px;margin-top:34px}
-.round{border:1px solid #ffffff90;color:white;background:#2a120c33;justify-content:center;border-radius:50%;width:44px;flex:none;transition:background .25s}
 .story :focus-visible{outline-color:white}
-.round:hover{background:#ffffff38}
 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.steps{gap:5px;flex:1;margin-right:6%;max-width:330px}
+.steps{gap:5px;flex:1;max-width:330px}
 .steps button{flex:1;position:relative;min-width:24px}
 .steps button:before,.steps button:after{content:"";height:3px;position:absolute;border-radius:4px;top:50%;left:0;right:0;background:#ffffff59}
 .steps button:after{background:white;transform:scaleX(0);transform-origin:left}
@@ -73,11 +66,11 @@ form>label{display:block;margin-top:18px}
 #message:empty{margin:0}
 #nevaLanguage{top:16px;bottom:auto!important;right:3vw;min-height:42px!important;position:absolute!important;z-index:3;cursor:pointer}
 @keyframes spin{to{transform:rotate(360deg)}}
-@keyframes zoom{from{transform:translate(-50%,-50%) scale(1.09)}to{transform:translate(-50%,-50%) scale(1.015)}}
+@keyframes zoom{from{transform:scale(1.035)}to{transform:scale(1)}}
 @keyframes arrive{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:no-preference){
- .active:before{animation:zoom 8s ease-out both}
- .story.still .photo:before{animation-play-state:paused}.photo:not(.active):before{animation:none}
+ .photo.active{animation:zoom 8s ease-out both}
+ .story.still .photo{animation-play-state:paused}
  .story:not(.still) .steps [aria-pressed=true]:after{animation:progress 7s linear both}
  @keyframes progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
  .brand,.panel header,#hint,fieldset,form>label,.primary{animation:arrive .58s var(--ease) backwards}
@@ -87,15 +80,18 @@ form>label{display:block;margin-top:18px}
  main{display:block}
  .story{height:260px;height:clamp(215px,32svh,350px);padding:20px 6% 34px}
  .brand{font-size:42px}.caption{font-size:clamp(26px,6.3vw,40px);max-width:100%}
- .controls{margin:4px 0 0;gap:6px}.steps{margin-right:auto;max-width:42%}
- .round{width:44px}.panel{margin:-24px 0 0;background:var(--paper);width:100%;padding:26px max(6vw,calc((100% - 480px)/2)) calc(26px + env(safe-area-inset-bottom));border-radius:26px 26px 0 0}
+ .controls{margin:4px 0 0;gap:6px}.steps{max-width:230px}
+ .panel{margin:-24px 0 0;background:var(--paper);width:100%;padding:26px max(6vw,calc((100% - 480px)/2)) calc(26px + env(safe-area-inset-bottom));border-radius:26px 26px 0 0}
  #nevaLanguage{top:14px;right:6%}#hint{margin-bottom:14px;min-height:0}header{margin-bottom:10px}
  form>label{margin-top:14px}.field input{height:48px}.primary{min-height:52px;margin-top:16px}
 }
 @media(max-width:390px){.roles label{font-size:13px;gap:4px}.roles svg{width:16px}.field{padding:0 12px;gap:6px}h1{font-size:28px}.panel{padding-inline:16px}.controls{gap:3px}.caption{font-size:23px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
 </style></head><body><main><section class="story still" aria-label="Услуги красоты">
-<div class="photo active"></div><div class="photo"></div><div class="photo"></div><div class="photo"></div>
+<img class="photo active" src="/intro-face.webp" width="1122" height="1402" alt="" fetchpriority="high">
+<img class="photo" src="/intro-hair.webp" width="1122" height="1402" alt="" fetchpriority="low">
+<img class="photo" src="/intro-nails.webp" width="1122" height="1402" alt="" fetchpriority="low">
+<img class="photo" src="/intro-spa.webp" width="1122" height="1402" alt="" fetchpriority="low">
 <div class="brand">Néva</div>
 <div>
 <div class="caption">Уход за лицом</div>
@@ -106,9 +102,6 @@ form>label{display:block;margin-top:18px}
 <button type="button" aria-label="Маникюр" aria-pressed="false"></button>
 <button type="button" aria-label="Массаж и спа" aria-pressed="false"></button>
 </div>
-<button class="round" type="button" id="motion" aria-label="Пауза"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></button>
-<button class="round" type="button" id="prev" aria-label="Предыдущее фото"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
-<button class="round" type="button" id="next" aria-label="Следующее фото"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
 </div></div></section>
 <section class="panel"><header><h1 id="title">Регистрация</h1><button type="button" id="mode">Войти</button></header><p id="hint">Выберите мастера и удобное время для визита.</p><form id="form"><input type="hidden" id="ref" name="ref"><fieldset id="types"><legend>Тип аккаунта</legend><div class="roles"><label><input type="radio" name="accountType" value="client" required checked><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg> Клиент</label><label><input type="radio" name="accountType" value="business" required><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 11v10h16V11M2 10l3-7h14l3 7a3.4 3.4 0 0 1-6.7 0 3.4 3.4 0 0 1-6.6 0A3.4 3.4 0 0 1 2 10ZM10 21v-6h4v6"/></svg> Бизнес</label></div></fieldset>
 <label>Электронная почта<span class="field"><i aria-hidden="true">@</i><input name="email" type="email" autocomplete="email" placeholder="name@example.com" required></span></label>
@@ -128,8 +121,6 @@ function playback(on){
  clearTimeout(timer);
  playing=on;
  story.classList.toggle('still',!playing);
- el('motion').setAttribute('aria-label',playing?'Пауза':'Воспроизвести');
- el('motion').querySelector('path').setAttribute('d',playing?'M9 5v14M15 5v14':'M7 4l12 8-12 8Z');
  if(playing)timer=setTimeout(()=>slide(frame+1,true),7000);
 }
 function slide(index,auto=false){
@@ -143,10 +134,7 @@ function slide(index,auto=false){
  reveal(caption);
  playback(auto);
 }
-dots.forEach((dot,i)=>dot.onclick=()=>slide(i));
-el('prev').onclick=()=>slide(frame-1);
-el('next').onclick=()=>slide(frame+1);
-el('motion').onclick=()=>playback(!playing);
+dots.forEach((dot,i)=>dot.onclick=()=>i===frame?playback(!playing):slide(i));
 let touch;
 story.addEventListener('touchstart',e=>{touch=e.touches[0]},{passive:true});
 story.addEventListener('touchend',e=>{
