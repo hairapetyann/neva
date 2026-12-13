@@ -1,4 +1,11 @@
 const dictionary=new Map<string,string[]>(`Главная|Գլխավոր|Home
+Измените условия поиска|Փոխեք որոնման պայմանները|Try a different search
+Нет доступных окон|Ազատ ժամեր չկան|No available times
+Салоны Еревана|Երևանի սրահներ|Yerevan salons
+Позвонить|Զանգահարել|Call
+Прайс на Emly ↗|Գնացուցակ Emly-ում ↗|Prices on Emly ↗
+Уточните цену и время в салоне.|Ճշտեք գինը և ժամը սրահում։|Confirm prices and times with the salon.
+Ереван · Запись напрямую|Երևան · Ուղիղ կապ սրահի հետ|Yerevan · Book directly
 Записаться|Գրանցվել այցի|Book a visit
 Как это работает|Ինչպես է գործում|How it works
 Меню|Ցանկ|Menu

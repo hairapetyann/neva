@@ -17,24 +17,29 @@
   return child;
  };
  const tabs=[...by('kinds').children],select=by('treatment'),date=by('visitDay');
- let items=[],filter=0,slots=new Map(),signedIn=false,loaded=false;
+ let items=[],listings=[],filter=0,slots=new Map(),signedIn=false,loaded=false;
  function showMenu(){
   const menu=by('menu');
   menu.replaceChildren();
   const rows=items.filter(item=>!filter||serviceKind(item)===filter-1);
-  by('feedback').textContent=rows.length?'':items.length?noMatch:empty;
-  for(const item of rows.slice(0,8)){
+  const publicRows=listings.map(salon=>{
+   const offer=salon.services.find(s=>!filter||s.kind===filter-1);
+   return offer&&{...offer,name:salon.name,listing:salon.id};
+  }).filter(Boolean);
+  rows.push(...publicRows);
+  by('feedback').textContent=rows.length?'':items.length||listings.length?noMatch:empty;
+  for(const item of rows.slice(0,10)){
    const a=add(menu,'a','');
    a.className='offer';
    const query=new URLSearchParams({salon:item.salon,master:item.staff_key,service:item.service});
-   a.href='/discover?'+query;
+   a.href=item.listing?'/discover?listing='+item.listing:'/discover?'+query;
    if(slots.has(item.serviceId)){
     a.href='#book';
     a.onclick=()=>{select.value=String(item.serviceId);showDates()};
    }
    add(a,'strong',item.service);
    add(a,'b',price(item.price));
-   add(a,'small',[item.minutes+' '+min,item.name,item.master].join(' · '));
+   add(a,'small',[item.minutes+' '+min,item.name,item.master].filter(Boolean).join(' · '));
   }
  }
  function showPeople(){
@@ -85,7 +90,7 @@
    const res=await fetch('/api/directory',{cache:'no-store'});
    if(!res.ok)throw Error();
    const data=await res.json();
-   items=data.services;
+   items=data.services;listings=data.listings||[];
    signedIn=data.signedIn;
    slots=new Map();
    for(const slot of data.slots){

@@ -11,6 +11,7 @@ import {deliver} from './reminders.ts';
 import {mailProvider} from './mail.ts';
 import {staff} from './staff.ts';
 import {publicSalon} from './salon.ts';
+import {yerevan} from './yerevan.ts';
 import {directory} from './directory.ts';
 import {booking} from './booking.ts';
 import {recover} from './recovery.ts';
@@ -89,7 +90,9 @@ export const server = createServer(async(req,res)=>{
   }
   if(req.method==='GET' && path==='/api/directory'){
    const account=db.prepare('SELECT account FROM sessions WHERE token=? AND expires>?').get(digest(token),Date.now());
-   return reply(200,directory(db,Number(account?.account||0)));
+   const data=directory(db,Number(account?.account||0));
+   res.setHeader('Cache-Control','private, no-store');
+   return reply(200,{...data,listings:yerevan(req.headers.cookie,data.services)});
   }
   const salonMatch=path?.match(/^\/api\/public\/(\d+)$/);
   if(req.method==='GET' && salonMatch){

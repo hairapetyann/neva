@@ -87,6 +87,16 @@ article{border-color:#c0c9c8;border-radius:24px}
 .cover{aspect-ratio:1.5;background:url(/neva-beauty.webp) 0 12%/200% auto}
 .kind1{background-position:100% 12%}.kind2{background-position:0 88%}.kind3{background-position:100% 88%}
 .plainCover{height:12px;background:#c0c9c8}
+
+.external ul{list-style:none;padding:0;margin:2px 0 10px}
+.external li{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #dfdbd3;font-size:15px}
+.external li b{white-space:nowrap;font-weight:600}
+.external small{display:block;color:#4c636d;margin-top:4px}
+.external>small:first-child{color:#825119;font-weight:600}
+.external .note{margin-top:auto}
+.external a:not(.slot){font-size:14px;color:#704713;padding:10px 0}
+.external .slot{margin-top:4px}
+#results .externalTitle{grid-column:1/-1;font:normal 30px Georgia,serif;margin:20px 0 0}
 </style>
 </head>
 <body>
@@ -111,7 +121,7 @@ const el=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 const clock=new Intl.DateTimeFormat('ru',{timeZone:'Asia/Yerevan',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const localDay=ms=>new Date(ms+14400000).toISOString().slice(0,10);
-let services=[],signedIn=false;
+let services=[],listings=[],signedIn=false;
 const synonyms=[['маникюр','manicure','մատնահարդարում'],['стрижка','haircut','սանրվածք'],['педикюр','pedicure','ոտնահարդարում'],['окрашивание','coloring','ներկում'],['уход за лицом','facial','դեմքի խնամք'],['массаж','massage','մերսում']];
 function node(parent,tag,text){
  const item=document.createElement(tag);
@@ -161,6 +171,27 @@ function show(item){
   };
  }
 }
+function publicCard(salon){
+ const card=node(el('results'),'article','');
+ const box=node(card,'div','');
+ box.className='content external';
+ node(box,'small','Ереван · Запись напрямую');
+ node(box,'h2',salon.name);
+ node(box,'div',salon.address);
+ const list=node(box,'ul','');
+ for(const s of salon.offers){
+  const row=node(list,'li','');
+  const name=node(row,'span',s.service);
+  node(name,'small',s.minutes+' мин');
+  node(row,'b',s.price.toLocaleString(document.documentElement.lang)+' ֏');
+ }
+ node(box,'small','Уточните цену и время в салоне.').className='note';
+ const source=node(box,'a','Прайс на Emly ↗');
+ source.href=salon.source;source.target='_blank';source.rel='noopener noreferrer';
+ source.append(' · '+salon.checked);
+ node(box,'a','Позвонить'+' '+salon.phone).href='tel:'+salon.phone;
+ box.lastElementChild.className='slot';
+}
 function draw(){
  const query=el('query').value.toLowerCase().trim();
  const terms=synonyms.find(group=>group.includes(query))||[query];
@@ -169,6 +200,7 @@ function draw(){
  const max=el('limit').value===''?Infinity:Number(el('limit').value);
  const rows=[], freeDays=new Set();
  for(const item of services){
+  if(params.has('listing'))continue;
   if(params.has('salon')&&String(item.salon)!==params.get('salon'))continue;
   if(params.has('master')&&item.staff_key!==params.get('master'))continue;
   const haystack=[item.name,item.master,item.specialty,item.address,item.service].join(' ').toLowerCase();
@@ -187,20 +219,29 @@ function draw(){
  const order=el('sort').value;
  rows.sort((a,b)=>order==='price'?a.cost-b.cost:order==='score'?b.score-a.score||a.first-b.first:a.first-b.first);
  el('results').replaceChildren();
- el('status').textContent=rows.length?'Предложений: '+rows.length+' · Время по Еревану':services.length?'Ничего не найдено. Измените фильтры.':'Пока нет опубликованных услуг.';
+ const external=publicMatches(listings,{day,free:el('free').checked,query,terms,max,order,
+  id:params.get('listing'),internal:params.has('salon')||params.has('master')});
+ const count=rows.length+external.reduce((n,s)=>n+s.offers.length,0);
+ el('status').textContent=count?'Предложений: '+count+' · Время по Еревану':'Ничего не найдено. Измените фильтры.';
  rows.forEach(show);
- if(!rows.length){
+ if(external.length){
+  node(el('results'),'h2','Салоны Еревана').className='externalTitle';
+  external.forEach(publicCard);
+  if(params.has('listing'))node(el('results'),'a','Показать все услуги').href='/discover';
+ }
+ if(!count){
   const box=node(el('results'),'article','');
   box.className='empty';
-  node(box,'h2',services.length?'Попробуйте другую дату':'Каталог пока пуст');
-  if(services.length)node(box,'button','Показать все услуги').onclick=()=>location.assign('/discover');
-  else node(box,'a','Перейти в аккаунт').href='/';
+  node(box,'h2',day||el('free').checked?'Нет доступных окон':'Измените условия поиска');
+  node(box,'button','Показать все услуги').onclick=()=>location.assign('/discover');
+
  }
 }
 async function load(){
  const response=await fetch('/api/directory');
  if(!response.ok)throw Error();
  const data=await response.json();
+ listings=data.listings||[];
  signedIn=data.signedIn;
  el('account').textContent=signedIn?'Аккаунт':'Войти';
  el('visits').hidden=el('near').hidden=!signedIn;
