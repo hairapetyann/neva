@@ -43,6 +43,23 @@
  #nevaDock svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
  @media(max-height:480px){body:focus-within:has(input:focus,textarea:focus) #nevaDock{display:none}}
  `;
+ if(business)css.textContent+=`
+ body{background:#f6f8fb;color:#172238;--ink:#172238;--line:#dfe5ef}
+ body :is(h1,h2,h3){font-family:system-ui,sans-serif;font-weight:650;letter-spacing:-.02em}
+ body nav a{color:#25456e;background:white;border-radius:8px}
+ body :is(input,select,textarea){accent-color:#1954ce;border-color:#d9e1ee;border-radius:9px}
+ body :is(button,a,input,select,textarea,summary):focus-visible{outline-color:#1954ce}
+ body :where(article,form,details){border-radius:14px}
+ body #nevaDock{background:white;border-color:#e1e6ef;border-radius:16px;box-shadow:0 4px 20px #13244b10}
+ body #nevaDock a{border-radius:10px;color:#41516c}
+ body #nevaDock a:is([aria-current],:hover){color:#144fc6;background:#eaf1ff}
+ @media(min-width:1100px){
+  body{padding-bottom:38px!important}
+  body #nevaDock{inset:0 auto 0 0;width:96px;transform:none;flex-direction:column;border-radius:0;gap:8px;padding:24px 6px;overflow:auto}
+  body #nevaDock a{flex:none;white-space:normal;text-align:center;overflow-wrap:anywhere;font-size:11px;padding:13px 2px}
+  html:has(#nevaDock){padding-left:96px}
+ }
+ `;
  document.head.append(css);
  const dock=document.createElement('div');
  dock.id='nevaDock';dock.setAttribute('role','navigation');dock.setAttribute('aria-label',({hy:'Գլխավոր ցանկ',en:'Main menu'})[document.documentElement.lang]||'Главное меню');

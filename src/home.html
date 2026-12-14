@@ -215,6 +215,25 @@ body.owner{max-width:1600px;padding:0 clamp(16px,4vw,68px) 100px;color:#20363a}
 .figures{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:16px;margin:22px 0;font-size:13px}
 .figures b{display:block;font-size:18px;margin-top:5px}
 @media(max-width:760px){#reportBody{grid-template-columns:100%}#overview .bar{padding:16px}#overview h2{width:100%}}
+body.owner{background:#f6f8fb;color:#172238}
+.owner .hero{background:white;color:#16243a;border:1px solid #dfe6ef;border-radius:16px;padding:22px 26px}
+.owner .hero #caption{color:#52637b}
+.owner .hero h1{font:650 clamp(23px,2vw,32px)/1.22 system-ui;letter-spacing:-.025em}
+.owner #agenda,.owner #reportBody>div+div button,.owner #salons button{background:#1954ce;color:white;border-radius:9px}
+.owner #nextTitle,.owner #toolsTitle,.owner #overview h2{font:650 19px/1.3 system-ui;margin-block:16px 12px}
+.owner #overview h2{margin-block:0}
+.owner #next article,.owner #metrics a,.owner #branches,.owner #overview,.owner .toolGroup{border:1px solid #e0e5ed;background:white;border-radius:14px;box-shadow:0 2px 5px #0d2f6005}
+.owner #metrics a strong,.owner #metrics a:first-child strong,.owner #metrics a:nth-child(2) strong,.owner .tile svg,.owner #salons a{background:#eaf2ff;color:#1550c0;border-radius:10px}
+.owner #metrics a:after,.owner .toolGroup h3,.owner .tile:after{color:#26539d}
+.owner .tile,.owner .pill{border-radius:9px}
+.owner .tile:hover,.owner #metrics a:hover{background:#f0f5ff}
+.owner #reportBody strong{font:650 32px/1.25 system-ui}
+.owner #reportBody>div+div{background:#eff5ff}
+.owner #reportBody>div+div a{border-color:#d6e2f7;color:#14459a}
+.owner #reportBody .bars span{background:#2362dc}
+.owner #reportBody .bars button:is(:hover,:focus) span{background:#0083a9}
+.owner #reportBody .bars{background:repeating-linear-gradient(0deg,#e5eaf2 0 1px,transparent 1px 34px)}
+@media(max-width:650px){.owner .hero{padding:18px}.owner #overview h2{font-size:18px}}
 </style></head>
 <body>
 <header><strong>Néva</strong><span id="languageSlot"></span><button id="logout">Выйти</button></header>
